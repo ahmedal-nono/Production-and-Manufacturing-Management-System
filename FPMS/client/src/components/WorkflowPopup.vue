@@ -1,6 +1,7 @@
 <template>
   <div>
     <Popup
+      :embedded="embedded"
       :visible="showWorkflowsPopup"
       @update:visible="(value: boolean) => emitEvent('update:showWorkflowsPopup', value)"
     >
@@ -519,6 +520,7 @@ import axios from 'axios'
 
 defineProps<{
   showWorkflowsPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits(['update:showWorkflowsPopup'])

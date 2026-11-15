@@ -1,6 +1,7 @@
 <template>
   <div>
     <Popup
+      :embedded="embedded"
       :visible="showProductsPopup"
       @update:visible="(value: boolean) => emitEvent('update:showProductsPopup', value)"
     >
@@ -400,6 +401,7 @@ const userRole = userStore.user?.role
 // Props & Emits
 defineProps<{
   showProductsPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits(['close', 'submit', 'update:showProductsPopup'])

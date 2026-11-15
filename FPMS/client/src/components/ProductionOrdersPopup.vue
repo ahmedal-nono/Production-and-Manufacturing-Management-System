@@ -2,6 +2,7 @@
   <div>
     <!-- Main Production Orders Popup -->
     <Popup
+      :embedded="embedded"
       :visible="props.showProductionOrdersPopup"
       @update:visible="(value: boolean) => emit('update:showProductionOrdersPopup', value)"
       @update-dates="updateOrderDatesHandler"
@@ -377,6 +378,7 @@ interface Product {
 
 const props = defineProps<{
   showProductionOrdersPopup: boolean
+  embedded?: boolean
 }>()
 
 const emit = defineEmits(['update:showProductionOrdersPopup'])

@@ -1,143 +1,126 @@
 <template>
-  <div class="m-2 flex flex-col justify-center rounded-2xl bg-gray-200 p-4">
-    <p class="flex justify-center text-xl font-bold">System Administration</p>
-    <div class="flex flex-row gap-20 py-4">
-      <div class="flex w-3/6 flex-col rounded-lg bg-gray-100 p-2">
-        <p class="font-bold">System Performance Monitoring</p>
-        <div class="flex w-3/6 flex-col rounded-lg bg-gray-100 p-2">
-          <div class="flex justify-end">
-            <button
-              @click="fetchHealthMetrics"
-              class="mt-1 rounded-xl bg-blue-500 px-1.5 text-sm text-white hover:text-blue-800"
-              :disabled="healthLoading"
-            >
-              {{ healthLoading ? 'Refreshing...' : 'Refresh' }}
-            </button>
-          </div>
-          <div class="flex flex-col space-y-1 pt-2 text-[13px] font-bold">
-            <p>
-              CPU Usage:
-              <span :class="{ 'text-red-500': healthMetrics.cpu_usage > 80 }">
-                {{ healthMetrics.cpu_usage }}%
-              </span>
-            </p>
-            <p>
-              Memory Usage:
-              <span :class="{ 'text-red-500': healthMetrics.memory_usage > 85 }">
-                {{ healthMetrics.memory_usage }}%
-              </span>
-            </p>
-            <p>
-              Disk Usage:
-              <span :class="{ 'text-red-500': healthMetrics.disk_usage > 90 }">
-                {{ healthMetrics.disk_usage }}%
-              </span>
-            </p>
-            <p>
-              Disk Space:
-              <span>{{ healthMetrics.disk_space }} GB available</span>
-            </p>
-            <p>
-              Response Time:
-              <span :class="{ 'text-red-500': healthMetrics.response_time > 100 }">
-                {{ healthMetrics.response_time }} ms
-              </span>
-            </p>
-            <p class="text-xs text-gray-500">
-              Last updated: {{ formatDateTime(healthMetrics.timestamp) }}
-            </p>
-          </div>
-        </div>
-      </div>
-      <div class="flex flex-col rounded-lg bg-gray-100 p-2">
-        <p class="font-bold">User Activity Tracking</p>
-        <div class="flex flex-col space-y-1 pt-2 font-bold">
-          <p>Activity Log</p>
-          <button
-            class="h-fit w-fit cursor-pointer rounded-md bg-green-600 p-2 font-normal text-white"
-            @click="showActivityLogPopup = true"
-          >
-            View Full Activity Log
-          </button>
-          <p>Last Login Information</p>
-          <span v-if="activityLogs.length"
-            >Last Login: {{ formatDateTime(activityLogs[0].timestamp) }}</span
-          >
-          <span v-else>Last Login: N/A</span>
-        </div>
-      </div>
-    </div>
-    <div class="flex flex-row gap-6 py-2">
-      <div class="flex w-fit flex-col rounded-lg bg-gray-100 p-3">
-        <div class="flex items-center gap-4">
-          <p class="font-bold">
-            Web Vitals (last {{ rumSummary.window_days }} days)
-          </p>
-          <button
-            class="rounded-xl bg-blue-500 px-1.5 text-sm text-white hover:text-blue-800"
-            :disabled="rumLoading"
-            @click="fetchRumSummary"
-          >
-            {{ rumLoading ? 'Refreshing...' : 'Refresh' }}
-          </button>
-        </div>
-        <p v-if="!rumSummary.sample_count" class="pt-2 text-[13px]">
-          No browser samples yet.
-        </p>
-        <div v-else class="flex flex-row gap-8 pt-2 text-[13px]">
-          <div v-for="metric in rumCards" :key="metric.name">
-            <p class="font-bold">{{ metric.name }}</p>
-            <p :class="metric.color">{{ metric.value }}</p>
-          </div>
-          <div>
-            <p class="font-bold">Samples</p>
-            <p>{{ rumSummary.sample_count }}</p>
-          </div>
-        </div>
-        <details v-if="rumSummary.pages.length" class="pt-2 text-[12px]">
-          <summary class="cursor-pointer font-bold">Top pages (p75)</summary>
-          <table class="mt-1 text-left">
-            <thead>
-              <tr class="text-gray-600">
-                <th class="pr-4">Page</th>
-                <th class="pr-4">LCP</th>
-                <th class="pr-4">CLS</th>
-                <th class="pr-4">INP</th>
-                <th>Count</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="page in rumSummary.pages" :key="page.page_path">
-                <td class="pr-4">{{ page.page_path }}</td>
-                <td class="pr-4">{{ formatVital('LCP', page.lcp_p75) }}</td>
-                <td class="pr-4">{{ formatVital('CLS', page.cls_p75) }}</td>
-                <td class="pr-4">{{ formatVital('INP', page.inp_p75) }}</td>
-                <td>{{ page.count }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </details>
-      </div>
-    </div>
-    <div
-      class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-      @click="showUserMngtPopup = true"
+  <div>
+    <PageHeader
+      eyebrow="System"
+      title="Administration"
+      description="Monitor system health, audit user activity, manage accounts and back up data."
     >
-      <img src="@/assets/user_manage.webp" class="size-20" alt="" />
-      <p class="pt-2 text-[13px] font-bold">User Management</p>
-    </div>
-    <div class="flex justify-end gap-10 py-2">
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center justify-evenly rounded-xl border bg-[#bee8ea] p-2 shadow-md shadow-gray-500"
-        @click="showBackupPopup = true"
-      >
-        <img src="@/assets/backup.webp" class="size-12" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Backup & Restore</p>
-      </div>
-    </div>
+      <template #actions>
+        <Button variant="secondary" size="sm" :loading="healthLoading" @click="fetchHealthMetrics">
+          <template #icon><RefreshCw class="size-4" aria-hidden="true" /></template>
+          Refresh health
+        </Button>
+      </template>
+    </PageHeader>
 
-    <!-- Activity Log Popup -->
-    <Popup :visible="showActivityLogPopup" @update:visible="showActivityLogPopup = $event">
+    <Tabs :items="tabs" :model-value="current" @update:model-value="setTab" />
+
+    <div class="mt-4">
+      <div v-if="current === 'system'" class="grid gap-4 lg:grid-cols-2">
+        <Card title="System performance" subtitle="Live metrics from the application host">
+          <template #actions>
+            <Badge :tone="healthTone" dot>{{ healthLabel }}</Badge>
+          </template>
+
+          <dl class="divide-y divide-line">
+            <div
+              v-for="metric in healthRows"
+              :key="metric.label"
+              class="flex items-center justify-between gap-3 py-2.5"
+            >
+              <dt class="text-sm text-fg-muted">{{ metric.label }}</dt>
+              <dd
+                :class="[
+                  'tabular text-sm font-semibold',
+                  metric.danger ? 'text-danger' : 'text-fg',
+                ]"
+              >
+                {{ metric.value }}
+              </dd>
+            </div>
+          </dl>
+
+          <p class="mt-3 text-xs text-fg-subtle">
+            Last updated: {{ formatDateTime(healthMetrics.timestamp) }}
+          </p>
+        </Card>
+
+        <Card
+          title="Web vitals"
+          :subtitle="`Browser samples � last ${rumSummary.window_days} days`"
+        >
+          <template #actions>
+            <Button variant="ghost" size="sm" :loading="rumLoading" @click="fetchRumSummary">
+              Refresh
+            </Button>
+          </template>
+
+          <p v-if="!rumSummary.sample_count" class="py-6 text-center text-sm text-fg-muted">
+            No browser samples yet.
+          </p>
+
+          <template v-else>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div
+                v-for="metric in rumCards"
+                :key="metric.name"
+                class="rounded-control bg-surface-muted p-3"
+              >
+                <p class="text-xs text-fg-subtle">{{ metric.name }}</p>
+                <p :class="['tabular mt-1 text-sm font-semibold', metric.color]">
+                  {{ metric.value }}
+                </p>
+              </div>
+              <div class="rounded-control bg-surface-muted p-3">
+                <p class="text-xs text-fg-subtle">Samples</p>
+                <p class="tabular mt-1 text-sm font-semibold text-fg">
+                  {{ rumSummary.sample_count }}
+                </p>
+              </div>
+            </div>
+
+            <details v-if="rumSummary.pages.length" class="mt-4">
+              <summary class="cursor-pointer text-sm font-medium text-fg-muted">
+                Top pages (p75)
+              </summary>
+              <div class="mt-2 overflow-x-auto">
+                <table class="w-full min-w-[420px] text-left text-sm">
+                  <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+                    <tr>
+                      <th class="px-3 py-2 font-semibold">Page</th>
+                      <th class="px-3 py-2 font-semibold">LCP</th>
+                      <th class="px-3 py-2 font-semibold">CLS</th>
+                      <th class="px-3 py-2 font-semibold">INP</th>
+                      <th class="px-3 py-2 font-semibold">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-line">
+                    <tr v-for="page in rumSummary.pages" :key="page.page_path">
+                      <td class="px-3 py-2 text-fg">{{ page.page_path }}</td>
+                      <td class="px-3 py-2 text-fg-muted">
+                        {{ formatVital('LCP', page.lcp_p75) }}
+                      </td>
+                      <td class="px-3 py-2 text-fg-muted">
+                        {{ formatVital('CLS', page.cls_p75) }}
+                      </td>
+                      <td class="px-3 py-2 text-fg-muted">
+                        {{ formatVital('INP', page.inp_p75) }}
+                      </td>
+                      <td class="px-3 py-2 text-fg-muted">{{ page.count }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </template>
+        </Card>
+      </div>
+
+      <div
+        v-if="current === 'activity'"
+        class="rounded-card border border-line bg-surface p-3 shadow-card sm:p-5"
+      >
+        <Popup embedded :visible="true" @update:visible="showActivityLogPopup = $event">
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-xl font-bold">Activity Log</h3>
         <div class="flex items-center space-x-2">
@@ -221,10 +204,14 @@
           </button>
         </div>
       </div>
-    </Popup>
+        </Popup>
+      </div>
 
-    <!-- User Management Popup -->
-    <Popup :visible="showUserMngtPopup" @update:visible="showUserMngtPopup = $event">
+      <div
+        v-if="current === 'users'"
+        class="rounded-card border border-line bg-surface p-3 shadow-card sm:p-5"
+      >
+        <Popup embedded :visible="true" @update:visible="showUserMngtPopup = $event">
       <h3 class="mb-4 flex justify-center text-2xl font-bold">User Account Management</h3>
       <div class="flex justify-end">
         <button
@@ -280,9 +267,10 @@
           </tbody>
         </table>
       </div>
-    </Popup>
+        </Popup>
+      </div>
 
-    <!-- Create User Popup -->
+      <!-- Create User Popup -->
     <Popup :visible="showUserCrtPopup" @update:visible="showUserCrtPopup = $event">
       <h3 class="mb-4 flex justify-center text-2xl font-bold">Create New User</h3>
       <div>
@@ -386,8 +374,11 @@
       </div>
     </Popup>
 
-    <!-- Backup Popup -->
-    <Popup :visible="showBackupPopup" @update:visible="showBackupPopup = $event">
+      <div
+        v-if="current === 'backup'"
+        class="rounded-card border border-line bg-surface p-3 shadow-card sm:p-5"
+      >
+        <Popup embedded :visible="true" @update:visible="showBackupPopup = $event">
       <h3 class="mb-6 text-center text-2xl font-bold">Backup Management</h3>
 
       <button
@@ -436,7 +427,9 @@
           </tbody>
         </table>
       </div>
-    </Popup>
+        </Popup>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -447,6 +440,26 @@ import Popup from '@/components/popup.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 import { useUserStore } from '@/stores/user'
 import { adminApiUrl } from '@/api'
+import PageHeader from '@/layouts/PageHeader.vue'
+import Button from '@/ui/Button.vue'
+import Badge from '@/ui/Badge.vue'
+import Card from '@/ui/Card.vue'
+import Tabs from '@/ui/Tabs.vue'
+import { useTabQuery } from '@/composables/useTabQuery'
+import type { TabItem } from '@/ui/tabs'
+import { RefreshCw } from '@lucide/vue'
+
+const tabs: TabItem[] = [
+  { label: 'System health', value: 'system' },
+  { label: 'Activity log', value: 'activity' },
+  { label: 'Users', value: 'users' },
+  { label: 'Backup', value: 'backup' },
+]
+
+const { current, setTab } = useTabQuery(
+  tabs.map((tab) => tab.value!),
+  'system',
+)
 
 // Types
 interface User {
@@ -519,6 +532,45 @@ const healthMetrics = ref({
   timestamp: '',
 })
 const healthLoading = ref(false)
+
+const healthRows = computed(() => [
+  {
+    label: 'CPU usage',
+    value: `${healthMetrics.value.cpu_usage ?? 0}%`,
+    danger: healthMetrics.value.cpu_usage > 80,
+  },
+  {
+    label: 'Memory usage',
+    value: `${healthMetrics.value.memory_usage ?? 0}%`,
+    danger: healthMetrics.value.memory_usage > 85,
+  },
+  {
+    label: 'Disk usage',
+    value: `${healthMetrics.value.disk_usage ?? 0}%`,
+    danger: healthMetrics.value.disk_usage > 90,
+  },
+  {
+    label: 'Disk space',
+    value: `${healthMetrics.value.disk_space ?? 0} GB available`,
+    danger: false,
+  },
+  {
+    label: 'Response time',
+    value: `${healthMetrics.value.response_time ?? 0} ms`,
+    danger: healthMetrics.value.response_time > 100,
+  },
+])
+
+const healthTone = computed<'success' | 'warning' | 'neutral'>(() => {
+  if (healthRows.value.some((row) => row.danger)) return 'warning'
+  return healthMetrics.value.timestamp ? 'success' : 'neutral'
+})
+
+const healthLabel = computed(() => {
+  if (healthLoading.value) return 'Refreshing'
+  if (healthRows.value.some((row) => row.danger)) return 'Needs attention'
+  return healthMetrics.value.timestamp ? 'Healthy' : 'No data'
+})
 const rumSummary = ref<RumSummary>({
   window_days: 7,
   sample_count: 0,

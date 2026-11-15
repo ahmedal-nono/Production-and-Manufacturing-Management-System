@@ -1,6 +1,7 @@
 <template>
   <div>
     <Popup
+      :embedded="embedded"
       :visible="showBOMsPopup"
       @update:visible="(value: boolean) => emitEvent('update:showBOMsPopup', value)"
     >
@@ -505,6 +506,7 @@ const userRole = userStore.user?.role
 
 defineProps<{
   showBOMsPopup: boolean
+  embedded?: boolean
 }>()
 const emitEvent = defineEmits(['update:showBOMsPopup']) // State for BOMs and UI
 const boms = ref<any[]>([])

@@ -1,56 +1,55 @@
 <template>
-  <div class="m-2 flex h-max flex-col justify-center rounded-2xl bg-gray-200 p-4">
-    <p class="flex justify-center text-xl font-bold">Quality Management</p>
-    <div class="flex flex-row gap-10 py-4">
-      <div
-        v-if="userRole === 'Production Manager'"
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showQualityInspectionPopup = true"
-      >
-        <img src="@/assets/quality_inspection.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Quality Inspection</p>
-      </div>
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showReworkPopup = true"
-      >
-        <img src="@/assets/rework.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Rework</p>
-      </div>
+  <div>
+    <PageHeader
+      eyebrow="Quality"
+      title="Quality"
+      description="Inspect output, log defects and manage rework requests."
+    />
+
+    <Tabs :items="visibleTabs" :model-value="effectiveTab" @update:model-value="setTab" />
+
+    <div class="mt-4 rounded-card border border-line bg-surface p-3 shadow-card sm:p-5">
+      <QualityInspectionPopup
+        v-if="effectiveTab === 'inspections'"
+        embedded
+        :show-quality-inspection-popup="true"
+      />
+      <ReworkPopup v-else embedded :show-rework-popup="true" />
     </div>
   </div>
-  <QualityInspectionPopup
-    v-if="showQualityInspectionPopup"
-    @update:showQualityInspectionPopup="(v: boolean) => (showQualityInspectionPopup = v)"
-    :showQualityInspectionPopup
-  >
-  </QualityInspectionPopup>
-  <ReworkPopup
-    v-if="showReworkPopup"
-    @update:showReworkPopup="(v: boolean) => (showReworkPopup = v)"
-    :showReworkPopup
-  >
-  </ReworkPopup>
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import PageHeader from '@/layouts/PageHeader.vue'
+import Tabs from '@/ui/Tabs.vue'
+import { useTabQuery } from '@/composables/useTabQuery'
 import { useUserStore } from '@/stores/user'
+import type { TabItem } from '@/ui/tabs'
+
+const userStore = useUserStore()
+const isProductionManager = computed(() => userStore.user?.role === 'Production Manager')
+
+const allTabs: TabItem[] = [
+  { label: 'Inspections', value: 'inspections' },
+  { label: 'Rework', value: 'rework' },
+]
+
+const visibleTabs = computed(() =>
+  isProductionManager.value ? allTabs : allTabs.filter((tab) => tab.value !== 'inspections'),
+)
+
+const { current, setTab } = useTabQuery(
+  allTabs.map((tab) => tab.value!),
+  isProductionManager.value ? 'inspections' : 'rework',
+)
+
+const effectiveTab = computed(() =>
+  current.value === 'inspections' && !isProductionManager.value ? 'rework' : current.value,
+)
 
 const QualityInspectionPopup = defineAsyncComponent(
   () => import('@/components/QualityInspectionPopup.vue'),
 )
 const ReworkPopup = defineAsyncComponent(() => import('@/components/ReworkPopup.vue'))
-
-const userStore = useUserStore()
-const userRole = userStore.user?.role
-
-const showQualityInspectionPopup = ref(false)
-const showReworkPopup = ref(false)
 </script>
-
-<style>
-button {
-  cursor: pointer;
-}
-</style>

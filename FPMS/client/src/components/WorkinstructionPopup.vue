@@ -1,6 +1,7 @@
 <template>
   <Popup
-    :visible="showWorkinstructionPopup"
+    :embedded="embedded"
+      :visible="showWorkinstructionPopup"
     @update:visible="(value: boolean) => emitEvent('update:showWorkinstructionPopup', value)"
   >
     <div class="">
@@ -420,6 +421,7 @@ const form = reactive({
 
 defineProps<{
   showWorkinstructionPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits<{

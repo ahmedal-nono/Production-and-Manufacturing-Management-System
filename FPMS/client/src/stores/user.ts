@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-
+import { apiOrigin } from '@/api'
 
 export interface UserType {
   id: string
@@ -15,6 +15,8 @@ interface UserState {
   user: UserType | null
   access: string | null
   refresh: string | null
+  /** Path returned by the API (e.g. /media/profiles/x.webp), shared by avatar consumers. */
+  profilePic: string | null
 }
 
 export const useUserStore = defineStore('user', {
@@ -22,23 +24,35 @@ export const useUserStore = defineStore('user', {
     user: null,
     access: null,
     refresh: null,
+    profilePic: null,
   }),
   actions: {
     setUser(user: UserType, access: string, refresh: string) {
-      this.user = user;
-      this.access = access;
-      this.refresh = refresh;
+      this.user = user
+      this.access = access
+      this.refresh = refresh
+      this.profilePic = null
       localStorage.setItem('user', JSON.stringify(user))
     },
+    setProfilePic(path: string | null) {
+      this.profilePic = path
+    },
     logout() {
-      this.user = null;
-      this.access = null;
-      this.refresh = null;
+      this.user = null
+      this.access = null
+      this.refresh = null
+      this.profilePic = null
     },
   },
   getters: {
     isAuthenticated: (state) => {
-      return !!state.user && !!state.access;
+      return !!state.user && !!state.access
+    },
+    profilePicUrl: (state) => {
+      return state.profilePic ? `${apiOrigin}${state.profilePic}` : null
+    },
+    displayName: (state) => {
+      return state.user?.full_name || state.user?.email || 'Signed in'
     },
   },
   persist: true,

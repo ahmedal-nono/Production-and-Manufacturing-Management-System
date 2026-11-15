@@ -1,6 +1,7 @@
 <template>
   <div>
     <Popup
+      :embedded="embedded"
       :visible="showWorkordersPopup"
       @update:visible="(value: boolean) => emitEvent('update:showWorkordersPopup', value)"
     >
@@ -519,6 +520,7 @@ const showViewWorkOrderPopup = ref(false)
 
 defineProps<{
   showWorkordersPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits([

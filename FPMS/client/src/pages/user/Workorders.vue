@@ -1,51 +1,46 @@
 <template>
-  <div class="m-2 flex h-max flex-col justify-center rounded-2xl bg-gray-200 p-4">
-    <p class="flex justify-center text-xl font-bold">Workorders / Instructions</p>
-    <div class="flex flex-row gap-10 py-4">
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showWorkordersPopup = true"
-      >
-        <img src="@/assets/workorders.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Workorders</p>
-      </div>
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showJobCardsPopup = true"
-      >
-        <img src="@/assets/job_cards.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Job Cards</p>
-      </div>
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showWorkinstructionPopup = true"
-      >
-        <img src="@/assets/work_instructions.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Work Instructions</p>
-      </div>
+  <div>
+    <PageHeader
+      eyebrow="Operations"
+      title="Workorders"
+      description="Work orders, job cards and the instructions operators follow on the floor."
+    />
+
+    <Tabs :items="tabs" :model-value="current" @update:model-value="setTab" />
+
+    <div class="mt-4 rounded-card border border-line bg-surface p-3 shadow-card sm:p-5">
+      <WorkordersPopup
+        v-if="current === 'work-orders'"
+        embedded
+        :show-workorders-popup="true"
+      />
+      <JobCardsPopup v-else-if="current === 'job-cards'" embedded :show-job-cards-popup="true" />
+      <WorkinstructionPopup
+        v-else-if="current === 'instructions'"
+        embedded
+        :show-workinstruction-popup="true"
+      />
     </div>
   </div>
-  <WorkordersPopup
-    v-if="showWorkordersPopup"
-    @update:showWorkordersPopup="(v: boolean) => (showWorkordersPopup = v)"
-    :showWorkordersPopup
-  ></WorkordersPopup>
-  <JobCardsPopup
-    v-if="showJobCardsPopup"
-    @update:showJobCardsPopup="(v: boolean) => (showJobCardsPopup = v)"
-    :showJobCardsPopup
-  >
-  </JobCardsPopup>
-  <WorkinstructionPopup
-    v-if="showWorkinstructionPopup"
-    @update:showWorkinstructionPopup="(v: boolean) => (showWorkinstructionPopup = v)"
-    :showWorkinstructionPopup
-  >
-  </WorkinstructionPopup>
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, ref } from 'vue'
+import { defineAsyncComponent } from 'vue'
+import PageHeader from '@/layouts/PageHeader.vue'
+import Tabs from '@/ui/Tabs.vue'
+import { useTabQuery } from '@/composables/useTabQuery'
+import type { TabItem } from '@/ui/tabs'
+
+const tabs: TabItem[] = [
+  { label: 'Work orders', value: 'work-orders' },
+  { label: 'Job cards', value: 'job-cards' },
+  { label: 'Instructions', value: 'instructions' },
+]
+
+const { current, setTab } = useTabQuery(
+  tabs.map((tab) => tab.value!),
+  'work-orders',
+)
 
 const WorkordersPopup = defineAsyncComponent(
   () => import('@/components/WorkordersPopup.vue'),
@@ -54,13 +49,4 @@ const JobCardsPopup = defineAsyncComponent(() => import('@/components/JobCardsPo
 const WorkinstructionPopup = defineAsyncComponent(
   () => import('@/components/WorkinstructionPopup.vue'),
 )
-const showWorkordersPopup = ref(false)
-const showJobCardsPopup = ref(false)
-const showWorkinstructionPopup = ref(false)
 </script>
-
-<style>
-button {
-  cursor: pointer;
-}
-</style>

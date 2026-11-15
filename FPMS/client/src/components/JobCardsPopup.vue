@@ -1,6 +1,7 @@
 <template>
   <Popup
-    :visible="showJobCardsPopup"
+    :embedded="embedded"
+      :visible="showJobCardsPopup"
     @update:visible="(value: boolean) => emitEvent('update:showJobCardsPopup', value)"
   >
     <div class="p-6">
@@ -153,6 +154,7 @@ const WORK_CENTERS_ENDPOINT = `${API_BASE_URL}/workcentre/workcenters/`
 
 defineProps<{
   showJobCardsPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits(['update:showJobCardsPopup'])

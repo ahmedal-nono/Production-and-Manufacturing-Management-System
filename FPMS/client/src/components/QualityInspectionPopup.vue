@@ -1,6 +1,7 @@
 <template>
   <Popup
-    :visible="showQualityInspectionPopup"
+    :embedded="embedded"
+      :visible="showQualityInspectionPopup"
     @update:visible="(value: boolean) => emitEvent('update:showQualityInspectionPopup', value)"
   >
     <div class="">
@@ -479,6 +480,7 @@ const submitInspection = async () => {
 
 defineProps<{
   showQualityInspectionPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits(['close', 'submit', 'update:showQualityInspectionPopup'])

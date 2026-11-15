@@ -2,6 +2,7 @@
   <div>
     <!-- Main Reported Issues Popup -->
     <Popup
+      :embedded="embedded"
       :visible="showReportedIssuesPopup"
       @update:visible="(value: boolean) => emitEvent('update:showReportedIssuesPopup', value)"
     >
@@ -624,6 +625,7 @@ const API_BASE_URL = `${baseApiUrl}/reports/`
 // Props and emits
 const props = defineProps<{
   showReportedIssuesPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits(['update:showReportedIssuesPopup'])

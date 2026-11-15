@@ -1,6 +1,7 @@
 <template>
   <div>
     <Popup
+      :embedded="embedded"
       :visible="showProductionLinesPopup"
       @update:visible="(value: boolean) => emitEvent('update:showProductionLinesPopup', value)"
     >
@@ -569,6 +570,7 @@ onMounted(async () => {
 // Props and Emits
 defineProps<{
   showProductionLinesPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits(['close', 'submit', 'update:showProductionLinesPopup'])

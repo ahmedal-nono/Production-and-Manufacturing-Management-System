@@ -1,137 +1,151 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { canAccess, homeRouteName } from './access'
 
-// Define routes
-const routes = [
-  {
-    path: '/',
-    name: 'home',
-    component: () => import('@/pages/admin/SystemAdministraion.vue'),
-    meta: { requiresAuth: true },
-  },
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Page title used by the topbar, the document title and the sidebar. */
+    title?: string
+    /** Which chrome wraps the page. */
+    layout?: 'app' | 'auth'
+    /** Reachable without a session. */
+    public?: boolean
+    /** Roles allowed to open the page. Empty/undefined means every authenticated user. */
+    roles?: string[]
+    /** Show in the sidebar navigation. */
+    nav?: { group: string; order: number; icon: string }
+  }
+}
+
+const routes: RouteRecordRaw[] = [
   {
     path: '/login',
     name: 'login',
     component: () => import('@/pages/Login.vue'),
-    meta: { layout: 'auth', requiresAuth: false },
+    meta: { title: 'Sign in', layout: 'auth', public: true },
+  },
+  {
+    path: '/',
+    name: 'dashboard',
+    component: () => import('@/pages/Dashboard.vue'),
+    meta: {
+      title: 'Dashboard',
+      layout: 'app',
+      nav: { group: 'Overview', order: 10, icon: 'LayoutDashboard' },
+    },
   },
   {
     path: '/workcenters',
     name: 'workcenters',
     component: () => import('@/pages/user/WorkcentersWorkstationsManagement.vue'),
-    meta: { requiresAuth: true },
+    meta: {
+      title: 'Workcenters',
+      layout: 'app',
+      roles: ['Production Manager'],
+      nav: { group: 'Operations', order: 20, icon: 'Factory' },
+    },
   },
   {
     path: '/production',
     name: 'production',
     component: () => import('@/pages/user/Production.vue'),
-    meta: { requiresAuth: true },
+    meta: {
+      title: 'Production',
+      layout: 'app',
+      roles: ['Production Planner', 'Production Manager'],
+      nav: { group: 'Operations', order: 30, icon: 'Workflow' },
+    },
   },
   {
     path: '/workorders',
     name: 'workorders',
     component: () => import('@/pages/user/Workorders.vue'),
-    meta: { requiresAuth: true },
+    meta: {
+      title: 'Workorders',
+      layout: 'app',
+      roles: ['Production Manager'],
+      nav: { group: 'Operations', order: 40, icon: 'ClipboardList' },
+    },
   },
   {
     path: '/quality',
     name: 'quality',
     component: () => import('@/pages/user/QualityManagement.vue'),
-    meta: { requiresAuth: true },
+    meta: {
+      title: 'Quality',
+      layout: 'app',
+      roles: ['Quality Control Manager', 'Production Manager', 'Operator'],
+      nav: { group: 'Quality', order: 50, icon: 'ShieldCheck' },
+    },
   },
   {
     path: '/reports',
     name: 'reports',
     component: () => import('@/pages/user/Reports.vue'),
-    meta: { requiresAuth: true },
+    meta: {
+      title: 'Reports',
+      layout: 'app',
+      roles: ['Quality Control Manager', 'Quality Control Inspector', 'Production Manager'],
+      nav: { group: 'Quality', order: 60, icon: 'ChartColumn' },
+    },
   },
   {
-    path: '/:catchAll(.*)',
+    path: '/admin',
+    name: 'admin',
+    component: () => import('@/pages/admin/SystemAdministraion.vue'),
+    meta: {
+      title: 'Administration',
+      layout: 'app',
+      roles: ['Admin'],
+      nav: { group: 'System', order: 70, icon: 'Settings2' },
+    },
+  },
+
+  /* Compatibility redirects for previously shared links. */
+  { path: '/home', redirect: { name: 'dashboard' } },
+  { path: '/dashboard', redirect: { name: 'dashboard' } },
+
+  {
+    path: '/:pathMatch(.*)*',
     name: 'not-found',
-    component: () => import('@/pages/Login.vue'),
-    meta: { layout: 'auth' },
+    component: () => import('@/pages/NotFound.vue'),
+    meta: { title: 'Page not found', layout: 'auth', public: true },
   },
 ]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  scrollBehavior(_to, _from, savedPosition) {
+    return savedPosition ?? { top: 0 }
+  },
 })
 
-// Role-based redirection map
-const roleRoutes = {
-  'Quality Control Manager': 'quality',
-  'Quality Control Inspector': 'reports',
-  'Production Manager': 'workcenters',
-  'Production Planner': 'production',
-  Operator: 'quality',
-  Admin: 'home',
-  '404': 'not-found',
-}
-
-const allowedRoutesByRole = [
-  {
-    role: 'Admin',
-    names: ['home'],
-  },
-  {
-    role: 'Quality Control Manager',
-    names: ['quality', 'reports'],
-  },
-  {
-    role: 'Quality Control Inspector',
-    names: ['reports'],
-  },
-  {
-    role: 'Production Manager',
-    names: ['quality', 'workorders', 'reports', 'workcenters', 'production'],
-  },
-  {
-    role: 'Production Planner',
-    names: ['production'],
-  },
-  {
-    role: 'Operator',
-    names: ['quality'],
-  },
-]
-
-//Navigation guard
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   const { isAuthenticated, user } = useUserStore()
-  const isAuth = isAuthenticated
-  const role = (user?.role || '404') as keyof typeof roleRoutes
+  const role = user?.role ?? null
 
-  // If route requires auth and not logged in
-  // console.log('user?.role', user?.role)
-  // console.log('isAuth', isAuth)
-  // console.log('to.name', to.name)
-  // console.log('role', role)
-  // console.log("to.name !== 'login' && !isAuth", to.name !== 'login' && !isAuth)
-
-  if (to.name !== 'login' && !isAuth) {
-    return next({ name: 'login' })
+  if (to.meta.public) {
+    if (to.name === 'login' && isAuthenticated) {
+      return { name: homeRouteName(role) }
+    }
+    return true
   }
 
-  // If trying to go to login while already logged in
-  if (to.name === 'login' && isAuth) {
-    const targetRoute = roleRoutes[role]
-    return next({ name: targetRoute })
+  if (!isAuthenticated) {
+    return { name: 'login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
   }
 
-  // If user is not allowed to access the route
-  const allowedRoutes = allowedRoutesByRole.find((r) => r.role === role)?.names || []
-  // console.log('allowedRoutes', allowedRoutes, !allowedRoutes.includes(to.name as string))
+  if (!canAccess(role, to.meta.roles)) {
+    return { name: homeRouteName(role) }
+  }
 
-  if (allowedRoutes && allowedRoutes.length > 0 && !allowedRoutes.includes(to.name as string)) {
-    // console.log(
-    //   '!allowedRoutes.includes(to.name as string)',
-    //   !allowedRoutes.includes(to.name as string),
-    // )
-    const fallback = roleRoutes[role]
-    // console.log('fallback', fallback)
-    return next({ name: fallback })
-  } else next()
+  return true
+})
+
+router.afterEach((to) => {
+  const base = 'FPMS'
+  document.title = to.meta.title ? `${to.meta.title} · ${base}` : base
 })
 
 export default router

@@ -1,30 +1,31 @@
 <template>
   <div
-    class="flex flex-col space-y-4 rounded-lg border-l-8 p-4"
-    :class="localIsRead ? 'border-gray-500 bg-gray-100' : 'border-blue-500 bg-blue-50'"
+    :class="[
+      'rounded-control border p-3.5',
+      localIsRead ? 'border-line bg-surface' : 'border-info/30 bg-info-soft',
+    ]"
   >
-    <div class="flex justify-between">
-      <p class="text-lg font-bold">{{ title }}</p>
-      <p class="text-sm font-light text-gray-400">{{ time }}</p>
+    <div class="flex items-start justify-between gap-3">
+      <p class="min-w-0 text-sm font-semibold break-words text-fg">{{ title }}</p>
+      <p class="shrink-0 text-xs whitespace-nowrap text-fg-subtle">{{ time }}</p>
     </div>
-    <div class="flex justify-start">
-      <p class="text-gray-500">{{ body }}</p>
-    </div>
-    <div class="flex justify-around gap-5">
+
+    <p v-if="body" class="mt-1 text-sm break-words text-fg-muted">{{ body }}</p>
+
+    <div v-if="!localIsRead" class="mt-3">
       <button
-        v-if="!localIsRead"
-        class="w-full rounded-lg bg-green-600 p-2 text-white"
+        type="button"
+        class="inline-flex min-h-9 items-center rounded-control bg-surface px-3 text-xs font-semibold text-info shadow-xs ring-1 ring-info/30 transition-colors hover:bg-surface-hover"
         @click.stop="markAsRead"
       >
-        Mark As Read
+        Mark as read
       </button>
-      <button class="w-full rounded-lg bg-blue-600 p-2 text-white">View Details</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { defineProps, defineEmits, ref } from 'vue'
+import { defineProps, ref } from 'vue'
 
 const props = defineProps<{
   isRead: boolean
@@ -34,19 +35,13 @@ const props = defineProps<{
   id: string
 }>()
 
-const emit = defineEmits(['mark-as-read'])
+const emit = defineEmits<{ 'mark-as-read': [id: string] }>()
 
-// Local state for `isRead`
+// Local state lets the card update instantly while the API call settles.
 const localIsRead = ref(props.isRead)
 
 const markAsRead = () => {
   localIsRead.value = true
-  emit('mark-as-read', props.id) // Notify parent component
+  emit('mark-as-read', props.id)
 }
 </script>
-
-<style>
-button {
-  cursor: pointer;
-}
-</style>

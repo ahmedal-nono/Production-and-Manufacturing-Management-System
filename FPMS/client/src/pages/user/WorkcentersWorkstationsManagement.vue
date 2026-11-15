@@ -1,32 +1,20 @@
 <template>
-  <div class="m-2 flex flex-col justify-center rounded-2xl bg-gray-200 p-4">
-    <p class="flex justify-center text-xl font-bold">Workcenters & Workstations Management</p>
-    <div class="flex flex-row gap-10 py-4">
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showWorkCenterPopup = true"
-      >
-        <img src="@/assets/wokrcenter.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">WorkCenters</p>
-      </div>
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showRealTimePerformancePopup = true"
-      >
-        <img src="@/assets/performance.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Performance</p>
-      </div>
-      <div
-        class="flex w-fit cursor-pointer flex-col items-center rounded-xl border bg-[#bee8ea] p-6 shadow-md shadow-gray-500"
-        @click="showMaintenanceTablePopup = true"
-      >
-        <img src="@/assets/maintenance.webp" class="size-20" alt="" />
-        <p class="pt-2 text-[13px] font-bold">Maintenance</p>
-      </div>
-    </div>
-  </div>
+  <div>
+    <PageHeader
+      eyebrow="Operations"
+      title="Workcenters"
+      description="Manage workcenters and workstations, watch live performance and schedule maintenance."
+    />
 
-  <Popup :visible="showWorkCenterPopup" @update:visible="showWorkCenterPopup = $event">
+    <Tabs :items="tabs" :model-value="current" @update:model-value="setTab" />
+
+    <div class="mt-4 rounded-card border border-line bg-surface p-3 shadow-card sm:p-5">
+      <Popup
+        v-if="current === 'workcenters'"
+        embedded
+        :visible="true"
+        @update:visible="showWorkCenterPopup = $event"
+      >
     <div>
       <h3 class="mb-4 text-center text-2xl font-bold">Work Centers</h3>
       <div class="grid grid-cols-5 gap-6">
@@ -471,7 +459,9 @@
   </Popup>
 
   <Popup
-    :visible="showRealTimePerformancePopup"
+    v-if="current === 'performance'"
+    embedded
+    :visible="true"
     @update:visible="showRealTimePerformancePopup = $event"
   >
     <div class="flex flex-col">
@@ -764,7 +754,12 @@
       Save Changes
     </button>
   </Popup>
-  <Popup :visible="showMaintenanceTablePopup" @update:visible="showMaintenanceTablePopup = $event">
+  <Popup
+    v-if="current === 'maintenance'"
+    embedded
+    :visible="true"
+    @update:visible="showMaintenanceTablePopup = $event"
+  >
     <div class="">
       <div class="flex flex-row justify-between">
         <h2 class="mb-4 text-2xl font-semibold">Maintenances</h2>
@@ -901,15 +896,32 @@
       Schedule Maintenance
     </button>
   </Popup>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, reactive } from 'vue'
 import Popup from '@/components/popup.vue'
+import PageHeader from '@/layouts/PageHeader.vue'
+import Tabs from '@/ui/Tabs.vue'
+import { useTabQuery } from '@/composables/useTabQuery'
+import type { TabItem } from '@/ui/tabs'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 import SkeletonList from '@/components/SkeletonList.vue'
 import { baseApiUrl } from '@/api.ts'
 import { useAxios } from '@vueuse/integrations/useAxios'
+
+const tabs: TabItem[] = [
+  { label: 'Workcenters', value: 'workcenters' },
+  { label: 'Performance', value: 'performance' },
+  { label: 'Maintenance', value: 'maintenance' },
+]
+
+const { current, setTab } = useTabQuery(
+  tabs.map((tab) => tab.value!),
+  'workcenters',
+)
 
 const showWorkCenterId = ref(0)
 const showWorkCenterObject = computed(() =>

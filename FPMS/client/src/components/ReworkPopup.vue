@@ -1,6 +1,7 @@
 <template>
   <Popup
-    :visible="showReworkPopup"
+    :embedded="embedded"
+      :visible="showReworkPopup"
     @update:visible="(value: boolean) => emitEvent('update:showReworkPopup', value)"
   >
     <div class="">
@@ -156,6 +157,7 @@ const employeeStore = useEmployeeStore()
 
 defineProps<{
   showReworkPopup: boolean
+  embedded?: boolean
 }>()
 
 const emitEvent = defineEmits(['close', 'submit', 'update:showReworkPopup'])

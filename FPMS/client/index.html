@@ -1,10 +1,26 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="en">
   <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="@/src/assets/FPMS.webp">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <link rel="icon" href="@/src/assets/FPMS.webp" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="FPMS — production and manufacturing management: workcenters, workorders, quality control and analytics."
+    />
+    <meta name="theme-color" content="#1e293b" />
     <title>FPMS</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a light/dark flash.
+      try {
+        if (localStorage.getItem('fpms-theme') === 'dark') {
+          document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = 'dark'
+        }
+      } catch (error) {
+        /* ignore unavailable storage */
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>

@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter'
 import './main.css'
 import './api/axios'
 import './rum'
@@ -9,6 +10,9 @@ import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 
 import App from './App.vue'
 import router from './router'
+import { initTheme } from './composables/useTheme'
+
+initTheme()
 
 const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)

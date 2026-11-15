@@ -1,81 +1,188 @@
 <template>
-  <section class="bg-[#F0F0F0]">
-    <div class="mx-auto flex flex-col items-center justify-center px-6 py-8 md:h-screen lg:py-0">
-      <a href="#" class="mb-6 flex items-center text-2xl font-semibold text-black">
-        <img class="mr-2 h-8 w-8" src="../assets/FPMS.webp" alt="logo" />
-        FPMS
-      </a>
-      <div
-        class="w-full rounded-xl border border-gray-700 bg-white shadow sm:max-w-md md:mt-0 xl:p-0"
+  <div class="relative grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <div class="absolute top-3 right-3 z-10">
+      <IconButton
+        :label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+        variant="outline"
+        @click="toggleTheme"
       >
-        <div class="space-y-4 rounded-xl bg-[#FFFFFF] p-6 sm:p-8 md:space-y-6">
-          <h1 class="text-xl leading-tight font-bold tracking-tight text-black md:text-2xl">
-            Sign in to your account
-          </h1>
-          <form class="space-y-4 md:space-y-6" @submit.prevent="handleLogin">
-            <div>
-              <label for="email" class="mb-2 block text-sm font-medium text-black"
-                >Your Email</label
-              >
-              <input
-                type="email"
-                name="email"
-                id="email"
-                v-model="loginForm.email"
-                class="focus:ring-primary-600 focus:border-primary-600 block w-full rounded-xl border border-gray-600 bg-[#CCCCCC] p-2.5 text-black placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                placeholder="Email"
-                required
-              />
-            </div>
-            <div>
-              <label for="password" class="mb-2 block text-sm font-medium text-black"
-                >Password</label
-              >
-              <input
-                type="password"
-                name="password"
-                id="password"
-                v-model="loginForm.password"
-                placeholder="••••••••"
-                class="focus:ring-primary-600 focus:border-primary-600 block w-full rounded-xl border border-gray-600 bg-[#CCCCCC] p-2.5 text-black placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
-                required
-              />
-            </div>
+        <Sun v-if="isDark" class="size-5" aria-hidden="true" />
+        <Moon v-else class="size-5" aria-hidden="true" />
+      </IconButton>
+    </div>
 
-            <div v-if="errorMessage" class="rounded-lg bg-red-50 p-3 text-sm text-red-600">
-              {{ errorMessage }}
-            </div>
+    <!-- Brand panel -->
+    <aside class="relative hidden overflow-hidden bg-rail px-10 py-12 lg:flex lg:flex-col">
+      <div class="surface-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+      <div
+        class="pointer-events-none absolute -top-32 -right-24 size-96 rounded-full bg-accent/10 blur-3xl"
+        aria-hidden="true"
+      />
 
-            <button
-              type="submit"
-              class="focus:ring-primary-300 hover:bg-primary-700 focus:ring-primary-800 w-full cursor-pointer rounded-xl bg-[#F0F0F0] px-5 py-2.5 text-center text-sm font-medium text-black hover:bg-gray-200 focus:ring-4 focus:outline-none"
-              :disabled="loading"
-            >
-              <span v-if="!loading">Sign in</span>
-              <span v-else>Signing in...</span>
-            </button>
-          </form>
+      <div class="relative flex items-center gap-3">
+        <img
+          src="@/assets/FPMS.webp"
+          alt=""
+          class="size-10 rounded-lg bg-white/10 object-contain p-1"
+        />
+        <div>
+          <p class="text-lg leading-tight font-semibold text-white">FPMS</p>
+          <p class="text-xs text-rail-muted">Production &amp; Manufacturing</p>
         </div>
       </div>
-    </div>
-  </section>
+
+      <div class="relative my-auto max-w-md py-12">
+        <p class="text-xs font-semibold tracking-[0.18em] text-accent uppercase">
+          Operations control
+        </p>
+        <h1 class="mt-3 text-3xl leading-tight font-semibold text-white xl:text-4xl">
+          Run production, quality and reporting from one workspace.
+        </h1>
+        <p class="mt-4 text-sm leading-relaxed text-rail-fg/70">
+          Track workcenters, schedule orders, inspect quality and read the numbers without
+          switching tools.
+        </p>
+
+        <ul class="mt-8 space-y-3">
+          <li
+            v-for="feature in features"
+            :key="feature.label"
+            class="flex items-center gap-3 text-sm text-rail-fg/85"
+          >
+            <span class="grid size-9 shrink-0 place-items-center rounded-control bg-white/5 text-accent">
+              <component :is="feature.icon" class="size-4" aria-hidden="true" />
+            </span>
+            {{ feature.label }}
+          </li>
+        </ul>
+      </div>
+
+      <p class="relative text-xs text-rail-muted">
+        © {{ new Date().getFullYear() }} FPMS · Internal manufacturing platform
+      </p>
+    </aside>
+
+    <!-- Form -->
+    <main class="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12">
+      <div class="mx-auto w-full max-w-sm">
+        <div class="mb-8 flex items-center gap-3 lg:hidden">
+          <img
+            src="@/assets/FPMS.webp"
+            alt=""
+            class="size-10 rounded-lg bg-surface-muted object-contain p-1"
+          />
+          <div>
+            <p class="text-lg leading-tight font-semibold text-fg">FPMS</p>
+            <p class="text-xs text-fg-subtle">Production &amp; Manufacturing</p>
+          </div>
+        </div>
+
+        <h1 class="text-2xl font-semibold tracking-tight text-fg">Sign in</h1>
+        <p class="mt-1 text-sm text-fg-muted">Use your company account to continue.</p>
+
+        <form class="mt-7 space-y-4" @submit.prevent="handleLogin">
+          <Input
+            id="email"
+            v-model="loginForm.email"
+            type="email"
+            label="Email"
+            placeholder="you@company.com"
+            autocomplete="username"
+            inputmode="email"
+            required
+          >
+            <template #prefix><Mail class="size-4" aria-hidden="true" /></template>
+          </Input>
+
+          <Input
+            id="password"
+            v-model="loginForm.password"
+            :type="showPassword ? 'text' : 'password'"
+            label="Password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          >
+            <template #prefix><Lock class="size-4" aria-hidden="true" /></template>
+            <template #suffix>
+              <button
+                type="button"
+                class="grid size-11 place-items-center rounded-control text-fg-subtle transition-colors hover:text-fg"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                @click="showPassword = !showPassword"
+              >
+                <EyeOff v-if="showPassword" class="size-4" aria-hidden="true" />
+                <Eye v-else class="size-4" aria-hidden="true" />
+              </button>
+            </template>
+          </Input>
+
+          <div
+            v-if="errorMessage"
+            role="alert"
+            class="flex items-start gap-2 rounded-control border border-danger/25 bg-danger-soft p-3 text-sm text-danger"
+          >
+            <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <Button type="submit" size="lg" block :loading="loading">Sign in</Button>
+        </form>
+
+        <p class="mt-6 text-xs leading-relaxed text-fg-subtle">
+          Access is managed by your administrator. Contact your system admin if you cannot sign
+          in.
+        </p>
+      </div>
+    </main>
+  </div>
 </template>
 
 <script lang="ts" setup>
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import axios from 'axios'
+import {
+  ChartColumn,
+  CircleAlert,
+  Eye,
+  EyeOff,
+  Factory,
+  Lock,
+  Mail,
+  Moon,
+  ShieldCheck,
+  Sun,
+  Workflow,
+} from '@lucide/vue'
 import { baseApiUrl } from '@/api'
 import { useUserStore, type UserType } from '@/stores/user'
-import axios from 'axios'
-import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { homeRouteName } from '@/router/access'
+import { useTheme } from '@/composables/useTheme'
+import Button from '@/ui/Button.vue'
+import IconButton from '@/ui/IconButton.vue'
+import Input from '@/ui/Input.vue'
+
+const features = [
+  { label: 'Workcenters & workstations', icon: Factory },
+  { label: 'Production scheduling & workflows', icon: Workflow },
+  { label: 'Quality inspections & rework', icon: ShieldCheck },
+  { label: 'Reports and performance analytics', icon: ChartColumn },
+]
 
 const loginForm = reactive({
   email: '',
   password: '',
 })
+
 const loading = ref(false)
 const errorMessage = ref('')
+const showPassword = ref(false)
 
-const router = useRouter() // Initialize the router instance
+const router = useRouter()
+const route = useRoute()
+const userStore = useUserStore()
+const { isDark, toggleTheme } = useTheme()
 
 const handleLogin = async () => {
   loading.value = true
@@ -87,9 +194,14 @@ const handleLogin = async () => {
       refresh: string
     }>(`${baseApiUrl}/admin/users/login/`, loginForm)
 
-    const userStore = useUserStore()
     userStore.setUser(data.user, data.access, data.refresh)
-    router.push({ name: 'home' })
+
+    const redirect = route.query.redirect
+    if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+      await router.push(redirect)
+      return
+    }
+    await router.push({ name: homeRouteName(data.user.role) })
   } catch (error: any) {
     errorMessage.value =
       error?.response?.data?.error ||
@@ -101,13 +213,3 @@ const handleLogin = async () => {
   }
 }
 </script>
-
-<style>
-button {
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-</style>
