@@ -42,7 +42,7 @@ const variants: Record<IconButtonVariant, string> = {
 }
 
 const classes = computed(() => [
-  'relative inline-flex shrink-0 items-center justify-center rounded-control transition-colors duration-150 disabled:pointer-events-none disabled:opacity-55',
+  'relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-control transition-colors duration-150 disabled:pointer-events-none disabled:opacity-55',
   sizes[props.size],
   variants[props.variant],
 ])
