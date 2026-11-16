@@ -20,6 +20,9 @@
         <slot />
       </main>
     </div>
+
+    <ToastHost />
+    <ConfirmHost />
   </div>
 </template>
 
@@ -27,6 +30,8 @@
 import { ref } from 'vue'
 import Sidebar from './Sidebar.vue'
 import Topbar from './Topbar.vue'
+import ToastHost from '@/ui/ToastHost.vue'
+import ConfirmHost from '@/ui/ConfirmHost.vue'
 
 const sidebarOpen = ref(false)
 </script>

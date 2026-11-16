@@ -442,47 +442,54 @@
   background-color: var(--surface-hover);
 }
 
-/* Form controls */
-.legacy-scope input:not([type='checkbox']):not([type='radio']):not([type='file']),
-.legacy-scope select,
-.legacy-scope textarea {
-  min-height: 40px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background-color: var(--surface);
-  color: var(--fg);
-  padding: 0 0.75rem;
-  font-size: 0.875rem;
-  box-shadow: var(--shadow-xs);
-}
+/*
+ * Form controls and buttons live in the components layer so that utility
+ * classes on the redesigned components (`h-11`, `pl-9`, `focus:outline-none`,
+ * `text-sm`, …) win without `!important`. Legacy markup keeps these defaults
+ * because it uses different utility sets.
+ */
+@layer components {
+  .legacy-scope input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .legacy-scope select,
+  .legacy-scope textarea {
+    min-height: 40px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--surface);
+    color: var(--fg);
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    box-shadow: var(--shadow-xs);
+  }
 
-.legacy-scope textarea {
-  min-height: 88px;
-  padding: 0.5rem 0.75rem;
-}
+  .legacy-scope textarea {
+    min-height: 88px;
+    padding: 0.5rem 0.75rem;
+  }
 
-.legacy-scope input::placeholder,
-.legacy-scope textarea::placeholder {
-  color: var(--fg-subtle);
-}
+  .legacy-scope input::placeholder,
+  .legacy-scope textarea::placeholder {
+    color: var(--fg-subtle);
+  }
 
-.legacy-scope input:focus,
-.legacy-scope select:focus,
-.legacy-scope textarea:focus {
-  border-color: var(--accent);
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
+  .legacy-scope input:focus,
+  .legacy-scope select:focus,
+  .legacy-scope textarea:focus {
+    border-color: var(--accent);
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
 
-.legacy-scope label {
-  color: var(--fg-muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
+  .legacy-scope label {
+    color: var(--fg-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
 
-.legacy-scope button {
-  border-radius: var(--radius-control);
-  font-weight: 500;
+  .legacy-scope button {
+    border-radius: var(--radius-control);
+    font-weight: 500;
+  }
 }
 
 .legacy-scope ::-webkit-scrollbar {
