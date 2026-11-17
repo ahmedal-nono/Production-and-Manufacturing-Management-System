@@ -1,6 +1,6 @@
 <template>
   <div>
-    <Popup
+    <Popup modern
       :embedded="embedded"
       :visible="showWorkordersPopup"
       @update:visible="(value: boolean) => emitEvent('update:showWorkordersPopup', value)"
@@ -273,7 +273,7 @@
     </Popup>
 
     <!-- Create -->
-    <Popup
+    <Popup modern
       title="Create work order"
       size="xl"
       :visible="showCreateWorkOrderPopup"
@@ -424,7 +424,7 @@
     </Popup>
 
     <!-- Edit -->
-    <Popup
+    <Popup modern
       title="Edit work order"
       size="xl"
       :visible="showEditWorkOrderPopup"
@@ -572,7 +572,7 @@
     </Popup>
 
     <!-- View -->
-    <Popup
+    <Popup modern
       title="Work order details"
       size="xl"
       :visible="showViewWorkOrderPopup"

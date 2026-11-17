@@ -1,6 +1,6 @@
 <template>
   <!-- Embedded mode: render module content inline (used by the tabbed pages). -->
-  <div v-if="embedded" class="legacy-scope">
+  <div v-if="embedded" :class="modern ? '' : 'legacy-scope'">
     <h2 v-if="title" class="mb-3 text-base font-semibold text-fg">{{ title }}</h2>
     <slot />
     <slot name="footer" />
@@ -44,7 +44,12 @@
             </IconButton>
           </div>
 
-          <div class="legacy-scope min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+          <div
+            :class="[
+              'min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5',
+              modern ? '' : 'legacy-scope',
+            ]"
+          >
             <slot />
           </div>
 
@@ -69,8 +74,10 @@ const props = withDefaults(
     size?: 'sm' | 'md' | 'lg' | 'xl'
     /** Render the content inline instead of a dialog (tabbed module pages). */
     embedded?: boolean
+    /** Skip the legacy normalisation layer (rebuilds style themselves). */
+    modern?: boolean
   }>(),
-  { title: '', size: 'lg', embedded: false },
+  { title: '', size: 'lg', embedded: false, modern: false },
 )
 
 const emit = defineEmits<{ 'update:visible': [value: boolean] }>()

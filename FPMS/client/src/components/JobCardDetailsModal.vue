@@ -1,125 +1,164 @@
 <template>
-    <Popup :visible="visible" @update:visible="$emit('close')">
-      <div class="w-full max-w-2xl p-6">
-        <div class="mb-6 flex items-center justify-between">
-          <h2 class="text-xl font-bold">Job Card Details - JC-{{ jobCard.id }}</h2>
-          <button @click="$emit('close')" class="text-gray-500 hover:text-gray-700">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+  <Popup modern title="Job card details" size="lg" :visible="visible" @update:visible="emit('close')">
+    <div class="rounded-card border border-line bg-surface-muted/60 p-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="font-mono text-xs text-fg-subtle">JC-{{ jobCard.id }}</p>
+          <p class="mt-0.5 truncate text-base font-semibold text-fg">{{ jobCard.task_name }}</p>
+          <p class="mt-1 text-xs text-fg-muted">
+            {{ jobCard.work_order?.name ?? 'No work order' }} · {{ lineName }}
+          </p>
         </div>
-  
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <!-- Left Column -->
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Task Name</label>
-              <p class="mt-1 text-sm">{{ jobCard.task_name }}</p>
-            </div>
-  
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Work Order</label>
-              <p class="mt-1 text-sm">WO-{{ jobCard.work_order.name  }}</p>
-            </div>
-  
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Status</label>
-              <span 
-                class="mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium"
-                :class="getStatusClass(jobCard.status)"
-              >
-                {{ jobCard.status }}
-              </span>
-            </div>
-  
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Priority</label>
-              <p class="mt-1 flex items-center gap-2 text-sm">
-                <span
-                  :class="{
-                    'h-3 w-3 rounded-full bg-red-500': jobCard.priority === 'High',
-                    'h-3 w-3 rounded-full bg-yellow-500': jobCard.priority === 'Medium',
-                    'h-3 w-3 rounded-full bg-green-500': jobCard.priority === 'Low',
-                  }"
-                ></span>
-                {{ jobCard.priority }}
-              </p>
-            </div>
-          </div>
-  
-          <!-- Right Column -->
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Assigned To</label>
-              <p class="mt-1 text-sm">{{ getEmployeeName(jobCard.assigned_to) }}</p>
-            </div>
-  
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Required Tools</label>
-              <p class="mt-1 text-sm">{{ jobCard.required_tools }}</p>
-            </div>
-  
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Required Materials</label>
-              <p class="mt-1 text-sm">{{ jobCard.required_materials }}</p>
-            </div>
-  
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Created At</label>
-              <p class="mt-1 text-sm">{{ formatDate(jobCard.created_at) }}</p>
-            </div>
-          </div>
-        </div>
-  
-        <div class="mt-6 flex justify-end">
-          <button
-            @click="$emit('close')"
-            class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600"
-          >
-            Close
-          </button>
-        </div>
+        <Badge :tone="statusTone(jobCard.status)" dot>{{ jobCard.status }}</Badge>
       </div>
-    </Popup>
-  </template>
-  
-  <script setup lang="ts">
-  import { defineProps } from 'vue'
-  import Popup from '@/components/popup.vue'
-  
-  const props = defineProps({
-    jobCard: {
-      type: Object,
-      required: true
-    },
-    visible: {
-      type: Boolean,
-      default: false
-    }
-  })
-  
-  const emit = defineEmits(['close'])
-  
-  // You might want to move these to a shared utility file
-  const getStatusClass = (status: string) => {
-    switch (status) {
-      case 'Not Started': return 'bg-gray-200 text-gray-800'
-      case 'In Progress': return 'bg-blue-200 text-blue-800'
-      case 'Completed': return 'bg-green-200 text-green-800'
-      case 'On Hold': return 'bg-yellow-200 text-yellow-800'
-      case 'Cancelled': return 'bg-red-200 text-red-800'
-      default: return 'bg-gray-200 text-gray-800'
-    }
+    </div>
+
+    <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Work order</dt>
+        <dd class="mt-1 text-sm text-fg">{{ jobCard.work_order?.name ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Assigned to</dt>
+        <dd class="mt-1 text-sm text-fg">{{ assignedName }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Priority</dt>
+        <dd class="mt-1">
+          <Badge v-if="jobCard.work_order?.priority" :tone="priorityTone(jobCard.work_order.priority)">
+            {{ jobCard.work_order.priority }}
+          </Badge>
+          <span v-else class="text-sm text-fg-subtle">—</span>
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Due date</dt>
+        <dd class="mt-1 text-sm text-fg">{{ formatDate(jobCard.work_order?.due_date) }}</dd>
+      </div>
+    </dl>
+
+    <div class="mt-5 space-y-4 border-t border-line pt-4">
+      <section>
+        <h3 class="flex items-center gap-2 text-sm font-semibold text-fg">
+          <Wrench class="size-4 text-fg-subtle" aria-hidden="true" />
+          Required tools
+        </h3>
+        <ul v-if="tools.length" class="mt-2 flex flex-wrap gap-2">
+          <li
+            v-for="tool in tools"
+            :key="tool"
+            class="rounded-full border border-line bg-surface-muted px-2.5 py-1 text-xs font-medium text-fg-muted"
+          >
+            {{ tool }}
+          </li>
+        </ul>
+        <p v-else class="mt-1 text-sm text-fg-subtle">None specified</p>
+      </section>
+
+      <section>
+        <h3 class="flex items-center gap-2 text-sm font-semibold text-fg">
+          <Package class="size-4 text-fg-subtle" aria-hidden="true" />
+          Required materials
+        </h3>
+        <ul v-if="materials.length" class="mt-2 flex flex-wrap gap-2">
+          <li
+            v-for="material in materials"
+            :key="material"
+            class="rounded-full border border-line bg-surface-muted px-2.5 py-1 text-xs font-medium text-fg-muted"
+          >
+            {{ material }}
+          </li>
+        </ul>
+        <p v-else class="mt-1 text-sm text-fg-subtle">None specified</p>
+      </section>
+    </div>
+
+    <template #footer>
+      <div class="flex justify-end">
+        <Button variant="secondary" @click="emit('close')">Close</Button>
+      </div>
+    </template>
+  </Popup>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Package, Wrench } from '@lucide/vue'
+import Popup from '@/components/popup.vue'
+import Badge from '@/ui/Badge.vue'
+import Button from '@/ui/Button.vue'
+
+type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
+
+interface JobCardDetails {
+  id: number
+  task_name: string
+  status: string
+  required_tools?: string
+  required_materials?: string
+  work_order?: {
+    name?: string
+    priority?: string
+    due_date?: string | null
+    production_line?: number | null
+  } | null
+}
+
+const props = withDefaults(
+  defineProps<{
+    jobCard: JobCardDetails
+    visible: boolean
+    assignedName?: string
+    lineName?: string
+  }>(),
+  { assignedName: 'Unassigned', lineName: '—' },
+)
+
+const emit = defineEmits(['close'])
+
+const splitList = (value?: string) =>
+  (value ?? '')
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+
+const tools = computed(() => splitList(props.jobCard.required_tools))
+const materials = computed(() => splitList(props.jobCard.required_materials))
+
+const statusTone = (status: string): BadgeTone => {
+  switch (status) {
+    case 'Completed':
+      return 'success'
+    case 'In Progress':
+      return 'info'
+    case 'On Hold':
+      return 'warning'
+    case 'Cancelled':
+      return 'danger'
+    default:
+      return 'neutral'
   }
-  
-  const getEmployeeName = (employeeId: number) => {
-    // This would ideally come from a store or props
-    return `Employee ${employeeId}` // Replace with actual employee name lookup
+}
+
+const priorityTone = (priority: string): BadgeTone => {
+  switch (priority) {
+    case 'High':
+      return 'danger'
+    case 'Medium':
+      return 'warning'
+    case 'Low':
+      return 'success'
+    default:
+      return 'neutral'
   }
-  
-  const formatDate = (dateString: string) => {
-    if (!dateString) return 'N/A'
-    return new Date(dateString).toLocaleString()
-  }
-  </script>
+}
+
+const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+
+const formatDate = (value?: string | null) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value).split('T')[0] ?? '—'
+  return dateFormatter.format(date)
+}
+</script>

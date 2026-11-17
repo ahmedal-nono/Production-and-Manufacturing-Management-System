@@ -1,199 +1,148 @@
 <template>
-  <Popup :visible="visible" @update:visible="$emit('close')">
-    <div class="w-full max-w-md p-6">
-      <div class="mb-6 flex items-center justify-between">
-        <h2 class="text-xl font-bold">Update Status - JC-{{ jobCard.id }}</h2>
-        <button @click="$emit('close')" class="text-gray-500 hover:text-gray-700">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Error Message -->
-      <div v-if="errorMessage" class="mb-4 rounded bg-red-100 p-3 text-red-700">
-        {{ errorMessage }}
-      </div>
-
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700">Current Task</label>
-          <p class="mt-1 text-sm">{{ jobCard.task_name }}</p>
+  <Popup modern title="Update status" size="sm" :visible="visible" @update:visible="emit('close')">
+    <div class="rounded-card border border-line bg-surface-muted/60 p-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="font-mono text-xs text-fg-subtle">JC-{{ jobCard.id }}</p>
+          <p class="mt-0.5 truncate text-sm font-semibold text-fg">{{ jobCard.task_name }}</p>
         </div>
-
-        <div>
-          <label class="block text-sm font-medium text-gray-700">Current Status</label>
-          <span
-            class="mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium"
-            :class="getStatusClass(jobCard.status)"
-          >
-            {{ jobCard.status }}
-          </span>
-        </div>
-
-        <div>
-          <label for="status" class="block text-sm font-medium text-gray-700">New Status</label>
-          <select
-            id="status"
-            v-model="newStatus"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-          >
-            <option v-for="status in statusOptions" :key="status" :value="status">
-              {{ status }}
-            </option>
-          </select>
-        </div>
-
-        <div>
-          <label for="notes" class="block text-sm font-medium text-gray-700">Notes</label>
-          <textarea
-            id="notes"
-            v-model="notes"
-            rows="3"
-            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-          ></textarea>
-        </div>
-      </div>
-
-      <div class="mt-6 flex justify-end gap-3">
-        <button
-          @click="$emit('close')"
-          class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600"
-          :disabled="isLoading"
-        >
-          Cancel
-        </button>
-        <button
-          @click="updateStatus"
-          class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-          :disabled="isLoading"
-        >
-          <span v-if="isLoading">Updating...</span>
-          <span v-else>Update Status</span>
-        </button>
+        <Badge :tone="statusTone(jobCard.status)" dot>{{ jobCard.status }}</Badge>
       </div>
     </div>
+
+    <div class="mt-4">
+      <Field
+        label="New status"
+        html-for="job-card-new-status"
+        hint="The change is saved to the job card right away."
+      >
+        <select id="job-card-new-status" v-model="newStatus" :class="controlClasses">
+          <option v-for="status in statusOptions" :key="status" :value="status">
+            {{ status }}
+          </option>
+        </select>
+      </Field>
+    </div>
+
+    <p
+      v-if="errorMessage"
+      class="mt-4 flex items-start gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
+      role="alert"
+    >
+      <AlertCircle class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>{{ errorMessage }}</span>
+    </p>
+
+    <template #footer>
+      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="secondary" :disabled="isLoading" @click="emit('close')">Cancel</Button>
+        <Button :loading="isLoading" :disabled="newStatus === jobCard.status" @click="updateStatus">
+          Update status
+        </Button>
+      </div>
+    </template>
   </Popup>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import axios from 'axios'
+import { AlertCircle } from '@lucide/vue'
 import Popup from '@/components/popup.vue'
+import Field from '@/ui/Field.vue'
+import Button from '@/ui/Button.vue'
+import Badge from '@/ui/Badge.vue'
+import { controlClasses } from '@/ui/field'
+import { toast } from '@/composables/useToast'
 import notificationStore from '@/stores/notificationStore'
 import { baseApiUrl } from '@/api'
 
+type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
+
+interface JobCardForStatus {
+  id: number
+  task_name: string
+  status: string
+  required_tools?: string
+  required_materials?: string
+  assigned_to?: number | null
+  work_order?: {
+    id: number
+    name: string
+    quantity_required?: number
+    due_date?: string | null
+    priority?: string
+    work_instruction?: number
+    production_line?: number | null
+  } | null
+}
+
 const API_BASE_URL = baseApiUrl
 
-const props = defineProps({
-  jobCard: {
-    type: Object,
-    required: true,
-  },
-  visible: {
-    type: Boolean,
-    default: false,
-  },
-})
+const props = defineProps<{
+  jobCard: JobCardForStatus
+  visible: boolean
+}>()
 
 const emit = defineEmits(['close', 'status-updated'])
 
 const statusOptions = ['Not Started', 'In Progress', 'Completed']
 const newStatus = ref(props.jobCard.status)
-const notes = ref('')
 const isLoading = ref(false)
 const errorMessage = ref('')
 
-const getStatusClass = (status: string) => {
+const statusTone = (status: string): BadgeTone => {
   switch (status) {
-    case 'Not Started':
-      return 'bg-gray-200 text-gray-800'
-    case 'In Progress':
-      return 'bg-blue-200 text-blue-800'
     case 'Completed':
-      return 'bg-green-200 text-green-800'
+      return 'success'
+    case 'In Progress':
+      return 'info'
+    case 'On Hold':
+      return 'warning'
+    case 'Cancelled':
+      return 'danger'
     default:
-      return 'bg-gray-200 text-gray-800'
+      return 'neutral'
   }
 }
 
 const updateStatus = async () => {
-  const previousStatus = props.jobCard.status
-  const optimisticCard = { ...props.jobCard, status: newStatus.value }
-
-  // Apply the change optimistically and close the modal right away.
-  emit('status-updated', optimisticCard)
-  emit('close')
+  if (newStatus.value === props.jobCard.status) return
 
   isLoading.value = true
   errorMessage.value = ''
 
   try {
+    // `work_order` is a read-only nested serializer: sending it back makes DRF
+    // raise on nested writes, so only the writable fields are patched.
     const payload = {
       status: newStatus.value,
       task_name: props.jobCard.task_name,
-      required_tools: props.jobCard.required_tools,
-      required_materials: props.jobCard.required_materials,
-      assigned_to: props.jobCard.assigned_to?.id || null,
-      // Send full work_order object as the backend expects
-      work_order: {
-        id: props.jobCard.work_order.id,
-        name: props.jobCard.work_order.name,
-        quantity_required: props.jobCard.work_order.quantity_required,
-        due_date: props.jobCard.work_order.due_date,
-        priority: props.jobCard.work_order.priority,
-        work_instruction: props.jobCard.work_order.work_instruction,
-        production_line: props.jobCard.work_order.production_line,
-      },
+      required_tools: props.jobCard.required_tools ?? '',
+      required_materials: props.jobCard.required_materials ?? '',
+      assigned_to: props.jobCard.assigned_to ?? null,
     }
 
-    const response = await axios.patch(`${API_BASE_URL}/job_cards/${props.jobCard.id}/`, payload, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
+    const { data } = await axios.patch(`${API_BASE_URL}/job_cards/${props.jobCard.id}/`, payload, {
+      headers: { 'Content-Type': 'application/json' },
     })
 
-    // Sync the card with the canonical server response.
-    emit('status-updated', response.data)
+    emit('status-updated', data)
+    emit('close')
+    toast.success('Job card updated', `JC-${props.jobCard.id} is now ${newStatus.value}`)
   } catch (error: any) {
-    // Roll back to the previous status if the update fails.
-    emit('status-updated', { ...props.jobCard, status: previousStatus })
-    notificationStore.addNotification('Failed to update job card status.', 'error', 'manager')
     console.error('Error updating job card status:', error)
-
-    if (error.response) {
-      if (error.response.data) {
-        if (typeof error.response.data === 'object') {
-          const errors = Object.entries(error.response.data)
+    const data = error?.response?.data
+    errorMessage.value =
+      (typeof data === 'object' && data
+        ? Object.entries(data)
             .map(
               ([field, messages]) =>
-                `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`,
+                `${field}: ${Array.isArray(messages) ? messages.join(', ') : String(messages)}`,
             )
-            .join('\n')
-          errorMessage.value = `Validation errors:\n${errors}`
-        } else {
-          errorMessage.value =
-            error.response.data.detail || error.response.data.message || 'Failed to update status'
-        }
-      } else {
-        errorMessage.value = `Server error: ${error.response.status}`
-      }
-    } else if (error.request) {
-      errorMessage.value = 'No response from server'
-    } else {
-      errorMessage.value = 'Request failed to send'
-    }
+            .join(' ')
+        : '') || 'Failed to update the job card status'
+    notificationStore.addNotification('Failed to update job card status.', 'error', 'manager')
   } finally {
     isLoading.value = false
   }

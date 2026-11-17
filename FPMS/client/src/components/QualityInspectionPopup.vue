@@ -1,6 +1,6 @@
 <template>
   <div>
-    <Popup
+    <Popup modern
       :embedded="embedded"
       :visible="showQualityInspectionPopup"
       @update:visible="(value: boolean) => emitEvent('update:showQualityInspectionPopup', value)"
@@ -194,7 +194,7 @@
     </Popup>
 
     <!-- Start inspection -->
-    <Popup
+    <Popup modern
       title="Start inspection"
       size="xl"
       :visible="showStartInspectionPopup"
