@@ -7,7 +7,7 @@
   </div>
 
   <Teleport v-else to="body">
-    <Transition name="dialog" appear>
+    <Transition name="dialog" appear :duration="200">
       <div
         v-if="visible"
         class="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
@@ -157,6 +157,11 @@ onBeforeUnmount(() => {
 .dialog-enter-active,
 .dialog-leave-active {
   transition: opacity 160ms ease;
+}
+
+/* Never let a closing overlay swallow clicks if `transitionend` is missed. */
+.dialog-leave-active {
+  pointer-events: none;
 }
 
 .dialog-enter-active > div,
