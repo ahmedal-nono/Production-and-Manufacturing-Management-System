@@ -15,7 +15,7 @@
     <div v-if="!localIsRead" class="mt-3">
       <button
         type="button"
-        class="inline-flex min-h-9 items-center rounded-control bg-surface px-3 text-xs font-semibold text-info shadow-xs ring-1 ring-info/30 transition-colors hover:bg-surface-hover"
+        class="inline-flex min-h-9 cursor-pointer items-center rounded-control bg-surface px-3 text-xs font-semibold text-info shadow-xs ring-1 ring-info/30 transition-colors hover:bg-surface-hover"
         @click.stop="markAsRead"
       >
         Mark as read

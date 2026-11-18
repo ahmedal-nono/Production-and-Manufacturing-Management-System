@@ -3,7 +3,7 @@
     <div
       v-for="row in rows"
       :key="row"
-      class="rounded-lg bg-gray-300/70"
+      class="rounded-lg bg-line"
       :class="compact ? 'h-8' : 'h-16'"
     ></div>
   </div>

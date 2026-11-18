@@ -16,7 +16,7 @@
       <button
         ref="triggerRef"
         type="button"
-        class="flex min-h-11 items-center gap-2 rounded-control px-1.5 transition-colors hover:bg-surface-muted"
+        class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-1.5 transition-colors hover:bg-surface-muted"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
         @click="menuOpen = !menuOpen"
@@ -54,7 +54,7 @@
             :key="item.label"
             type="button"
             role="menuitem"
-            class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-3 text-sm text-fg transition-colors hover:bg-surface-muted"
+            class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-3 text-sm text-fg transition-colors hover:bg-surface-muted"
             @click="runMenuItem(item)"
           >
             <component :is="item.icon" class="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
@@ -66,7 +66,7 @@
           <button
             type="button"
             role="menuitem"
-            class="flex min-h-11 w-full items-center gap-2.5 rounded-control px-3 text-sm font-medium text-danger transition-colors hover:bg-danger-soft"
+            class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-3 text-sm font-medium text-danger transition-colors hover:bg-danger-soft"
             @click="logout"
           >
             <LogOut class="size-4 shrink-0" aria-hidden="true" />

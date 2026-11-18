@@ -63,7 +63,7 @@
         <p class="min-w-0 flex-1">{{ error }}</p>
         <button
           type="button"
-          class="-m-1 grid size-8 shrink-0 place-items-center rounded-control hover:bg-danger/10"
+          class="-m-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-control hover:bg-danger/10"
           aria-label="Dismiss error"
           @click="error = null"
         >
@@ -879,12 +879,3 @@ onMounted(() => {
 })
 </script>
 
-<style>
-button {
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-</style>

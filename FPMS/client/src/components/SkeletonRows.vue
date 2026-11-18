@@ -2,7 +2,7 @@
   <tr v-for="row in rows" :key="row" class="animate-pulse" aria-hidden="true">
     <td :colspan="cols" class="px-4 py-3">
       <div
-        class="h-4 rounded bg-gray-300/80"
+        class="h-4 rounded bg-line"
         :style="{ width: widths[(row - 1) % widths.length] }"
       ></div>
     </td>
