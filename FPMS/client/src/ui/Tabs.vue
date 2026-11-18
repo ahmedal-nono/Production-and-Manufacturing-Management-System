@@ -2,7 +2,7 @@
   <div
     :class="
       props.variant === 'underline'
-        ? 'flex gap-1 overflow-x-auto border-b border-line'
+        ? 'flex flex-wrap gap-1 border-b border-line'
         : 'inline-flex max-w-full gap-1 overflow-x-auto rounded-control bg-surface-muted p-1'
     "
     role="tablist"

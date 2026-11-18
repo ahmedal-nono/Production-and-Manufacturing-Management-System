@@ -1,682 +1,1251 @@
 <template>
-  <div>
-    <!-- Main Reported Issues Popup -->
-    <Popup
-      :embedded="embedded"
-      :visible="showReportedIssuesPopup"
-      @update:visible="(value: boolean) => emitEvent('update:showReportedIssuesPopup', value)"
-    >
-      <div class="p-4">
-        <!-- Header -->
-        <h2 class="mb-4 text-2xl font-bold">Reports Dashboard</h2>
-        <div class="mb-4 flex items-center justify-between">
-          <div class="flex w-full justify-evenly gap-2 rounded-lg bg-black/20 px-3 py-1.5">
-            <button
-              class="w-full rounded-md px-3 py-1.5 text-lg transition-all duration-300 ease-in-out"
-              @click="activeTab = 'issues'"
-              :class="['tab-btn', { 'bg-black text-white': activeTab === 'issues' }]"
-            >
-              Issues
-            </button>
-            <button
-              class="w-full rounded-md px-3 py-1.5 text-lg transition-all duration-300 ease-in-out"
-              @click="
-                () => {
-                  activeTab = 'production'
-                  fetchProductionPerformance()
-                }
-              "
-              :class="['tab-btn', { 'bg-black text-white': activeTab === 'production' }]"
-            >
-              Production
-            </button>
-            <button
-              class="w-full rounded-md px-3 py-1.5 text-lg transition-all duration-300 ease-in-out"
-              @click="
-                () => {
-                  activeTab = 'workflow'
-                  fetchWorkflowAnalysis()
-                }
-              "
-              :class="['tab-btn', { 'bg-black text-white': activeTab === 'workflow' }]"
-            >
-              Workflow
-            </button>
-            <button
-              class="w-full rounded-md px-3 py-1.5 text-lg transition-all duration-300 ease-in-out"
-              @click="
-                () => {
-                  activeTab = 'orders'
-                  fetchOrderStatus()
-                }
-              "
-              :class="['tab-btn', { 'bg-black text-white': activeTab === 'orders' }]"
-            >
-              Orders
-            </button>
-            <button
-              class="w-full rounded-md px-3 py-1.5 text-lg transition-all duration-300 ease-in-out"
-              @click="
-                () => {
-                  activeTab = 'stages'
-                  fetchStageDurations()
-                }
-              "
-              :class="['tab-btn', { 'bg-black text-white': activeTab === 'stages' }]"
-            >
-              Stages
-            </button>
-            <button
-              class="w-full rounded-md px-3 py-1.5 text-lg transition-all duration-300 ease-in-out"
-              @click="
-                () => {
-                  activeTab = 'scheduled'
-                  fetchScheduledReports()
-                }
-              "
-              :class="['tab-btn', { 'bg-black text-white': activeTab === 'scheduled' }]"
-            >
-              Scheduled
-            </button>
-          </div>
-        </div>
+  <Popup
+    modern
+    :embedded="embedded"
+    :visible="showReportedIssuesPopup"
+    @update:visible="(value: boolean) => emitEvent('update:showReportedIssuesPopup', value)"
+  >
+    <Tabs :items="tabs" :model-value="activeTab" @update:model-value="setTab" />
 
-        <!-- Issues Tab -->
-        <div v-if="activeTab === 'issues'">
-          <div class="mb-4 flex items-center justify-between">
-            <h3 class="text-xl font-semibold">Reported Issues</h3>
-            <button
-              @click="openNewIssuePopup"
-              class="rounded bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700"
-            >
-              New Issue
-            </button>
-          </div>
-
-          <!-- Filters -->
-          <div class="mb-4 flex flex-wrap items-center gap-4">
-            <input
-              v-model="searchQuery"
-              type="text"
-              placeholder="Search by title, product, or keyword"
-              class="w-full flex-1 rounded border px-4 py-2 sm:w-auto"
+    <!-- ============================ Issues ============================ -->
+    <section v-if="activeTab === 'issues'" class="mt-4">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="relative w-full sm:max-w-sm">
+            <label for="issue-search" class="sr-only">Search issues</label>
+            <Search
+              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              aria-hidden="true"
             />
-            <select v-model="statusFilter" class="rounded border px-4 py-2">
-              <option value="all">All Statuses</option>
+            <input
+              id="issue-search"
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search category, item or description"
+              :class="searchControlClasses"
+            />
+          </div>
+
+          <div class="w-full sm:w-40">
+            <label for="issue-status-filter" class="sr-only">Filter by status</label>
+            <select id="issue-status-filter" v-model="statusFilter" :class="controlClasses">
+              <option value="all">All statuses</option>
               <option value="Active">Active</option>
               <option value="Resolved">Resolved</option>
             </select>
           </div>
-
-          <!-- Issues Table -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-center">
-              <thead class="bg-blue-500 text-white">
-                <tr>
-                  <th class="border border-gray-700 px-4 py-2">Issue ID</th>
-                  <th class="border border-gray-700 px-4 py-2">Category</th>
-                  <th class="border border-gray-700 px-4 py-2">Priority</th>
-                  <th class="border border-gray-700 px-4 py-2">Affected Item</th>
-                  <th class="border border-gray-700 px-4 py-2">Time Stamp</th>
-                  <th class="border border-gray-700 px-4 py-2">Status</th>
-                  <th class="border border-gray-700 px-4 py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <SkeletonRows v-if="issuesLoading" :rows="4" :cols="7" />
-                <tr
-                  v-for="item in filteredIssues"
-                  v-show="!issuesLoading"
-                  :key="item.id"
-                  class="border bg-white hover:bg-gray-50"
-                >
-                  <td class="border border-gray-700 px-4 py-2">{{ item.id }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.category }}</td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    <span
-                      :class="[
-                        'rounded-full px-2 py-1 text-xs font-semibold',
-                        item.priority === 'high' || item.priority === 'critical'
-                          ? 'bg-red-100 text-red-800'
-                          : item.priority === 'medium'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-green-100 text-green-800',
-                      ]"
-                    >
-                      {{ item.priority }}
-                    </span>
-                  </td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.affected_item }}</td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    {{ formatDate(item.created_at) }}
-                  </td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    <span
-                      :class="[
-                        'rounded-full px-2 py-1 text-xs font-semibold',
-                        item.status === 'Active'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-800',
-                      ]"
-                    >
-                      {{ item.status || 'Active' }}
-                    </span>
-                  </td>
-                  <td class="space-x-2 border border-gray-700 px-4 py-2">
-                    <button
-                      @click="openEditIssuePopup(item)"
-                      class="rounded bg-yellow-500 px-2 py-1 text-white hover:bg-yellow-600"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      @click="confirmDeleteIssue(item.id)"
-                      class="rounded bg-red-600 px-2 py-1 text-white hover:bg-red-700"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
         </div>
 
-        <!-- Production Performance Tab -->
-        <div v-if="activeTab === 'production'" class="mt-4">
-          <h3 class="mb-4 text-xl font-semibold">Production Performance</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-center">
-              <thead class="bg-blue-500 text-white">
-                <tr>
-                  <th class="border border-gray-700 px-4 py-2">Production Line</th>
-                  <th class="border border-gray-700 px-4 py-2">Total Orders</th>
-                  <th class="border border-gray-700 px-4 py-2">Completed Orders</th>
-                  <th class="border border-gray-700 px-4 py-2">Completion Rate</th>
-                  <th class="border border-gray-700 px-4 py-2">Average Duration</th>
-                  <th class="border border-gray-700 px-4 py-2">Delayed Orders</th>
-                </tr>
-              </thead>
-              <tbody>
-                <SkeletonRows v-if="productionLoading" :rows="4" :cols="6" />
-                <tr
-                  v-for="item in productionData"
-                  v-show="!productionLoading"
-                  :key="item.production_line"
-                  class="border bg-white hover:bg-gray-50"
-                >
-                  <td class="border border-gray-700 px-4 py-2">{{ item.production_line }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.total_orders }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.completed_orders }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.completion_rate }}%</td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    {{
-                      item.average_duration
-                        ? item.average_duration?.split(' ')?.[0] +
-                          'days ,' +
-                          item.average_duration?.split(' ')?.[1] +
-                          'hours'
-                        : '-'
-                    }}
-                  </td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.delayed_orders }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Workflow Analysis Tab -->
-        <div v-if="activeTab === 'workflow'" class="mt-4">
-          <h3 class="mb-4 text-xl font-semibold">Workflow Analysis</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-center">
-              <thead class="bg-blue-500 text-white">
-                <tr>
-                  <th class="border border-gray-700 px-4 py-2">Workflow</th>
-                  <th class="border border-gray-700 px-4 py-2">Total Stages</th>
-                  <th class="border border-gray-700 px-4 py-2">Avg Duration</th>
-                  <th class="border border-gray-700 px-4 py-2">Inspections</th>
-                  <th class="border border-gray-700 px-4 py-2">Longest Stage</th>
-                </tr>
-              </thead>
-              <tbody>
-                <SkeletonRows v-if="workflowLoading" :rows="4" :cols="5" />
-                <tr
-                  v-for="item in workflowData"
-                  v-show="!workflowLoading"
-                  :key="item.workflow.id"
-                  class="border bg-white hover:bg-gray-50"
-                >
-                  <td class="border border-gray-700 px-4 py-2">{{ item.workflow.name }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.total_stages }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.avg_stage_duration }}m</td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    {{ item.total_inspection_points }}
-                  </td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    <template v-if="item.longest_stage">
-                      {{ item.longest_stage.name }} ({{ item.longest_stage.duration }}m)
-                    </template>
-                    <template v-else> - </template>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Order Status Tab -->
-        <div v-if="activeTab === 'orders'" class="mt-4">
-          <h3 class="mb-4 text-xl font-semibold">Order Status</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-center">
-              <thead class="bg-blue-500 text-white">
-                <tr>
-                  <th class="border border-gray-700 px-4 py-2">Status</th>
-                  <th class="border border-gray-700 px-4 py-2">Count</th>
-                  <th class="border border-gray-700 px-4 py-2">Total Quantity</th>
-                </tr>
-              </thead>
-              <tbody>
-                <SkeletonRows v-if="orderLoading" :rows="4" :cols="3" />
-                <tr
-                  v-for="item in orderData"
-                  v-show="!orderLoading"
-                  :key="item.status"
-                  class="border bg-white hover:bg-gray-50"
-                >
-                  <td class="border border-gray-700 px-4 py-2">{{ item.status }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.count }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.total_quantity }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Stage Durations Tab -->
-        <div v-if="activeTab === 'stages'" class="mt-4">
-          <h3 class="mb-4 text-xl font-semibold">Stage Durations</h3>
-          <div class="mb-4">
-            <input
-              v-model="workflowFilter"
-              type="text"
-              placeholder="Filter by workflow..."
-              class="rounded border px-4 py-2"
-            />
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-center">
-              <thead class="bg-blue-500 text-white">
-                <tr>
-                  <th class="border border-gray-700 px-4 py-2">Workflow</th>
-                  <th class="border border-gray-700 px-4 py-2">Stage</th>
-                  <th class="border border-gray-700 px-4 py-2">Avg</th>
-                  <th class="border border-gray-700 px-4 py-2">Min</th>
-                  <th class="border border-gray-700 px-4 py-2">Max</th>
-                </tr>
-              </thead>
-              <tbody>
-                <SkeletonRows v-if="stageLoading" :rows="4" :cols="5" />
-                <tr
-                  v-for="item in filteredStageData"
-                  v-show="!stageLoading"
-                  :key="item.workflow_name + item.stage_name"
-                  class="border bg-white hover:bg-gray-50"
-                >
-                  <td class="border border-gray-700 px-4 py-2">{{ item.workflow_name }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.stage_name }}</td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    <span class="font-medium">{{ item.avg_duration_minutes }}m</span>
-                    <span class="block text-xs text-gray-500"
-                      >{{ item.avg_duration_seconds }}s</span
-                    >
-                  </td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    <span class="font-medium">{{ item.min_duration_minutes }}m</span>
-                    <span class="block text-xs text-gray-500"
-                      >{{ item.min_duration_seconds }}s</span
-                    >
-                  </td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    <span class="font-medium">{{ item.max_duration_minutes }}m</span>
-                    <span class="block text-xs text-gray-500"
-                      >{{ item.max_duration_seconds }}s</span
-                    >
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Scheduled Reports Tab -->
-        <div v-if="activeTab === 'scheduled'" class="mt-4">
-          <div class="mb-4 flex items-center justify-between">
-            <h3 class="text-xl font-semibold">Scheduled Reports</h3>
-            <button
-              @click="openNewScheduledReportPopup"
-              class="rounded bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700"
-            >
-              New Schedule
-            </button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-center">
-              <thead class="bg-blue-500 text-white">
-                <tr>
-                  <th class="border border-gray-700 px-4 py-2">Report Type</th>
-                  <th class="border border-gray-700 px-4 py-2">Frequency</th>
-                  <th class="border border-gray-700 px-4 py-2">Recipients</th>
-                  <th class="border border-gray-700 px-4 py-2">Next Run</th>
-                  <th class="border border-gray-700 px-4 py-2">Status</th>
-                  <th class="border border-gray-700 px-4 py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <SkeletonRows v-if="scheduledLoading" :rows="4" :cols="6" />
-                <tr
-                  v-for="item in scheduledData"
-                  v-show="!scheduledLoading"
-                  :key="item.id"
-                  class="border bg-white hover:bg-gray-50"
-                >
-                  <td class="border border-gray-700 px-4 py-2">
-                    {{ reportTypes[item.report_type] || item.report_type }}
-                  </td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.frequency }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ item.recipients }}</td>
-                  <td class="border border-gray-700 px-4 py-2">{{ formatDate(item.next_run) }}</td>
-                  <td class="border border-gray-700 px-4 py-2">
-                    <span
-                      :class="[
-                        'rounded-full px-2 py-1 text-xs font-semibold',
-                        item.is_active
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-800',
-                      ]"
-                    >
-                      {{ item.is_active ? 'Active' : 'Inactive' }}
-                    </span>
-                  </td>
-                  <td class="space-x-2 border border-gray-700 px-4 py-2">
-                    <button
-                      @click="openEditScheduledReportPopup(item)"
-                      class="rounded bg-yellow-500 px-2 py-1 text-white hover:bg-yellow-600"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      @click="confirmDeleteScheduledReport(item.id)"
-                      class="rounded bg-red-600 px-2 py-1 text-white hover:bg-red-700"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <Button class="w-full shrink-0 sm:w-auto" @click="openNewIssue">
+          <template #icon><Plus class="size-4" aria-hidden="true" /></template>
+          New issue
+        </Button>
       </div>
-    </Popup>
 
-    <!-- Issue Form Popup -->
-    <Popup :visible="showIssueFormPopup" @update:visible="showIssueFormPopup = $event">
-      <div class="p-4">
-        <h2 class="mb-4 text-xl font-semibold">
-          {{ currentIssueId ? 'Edit Issue' : 'Submit an Issue' }}
-        </h2>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-fg-subtle" aria-live="polite">
+          <template v-if="issuesLoading">Loading issues…</template>
+          <template v-else>
+            Showing {{ filteredIssues.length }} of {{ issues.length }}
+            {{ issues.length === 1 ? 'issue' : 'issues' }}
+          </template>
+        </p>
 
-        <form @submit.prevent="submitIssue" class="space-y-4">
-          <!-- Issue Category -->
-          <div>
-            <label class="mb-1 block font-medium">Issue Category</label>
-            <select
-              v-model="issueForm.category"
-              class="w-full rounded border px-3 py-2 focus:outline-none"
-              required
+        <Button v-if="hasIssueFilters" variant="ghost" size="sm" @click="clearIssueFilters">
+          <template #icon><X class="size-4" aria-hidden="true" /></template>
+          Clear filters
+        </Button>
+      </div>
+
+      <div
+        v-if="issuesError"
+        role="alert"
+        class="mt-3 flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="flex items-start gap-2">
+          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{{ issuesError }}</span>
+        </p>
+        <Button variant="secondary" size="sm" @click="fetchIssues">Retry</Button>
+      </div>
+
+      <div v-else class="mt-3">
+        <!-- Desktop table -->
+        <div class="hidden overflow-x-auto rounded-card border border-line md:block">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+              <tr>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Issue</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Category</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Affected item</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Priority</th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">Reported</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
+                <th scope="col" class="px-2 py-2.5 text-right font-semibold xl:px-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              <SkeletonRows v-if="issuesLoading" :rows="4" :cols="7" />
+              <tr v-else-if="filteredIssues.length === 0">
+                <td colspan="7">
+                  <EmptyState
+                    :icon="CircleAlert"
+                    :title="hasIssueFilters ? 'No matching issues' : 'No issues reported'"
+                    :description="
+                      hasIssueFilters
+                        ? 'Try a different search term or status.'
+                        : 'Issues raised from the shop floor appear here with their priority and affected item.'
+                    "
+                  >
+                    <Button
+                      v-if="hasIssueFilters"
+                      variant="secondary"
+                      size="sm"
+                      @click="clearIssueFilters"
+                    >
+                      Clear filters
+                    </Button>
+                    <Button v-else size="sm" @click="openNewIssue">New issue</Button>
+                  </EmptyState>
+                </td>
+              </tr>
+              <template v-else>
+                <tr
+                  v-for="issue in filteredIssues"
+                  :key="issue.id"
+                  class="transition-colors hover:bg-surface-muted/60"
+                >
+                  <td class="px-3 py-3">
+                    <p class="font-medium text-fg tabular-nums">#{{ issue.id }}</p>
+                    <p
+                      v-if="issue.description"
+                      class="mt-0.5 line-clamp-1 max-w-[20rem] text-xs text-fg-subtle"
+                    >
+                      {{ issue.description }}
+                    </p>
+                    <p class="mt-0.5 text-xs text-fg-subtle xl:hidden">
+                      {{ formatDate(issue.created_at) }}
+                    </p>
+                  </td>
+                  <td class="px-3 py-3 whitespace-nowrap text-fg-muted">{{ issue.category }}</td>
+                  <td class="max-w-[14rem] px-3 py-3">
+                    <p class="truncate text-fg-muted">{{ issue.affected_item }}</p>
+                  </td>
+                  <td class="px-3 py-3">
+                    <Badge :tone="priorityTone(issue.priority)" dot class="capitalize">
+                      {{ issue.priority }}
+                    </Badge>
+                  </td>
+                  <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted xl:table-cell">
+                    {{ formatDate(issue.created_at) }}
+                  </td>
+                  <td class="px-3 py-3">
+                    <Badge :tone="issueStatus(issue) === 'Active' ? 'success' : 'neutral'" dot>
+                      {{ issueStatus(issue) }}
+                    </Badge>
+                  </td>
+                  <td class="px-2 py-3 xl:px-3">
+                    <div class="flex items-center justify-end gap-1">
+                      <IconButton
+                        label="Edit issue"
+                        size="sm"
+                        :disabled="editingId === issue.id"
+                        @click="openEditIssue(issue)"
+                      >
+                        <Pencil class="size-4" aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        label="Delete issue"
+                        size="sm"
+                        class="text-danger hover:bg-danger-soft hover:text-danger"
+                        @click="deleteIssue(issue)"
+                      >
+                        <Trash2 class="size-4" aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile cards -->
+        <div class="md:hidden">
+          <div v-if="issuesLoading" class="grid gap-3" aria-hidden="true">
+            <div
+              v-for="n in 3"
+              :key="n"
+              class="animate-pulse rounded-card border border-line bg-surface p-4"
             >
-              <option value="">Select Category</option>
-              <option value="Equipment">Equipment</option>
-              <option value="Production">Production</option>
-              <option value="Quality">Quality</option>
-              <option value="Maintenance">Maintenance</option>
-            </select>
-          </div>
-
-          <!-- Affected Workflow -->
-          <div>
-            <label class="mb-1 block font-medium">Affected Item</label>
-            <input
-              type="text"
-              v-model="issueForm.affected_item"
-              placeholder="Assembly Line 1"
-              class="w-full rounded border px-3 py-2 focus:outline-none"
-              required
-            />
-          </div>
-
-          <!-- Urgency -->
-          <div>
-            <label class="mb-1 block font-medium">Priority</label>
-            <div class="flex flex-wrap gap-4">
-              <label
-                v-for="priority in ['low', 'medium', 'high', 'critical']"
-                :key="priority"
-                class="flex items-center gap-1"
-              >
-                <input
-                  type="radio"
-                  v-model="issueForm.priority"
-                  :value="priority"
-                  class="h-4 w-4"
-                  required
-                />
-                <span class="capitalize">{{ priority }}</span>
-              </label>
+              <div class="h-4 w-1/3 rounded bg-surface-muted" />
+              <div class="mt-2 h-3 w-2/3 rounded bg-surface-muted" />
+              <div class="mt-4 h-3 w-1/2 rounded bg-surface-muted" />
             </div>
           </div>
 
-          <!-- Description -->
-          <div>
-            <label class="mb-1 block font-medium">Description</label>
-            <textarea
-              v-model="issueForm.description"
-              rows="5"
-              class="w-full rounded border px-3 py-2 focus:outline-none"
-              placeholder="Enter issue description..."
-              required
-            ></textarea>
+          <EmptyState
+            v-else-if="filteredIssues.length === 0"
+            :icon="CircleAlert"
+            :title="hasIssueFilters ? 'No matching issues' : 'No issues reported'"
+            :description="
+              hasIssueFilters
+                ? 'Try a different search term or status.'
+                : 'Issues raised from the shop floor appear here with their priority and affected item.'
+            "
+          >
+            <Button v-if="hasIssueFilters" variant="secondary" size="sm" @click="clearIssueFilters">
+              Clear filters
+            </Button>
+            <Button v-else size="sm" @click="openNewIssue">New issue</Button>
+          </EmptyState>
+
+          <ul v-else class="grid gap-3">
+            <li
+              v-for="issue in filteredIssues"
+              :key="issue.id"
+              class="rounded-card border border-line bg-surface p-4"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-fg tabular-nums">Issue #{{ issue.id }}</p>
+                  <p class="mt-0.5 text-xs text-fg-subtle">{{ issue.category }}</p>
+                </div>
+                <Badge :tone="priorityTone(issue.priority)" dot class="capitalize">
+                  {{ issue.priority }}
+                </Badge>
+              </div>
+
+              <p class="mt-2 text-sm text-fg">{{ issue.affected_item }}</p>
+              <p v-if="issue.description" class="mt-1 line-clamp-2 text-xs text-fg-muted">
+                {{ issue.description }}
+              </p>
+
+              <div class="mt-3 flex items-center justify-between gap-2">
+                <p class="text-xs text-fg-subtle">{{ formatDate(issue.created_at) }}</p>
+                <Badge :tone="issueStatus(issue) === 'Active' ? 'success' : 'neutral'" dot>
+                  {{ issueStatus(issue) }}
+                </Badge>
+              </div>
+
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  :loading="editingId === issue.id"
+                  @click="openEditIssue(issue)"
+                >
+                  Edit
+                </Button>
+                <Button variant="danger" size="sm" @click="deleteIssue(issue)">Delete</Button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Production performance ==================== -->
+    <section v-else-if="activeTab === 'production'" class="mt-4">
+      <div v-if="productionLoading" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div
+          v-for="n in 4"
+          :key="n"
+          class="h-24 animate-pulse rounded-card border border-line bg-surface"
+        />
+      </div>
+
+      <div
+        v-else-if="productionError"
+        role="alert"
+        class="flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="flex items-start gap-2">
+          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{{ productionError }}</span>
+        </p>
+        <Button variant="secondary" size="sm" @click="fetchProduction">Retry</Button>
+      </div>
+
+      <template v-else-if="productionData.length">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Orders"
+            :value="productionTotals.orders"
+            hint="Across all lines"
+            :icon="Factory"
+          />
+          <StatCard
+            label="Completed"
+            :value="productionTotals.completed"
+            hint="Orders finished"
+            tone="success"
+            :icon="CheckCircle2"
+          />
+          <StatCard
+            label="Completion rate"
+            :value="`${productionTotals.rate}%`"
+            hint="Completed ÷ total"
+            tone="accent"
+            :icon="ChartColumn"
+          />
+          <StatCard
+            label="Delayed"
+            :value="productionTotals.delayed"
+            hint="Past their due date"
+            :tone="productionTotals.delayed ? 'danger' : 'neutral'"
+            :icon="Clock"
+          />
+        </div>
+
+        <div class="mt-4 hidden overflow-x-auto rounded-card border border-line md:block">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+              <tr>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Production line</th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Orders</th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Completed</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Completion</th>
+                <th scope="col" class="hidden px-3 py-2.5 text-right font-semibold xl:table-cell">
+                  Avg duration
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Delayed</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              <tr
+                v-for="row in productionData"
+                :key="row.production_line"
+                class="transition-colors hover:bg-surface-muted/60"
+              >
+                <td class="px-3 py-3 font-medium text-fg">{{ row.production_line }}</td>
+                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  {{ row.total_orders }}
+                </td>
+                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  {{ row.completed_orders }}
+                </td>
+                <td class="px-3 py-3">
+                  <div class="flex items-center gap-2">
+                    <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-muted">
+                      <div
+                        class="h-full rounded-full bg-accent"
+                        :style="{ width: `${completionRate(row)}%` }"
+                      />
+                    </div>
+                    <span class="text-xs font-medium text-fg-muted tabular-nums">
+                      {{ completionRate(row) }}%
+                    </span>
+                  </div>
+                </td>
+                <td
+                  class="hidden px-3 py-3 text-right whitespace-nowrap text-fg-muted xl:table-cell"
+                >
+                  {{ formatDjangoDuration(row.average_duration) }}
+                </td>
+                <td class="px-3 py-3 text-right tabular-nums">
+                  <Badge v-if="row.delayed_orders" tone="danger">{{ row.delayed_orders }}</Badge>
+                  <span v-else class="text-fg-subtle">0</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="mt-3 grid gap-3 md:hidden">
+          <li
+            v-for="row in productionData"
+            :key="row.production_line"
+            class="rounded-card border border-line bg-surface p-4"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <p class="text-sm font-semibold text-fg">{{ row.production_line }}</p>
+              <Badge v-if="row.delayed_orders" tone="danger">
+                {{ row.delayed_orders }} delayed
+              </Badge>
+              <Badge v-else tone="success">On schedule</Badge>
+            </div>
+
+            <div class="mt-3">
+              <div class="flex items-center justify-between text-xs text-fg-subtle">
+                <span>Completion</span>
+                <span class="font-medium text-fg tabular-nums">{{ completionRate(row) }}%</span>
+              </div>
+              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                <div
+                  class="h-full rounded-full bg-accent"
+                  :style="{ width: `${completionRate(row)}%` }"
+                />
+              </div>
+            </div>
+
+            <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <dt class="text-fg-subtle">Orders</dt>
+                <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ row.total_orders }}</dd>
+              </div>
+              <div>
+                <dt class="text-fg-subtle">Completed</dt>
+                <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ row.completed_orders }}</dd>
+              </div>
+              <div>
+                <dt class="text-fg-subtle">Avg duration</dt>
+                <dd class="mt-0.5 font-medium text-fg">
+                  {{ formatDjangoDuration(row.average_duration) }}
+                </dd>
+              </div>
+            </dl>
+          </li>
+        </ul>
+      </template>
+
+      <EmptyState
+        v-else
+        :icon="ChartColumn"
+        title="No production performance yet"
+        description="Performance appears here once production lines have orders."
+      />
+    </section>
+
+    <!-- ====================== Workflow analysis ====================== -->
+    <section v-else-if="activeTab === 'workflow'" class="mt-4">
+      <div
+        v-if="workflowError"
+        role="alert"
+        class="mb-3 flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="flex items-start gap-2">
+          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{{ workflowError }}</span>
+        </p>
+        <Button variant="secondary" size="sm" @click="fetchWorkflow">Retry</Button>
+      </div>
+
+      <div class="hidden overflow-x-auto rounded-card border border-line md:block">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+            <tr>
+              <th scope="col" class="px-3 py-2.5 font-semibold">Workflow</th>
+              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Stages</th>
+              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Avg stage</th>
+              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Inspections</th>
+              <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                Longest stage
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <SkeletonRows v-if="workflowLoading" :rows="3" :cols="5" />
+            <tr v-else-if="workflowData.length === 0">
+              <td colspan="5">
+                <EmptyState
+                  :icon="Workflow"
+                  title="No workflows analysed"
+                  description="Create a workflow with stages to see duration and inspection analysis."
+                />
+              </td>
+            </tr>
+            <template v-else>
+              <tr
+                v-for="row in workflowData"
+                :key="row.workflow.id"
+                class="transition-colors hover:bg-surface-muted/60"
+              >
+                <td class="px-3 py-3 font-medium text-fg">{{ row.workflow.name }}</td>
+                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  {{ row.total_stages }}
+                </td>
+                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  {{ formatMinutes(row.avg_stage_duration) }}
+                </td>
+                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  {{ row.total_inspection_points }}
+                </td>
+                <td class="hidden px-3 py-3 text-fg-muted lg:table-cell">
+                  <template v-if="row.longest_stage">
+                    {{ row.longest_stage.name }}
+                    <span class="text-fg-subtle">
+                      ({{ formatMinutes(row.longest_stage.duration) }})
+                    </span>
+                  </template>
+                  <span v-else class="text-fg-subtle">—</span>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden">
+        <div v-if="workflowLoading" class="grid gap-3" aria-hidden="true">
+          <div
+            v-for="n in 2"
+            :key="n"
+            class="h-28 animate-pulse rounded-card border border-line bg-surface"
+          />
+        </div>
+
+        <EmptyState
+          v-else-if="workflowData.length === 0"
+          :icon="Workflow"
+          title="No workflows analysed"
+          description="Create a workflow with stages to see duration and inspection analysis."
+        />
+
+        <ul v-else class="grid gap-3">
+          <li
+            v-for="row in workflowData"
+            :key="row.workflow.id"
+            class="rounded-card border border-line bg-surface p-4"
+          >
+            <p class="text-sm font-semibold text-fg">{{ row.workflow.name }}</p>
+
+            <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <dt class="text-fg-subtle">Stages</dt>
+                <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ row.total_stages }}</dd>
+              </div>
+              <div>
+                <dt class="text-fg-subtle">Avg stage</dt>
+                <dd class="mt-0.5 font-medium text-fg">
+                  {{ formatMinutes(row.avg_stage_duration) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-fg-subtle">Inspections</dt>
+                <dd class="mt-0.5 font-medium text-fg tabular-nums">
+                  {{ row.total_inspection_points }}
+                </dd>
+              </div>
+            </dl>
+
+            <p class="mt-3 text-xs text-fg-subtle">
+              Longest stage:
+              <span class="font-medium text-fg">
+                <template v-if="row.longest_stage">
+                  {{ row.longest_stage.name }} ({{ formatMinutes(row.longest_stage.duration) }})
+                </template>
+                <template v-else>—</template>
+              </span>
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========================= Order status ========================= -->
+    <section v-else-if="activeTab === 'orders'" class="mt-4">
+      <div
+        v-if="orderError"
+        role="alert"
+        class="mb-3 flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="flex items-start gap-2">
+          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{{ orderError }}</span>
+        </p>
+        <Button variant="secondary" size="sm" @click="fetchOrders">Retry</Button>
+      </div>
+
+      <p v-if="!orderLoading && !orderError && orderData.length" class="mb-3 text-xs text-fg-subtle">
+        {{ orderTotals.statuses }} statuses · {{ orderTotals.orders }} orders ·
+        {{ orderTotals.quantity }} units
+      </p>
+
+      <div class="hidden overflow-x-auto rounded-card border border-line md:block">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+            <tr>
+              <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
+              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Orders</th>
+              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Total quantity</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <SkeletonRows v-if="orderLoading" :rows="3" :cols="3" />
+            <tr v-else-if="orderData.length === 0">
+              <td colspan="3">
+                <EmptyState
+                  :icon="Boxes"
+                  title="No order status data"
+                  description="Order status appears here once production orders exist."
+                />
+              </td>
+            </tr>
+            <template v-else>
+              <tr
+                v-for="row in orderData"
+                :key="row.status"
+                class="transition-colors hover:bg-surface-muted/60"
+              >
+                <td class="px-3 py-3">
+                  <Badge :tone="orderStatusTone(row.status)" dot>{{ row.status }}</Badge>
+                </td>
+                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">{{ row.count }}</td>
+                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  {{ row.total_quantity }}
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden">
+        <div v-if="orderLoading" class="grid gap-3" aria-hidden="true">
+          <div
+            v-for="n in 2"
+            :key="n"
+            class="h-20 animate-pulse rounded-card border border-line bg-surface"
+          />
+        </div>
+
+        <EmptyState
+          v-else-if="orderData.length === 0"
+          :icon="Boxes"
+          title="No order status data"
+          description="Order status appears here once production orders exist."
+        />
+
+        <ul v-else class="grid gap-3">
+          <li
+            v-for="row in orderData"
+            :key="row.status"
+            class="rounded-card border border-line bg-surface p-4"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <Badge :tone="orderStatusTone(row.status)" dot>{{ row.status }}</Badge>
+              <p class="text-sm font-semibold text-fg tabular-nums">{{ row.count }} orders</p>
+            </div>
+            <p class="mt-2 text-xs text-fg-subtle">
+              Total quantity:
+              <span class="font-medium text-fg tabular-nums">{{ row.total_quantity }}</span>
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========================= Stage durations ========================= -->
+    <section v-else-if="activeTab === 'stages'" class="mt-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full sm:max-w-sm">
+          <label for="stage-search" class="sr-only">Filter stages</label>
+          <Search
+            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+            aria-hidden="true"
+          />
+          <input
+            id="stage-search"
+            v-model="workflowFilter"
+            type="search"
+            placeholder="Filter by workflow or stage"
+            :class="searchControlClasses"
+          />
+        </div>
+
+        <p class="text-xs text-fg-subtle" aria-live="polite">
+          <template v-if="stageLoading">Loading stages…</template>
+          <template v-else>
+            Showing {{ filteredStageData.length }} of {{ stageData.length }} stages
+          </template>
+        </p>
+      </div>
+
+      <div
+        v-if="stageError"
+        role="alert"
+        class="mt-3 flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="flex items-start gap-2">
+          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{{ stageError }}</span>
+        </p>
+        <Button variant="secondary" size="sm" @click="fetchStages">Retry</Button>
+      </div>
+
+      <div v-else class="mt-3">
+        <div class="hidden overflow-x-auto rounded-card border border-line md:block">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+              <tr>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Workflow</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Stage</th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Average</th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Fastest</th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Slowest</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              <SkeletonRows v-if="stageLoading" :rows="4" :cols="5" />
+              <tr v-else-if="filteredStageData.length === 0">
+                <td colspan="5">
+                  <EmptyState
+                    :icon="Clock"
+                    :title="workflowFilter ? 'No matching stages' : 'No stage durations'"
+                    :description="
+                      workflowFilter
+                        ? 'Try a different workflow or stage name.'
+                        : 'Stage durations appear once work has been recorded against workflow stages.'
+                    "
+                  >
+                    <Button
+                      v-if="workflowFilter"
+                      variant="secondary"
+                      size="sm"
+                      @click="workflowFilter = ''"
+                    >
+                      Clear filter
+                    </Button>
+                  </EmptyState>
+                </td>
+              </tr>
+              <template v-else>
+                <tr
+                  v-for="row in filteredStageData"
+                  :key="row.workflow_name + row.stage_name"
+                  class="transition-colors hover:bg-surface-muted/60"
+                >
+                  <td class="px-3 py-3 font-medium text-fg">{{ row.workflow_name }}</td>
+                  <td class="px-3 py-3 text-fg-muted">{{ row.stage_name }}</td>
+                  <td class="px-3 py-3 text-right">
+                    <span class="font-medium text-fg">{{ formatMinutes(row.avg_duration_minutes) }}</span>
+                    <span class="block text-xs text-fg-subtle tabular-nums">
+                      {{ row.avg_duration_seconds.toLocaleString() }} s
+                    </span>
+                  </td>
+                  <td class="px-3 py-3 text-right">
+                    <span class="font-medium text-fg">{{ formatMinutes(row.min_duration_minutes) }}</span>
+                    <span class="block text-xs text-fg-subtle tabular-nums">
+                      {{ row.min_duration_seconds.toLocaleString() }} s
+                    </span>
+                  </td>
+                  <td class="px-3 py-3 text-right">
+                    <span class="font-medium text-fg">{{ formatMinutes(row.max_duration_minutes) }}</span>
+                    <span class="block text-xs text-fg-subtle tabular-nums">
+                      {{ row.max_duration_seconds.toLocaleString() }} s
+                    </span>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="md:hidden">
+          <div v-if="stageLoading" class="grid gap-3" aria-hidden="true">
+            <div
+              v-for="n in 3"
+              :key="n"
+              class="h-28 animate-pulse rounded-card border border-line bg-surface"
+            />
           </div>
 
-          <!-- Actions -->
-          <div class="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              @click="showIssueFormPopup = false"
-              class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600"
+          <EmptyState
+            v-else-if="filteredStageData.length === 0"
+            :icon="Clock"
+            :title="workflowFilter ? 'No matching stages' : 'No stage durations'"
+            :description="
+              workflowFilter
+                ? 'Try a different workflow or stage name.'
+                : 'Stage durations appear once work has been recorded against workflow stages.'
+            "
+          >
+            <Button
+              v-if="workflowFilter"
+              variant="secondary"
+              size="sm"
+              @click="workflowFilter = ''"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-              :disabled="submitting"
+              Clear filter
+            </Button>
+          </EmptyState>
+
+          <ul v-else class="grid gap-3">
+            <li
+              v-for="row in filteredStageData"
+              :key="row.workflow_name + row.stage_name"
+              class="rounded-card border border-line bg-surface p-4"
             >
-              {{ submitting ? 'Saving...' : currentIssueId ? 'Update Issue' : 'Submit Issue' }}
-            </button>
-          </div>
-        </form>
+              <p class="text-sm font-semibold text-fg">{{ row.stage_name }}</p>
+              <p class="mt-0.5 text-xs text-fg-subtle">{{ row.workflow_name }}</p>
+
+              <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <dt class="text-fg-subtle">Average</dt>
+                  <dd class="mt-0.5 font-medium text-fg">
+                    {{ formatMinutes(row.avg_duration_minutes) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-fg-subtle">Fastest</dt>
+                  <dd class="mt-0.5 font-medium text-fg">
+                    {{ formatMinutes(row.min_duration_minutes) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-fg-subtle">Slowest</dt>
+                  <dd class="mt-0.5 font-medium text-fg">
+                    {{ formatMinutes(row.max_duration_minutes) }}
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          </ul>
+        </div>
       </div>
+    </section>
+
+    <!-- ======================== Scheduled reports ======================== -->
+    <section v-else-if="activeTab === 'scheduled'" class="mt-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-xs text-fg-subtle" aria-live="polite">
+          <template v-if="scheduledLoading">Loading schedules…</template>
+          <template v-else>
+            Showing {{ scheduledData.length }}
+            {{ scheduledData.length === 1 ? 'schedule' : 'schedules' }}
+          </template>
+        </p>
+
+        <Button class="w-full shrink-0 sm:w-auto" @click="openNewSchedule">
+          <template #icon><Plus class="size-4" aria-hidden="true" /></template>
+          New schedule
+        </Button>
+      </div>
+
+      <div
+        v-if="scheduledError"
+        role="alert"
+        class="mt-3 flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="flex items-start gap-2">
+          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{{ scheduledError }}</span>
+        </p>
+        <Button variant="secondary" size="sm" @click="fetchScheduled">Retry</Button>
+      </div>
+
+      <div v-else class="mt-3">
+        <div class="hidden overflow-x-auto rounded-card border border-line md:block">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+              <tr>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Report</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Frequency</th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                  Recipients
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Next run</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
+                <th scope="col" class="px-2 py-2.5 text-right font-semibold xl:px-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              <SkeletonRows v-if="scheduledLoading" :rows="3" :cols="6" />
+              <tr v-else-if="scheduledData.length === 0">
+                <td colspan="6">
+                  <EmptyState
+                    :icon="CalendarClock"
+                    title="No scheduled reports"
+                    description="Schedule recurring reports so the right people get the numbers automatically."
+                  >
+                    <Button size="sm" @click="openNewSchedule">New schedule</Button>
+                  </EmptyState>
+                </td>
+              </tr>
+              <template v-else>
+                <tr
+                  v-for="report in scheduledData"
+                  :key="report.id"
+                  class="transition-colors hover:bg-surface-muted/60"
+                >
+                  <td class="px-3 py-3">
+                    <p class="font-medium text-fg">
+                      {{ reportTypes[report.report_type] || report.report_type }}
+                    </p>
+                    <p class="mt-0.5 text-xs text-fg-subtle xl:hidden">{{ report.recipients }}</p>
+                  </td>
+                  <td class="px-3 py-3 text-fg-muted capitalize">{{ report.frequency }}</td>
+                  <td class="hidden max-w-[18rem] px-3 py-3 text-fg-muted xl:table-cell">
+                    <p class="truncate">{{ report.recipients || '—' }}</p>
+                  </td>
+                  <td class="px-3 py-3 whitespace-nowrap text-fg-muted">
+                    {{ formatDateTime(report.next_run) }}
+                  </td>
+                  <td class="px-3 py-3">
+                    <Badge :tone="report.is_active ? 'success' : 'neutral'" dot>
+                      {{ report.is_active ? 'Active' : 'Inactive' }}
+                    </Badge>
+                  </td>
+                  <td class="px-2 py-3 xl:px-3">
+                    <div class="flex items-center justify-end gap-1">
+                      <IconButton label="Edit schedule" size="sm" @click="openEditSchedule(report)">
+                        <Pencil class="size-4" aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        label="Delete schedule"
+                        size="sm"
+                        class="text-danger hover:bg-danger-soft hover:text-danger"
+                        @click="deleteSchedule(report)"
+                      >
+                        <Trash2 class="size-4" aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="md:hidden">
+          <div v-if="scheduledLoading" class="grid gap-3" aria-hidden="true">
+            <div
+              v-for="n in 2"
+              :key="n"
+              class="h-28 animate-pulse rounded-card border border-line bg-surface"
+            />
+          </div>
+
+          <EmptyState
+            v-else-if="scheduledData.length === 0"
+            :icon="CalendarClock"
+            title="No scheduled reports"
+            description="Schedule recurring reports so the right people get the numbers automatically."
+          >
+            <Button size="sm" @click="openNewSchedule">New schedule</Button>
+          </EmptyState>
+
+          <ul v-else class="grid gap-3">
+            <li
+              v-for="report in scheduledData"
+              :key="report.id"
+              class="rounded-card border border-line bg-surface p-4"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-fg">
+                    {{ reportTypes[report.report_type] || report.report_type }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-fg-subtle capitalize">{{ report.frequency }}</p>
+                </div>
+                <Badge :tone="report.is_active ? 'success' : 'neutral'" dot>
+                  {{ report.is_active ? 'Active' : 'Inactive' }}
+                </Badge>
+              </div>
+
+              <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div class="min-w-0">
+                  <dt class="text-fg-subtle">Recipients</dt>
+                  <dd class="mt-0.5 truncate font-medium text-fg">
+                    {{ report.recipients || '—' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-fg-subtle">Next run</dt>
+                  <dd class="mt-0.5 font-medium text-fg">{{ formatDateTime(report.next_run) }}</dd>
+                </div>
+              </dl>
+
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <Button variant="secondary" size="sm" @click="openEditSchedule(report)">Edit</Button>
+                <Button variant="danger" size="sm" @click="deleteSchedule(report)">Delete</Button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Issue dialog -->
+    <Popup
+      modern
+      :title="issueDialogId ? 'Edit issue' : 'Report an issue'"
+      size="md"
+      :visible="showIssueDialog"
+      @update:visible="closeIssueDialog"
+    >
+      <form id="issue-form" class="space-y-4" novalidate @submit.prevent="submitIssue">
+        <Field
+          label="Category"
+          html-for="issue-category"
+          required
+          :error="issueErrors.category"
+        >
+          <select
+            id="issue-category"
+            v-model="issueForm.category"
+            :class="controlClasses"
+            :aria-invalid="issueErrors.category ? true : undefined"
+            @change="clearIssueError('category')"
+          >
+            <option value="">Select a category</option>
+            <option value="Equipment">Equipment</option>
+            <option value="Production">Production</option>
+            <option value="Quality">Quality</option>
+            <option value="Maintenance">Maintenance</option>
+          </select>
+        </Field>
+
+        <Field
+          label="Affected item"
+          html-for="issue-item"
+          required
+          :error="issueErrors.affected_item"
+        >
+          <input
+            id="issue-item"
+            v-model="issueForm.affected_item"
+            type="text"
+            maxlength="100"
+            placeholder="e.g. Assembly Line 1"
+            :class="controlClasses"
+            :aria-invalid="issueErrors.affected_item ? true : undefined"
+            @input="clearIssueError('affected_item')"
+          />
+        </Field>
+
+        <Field label="Priority" required :error="issueErrors.priority">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <label
+              v-for="priority in priorities"
+              :key="priority.value"
+              class="flex cursor-pointer items-center justify-center gap-2 rounded-control border px-3 py-2.5 text-sm font-medium transition-colors"
+              :class="
+                issueForm.priority === priority.value
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-line bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg'
+              "
+            >
+              <input
+                v-model="issueForm.priority"
+                type="radio"
+                name="issue-priority"
+                :value="priority.value"
+                class="sr-only"
+                @change="clearIssueError('priority')"
+              />
+              <span
+                class="size-2 rounded-full"
+                :class="priorityDot[priority.value]"
+                aria-hidden="true"
+              />
+              {{ priority.label }}
+            </label>
+          </div>
+        </Field>
+
+        <Field
+          label="Description"
+          html-for="issue-description"
+          required
+          :error="issueErrors.description"
+        >
+          <textarea
+            id="issue-description"
+            v-model="issueForm.description"
+            rows="4"
+            placeholder="What happened, and what is affected?"
+            :class="textareaClasses"
+            :aria-invalid="issueErrors.description ? true : undefined"
+            @input="clearIssueError('description')"
+          />
+        </Field>
+      </form>
+
+      <template #footer>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" :disabled="issueSaving" @click="closeIssueDialog">
+            Cancel
+          </Button>
+          <Button type="submit" form="issue-form" :loading="issueSaving">
+            {{ issueDialogId ? 'Save changes' : 'Submit issue' }}
+          </Button>
+        </div>
+      </template>
     </Popup>
 
-    <!-- Scheduled Report Form Popup -->
+    <!-- Schedule dialog -->
     <Popup
-      :visible="showScheduledReportFormPopup"
-      @update:visible="showScheduledReportFormPopup = $event"
+      modern
+      :title="scheduleDialogId ? 'Edit scheduled report' : 'New scheduled report'"
+      size="md"
+      :visible="showScheduleDialog"
+      @update:visible="closeScheduleDialog"
     >
-      <div class="p-4">
-        <h2 class="mb-4 text-xl font-semibold">
-          {{ currentScheduledReportId ? 'Edit Scheduled Report' : 'New Scheduled Report' }}
-        </h2>
+      <form id="schedule-form" class="space-y-4" novalidate @submit.prevent="submitSchedule">
+        <Field
+          label="Report"
+          html-for="schedule-type"
+          required
+          :error="scheduleErrors.report_type"
+        >
+          <select
+            id="schedule-type"
+            v-model="scheduleForm.report_type"
+            :class="controlClasses"
+            :aria-invalid="scheduleErrors.report_type ? true : undefined"
+            @change="clearScheduleError('report_type')"
+          >
+            <option value="production_performance">Production Performance</option>
+            <option value="workflow_analysis">Workflow Analysis</option>
+            <option value="order_status">Order Status</option>
+            <option value="stage_durations">Stage Durations</option>
+          </select>
+        </Field>
 
-        <form @submit.prevent="submitScheduledReport" class="space-y-4">
-          <!-- Report Type -->
-          <div>
-            <label class="mb-1 block font-medium">Report Type</label>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Frequency"
+            html-for="schedule-frequency"
+            required
+            :error="scheduleErrors.frequency"
+          >
             <select
-              v-model="scheduledReportForm.report_type"
-              class="w-full rounded border px-3 py-2 focus:outline-none"
-              required
-            >
-              <option value="production_performance">Production Performance</option>
-              <option value="workflow_analysis">Workflow Analysis</option>
-              <option value="order_status">Order Status</option>
-              <option value="stage_durations">Stage Durations</option>
-            </select>
-          </div>
-
-          <!-- Frequency -->
-          <div>
-            <label class="mb-1 block font-medium">Frequency</label>
-            <select
-              v-model="scheduledReportForm.frequency"
-              class="w-full rounded border px-3 py-2 focus:outline-none"
-              required
+              id="schedule-frequency"
+              v-model="scheduleForm.frequency"
+              :class="controlClasses"
+              :aria-invalid="scheduleErrors.frequency ? true : undefined"
+              @change="clearScheduleError('frequency')"
             >
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
             </select>
-          </div>
+          </Field>
 
-          <!-- Recipients -->
-          <div>
-            <label class="mb-1 block font-medium">Recipients (comma separated)</label>
+          <Field
+            label="Next run"
+            html-for="schedule-next-run"
+            required
+            :error="scheduleErrors.next_run"
+          >
             <input
-              type="text"
-              v-model="scheduledReportForm.recipients"
-              placeholder="email1@example.com, email2@example.com"
-              class="w-full rounded border px-3 py-2 focus:outline-none"
-              required
-            />
-          </div>
-
-          <!-- Next Run -->
-          <div>
-            <label class="mb-1 block font-medium">Next Run</label>
-            <input
+              id="schedule-next-run"
+              v-model="scheduleForm.next_run"
               type="datetime-local"
-              v-model="scheduledReportForm.next_run"
-              class="w-full rounded border px-3 py-2 focus:outline-none"
-              required
+              :class="controlClasses"
+              :aria-invalid="scheduleErrors.next_run ? true : undefined"
+              @input="clearScheduleError('next_run')"
             />
-          </div>
+          </Field>
+        </div>
 
-          <!-- Status -->
-          <div>
-            <label class="mb-1 block font-medium">Status</label>
-            <div class="flex items-center gap-2">
-              <input
-                type="checkbox"
-                v-model="scheduledReportForm.is_active"
-                id="is_active"
-                class="h-4 w-4"
-              />
-              <label for="is_active">Active</label>
-            </div>
-          </div>
+        <Field
+          label="Recipients"
+          html-for="schedule-recipients"
+          required
+          hint="Comma-separated email addresses."
+          :error="scheduleErrors.recipients"
+        >
+          <input
+            id="schedule-recipients"
+            v-model="scheduleForm.recipients"
+            type="text"
+            placeholder="quality@example.com, ops@example.com"
+            :class="controlClasses"
+            :aria-invalid="scheduleErrors.recipients ? true : undefined"
+            @input="clearScheduleError('recipients')"
+          />
+        </Field>
 
-          <!-- Actions -->
-          <div class="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              @click="showScheduledReportFormPopup = false"
-              class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-              :disabled="submitting"
-            >
-              {{ submitting ? 'Saving...' : currentScheduledReportId ? 'Update' : 'Create' }}
-            </button>
-          </div>
-        </form>
-      </div>
+        <label for="schedule-active" class="flex items-center gap-2.5 text-sm text-fg">
+          <input
+            id="schedule-active"
+            v-model="scheduleForm.is_active"
+            type="checkbox"
+            class="size-4 rounded border-line accent-accent"
+          />
+          Active — send this report on schedule
+        </label>
+      </form>
+
+      <template #footer>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" :disabled="scheduleSaving" @click="closeScheduleDialog">
+            Cancel
+          </Button>
+          <Button type="submit" form="schedule-form" :loading="scheduleSaving">
+            {{ scheduleDialogId ? 'Save changes' : 'Create schedule' }}
+          </Button>
+        </div>
+      </template>
     </Popup>
-  </div>
+  </Popup>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
+import {
+  Boxes,
+  CalendarClock,
+  ChartColumn,
+  CheckCircle2,
+  CircleAlert,
+  Clock,
+  Factory,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Workflow,
+  X,
+} from '@lucide/vue'
 import Popup from '@/components/popup.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
-import { useTimeAgo } from '@vueuse/core'
+import Tabs from '@/ui/Tabs.vue'
+import Button from '@/ui/Button.vue'
+import Badge from '@/ui/Badge.vue'
+import IconButton from '@/ui/IconButton.vue'
+import EmptyState from '@/ui/EmptyState.vue'
+import StatCard from '@/ui/StatCard.vue'
+import Field from '@/ui/Field.vue'
+import { controlClasses, searchControlClasses, textareaClasses } from '@/ui/field'
+import { toast } from '@/composables/useToast'
+import { confirmAction } from '@/composables/useConfirm'
 import { baseApiUrl } from '@/api'
-// Convert Django duration string to seconds
-const API_BASE_URL = `${baseApiUrl}/reports/`
+import type { TabItem } from '@/ui/tabs'
 
-// Props and emits
-const props = defineProps<{
-  showReportedIssuesPopup: boolean
-  embedded?: boolean
-}>()
+const REPORTS_URL = `${baseApiUrl}/reports`
 
-const emitEvent = defineEmits(['update:showReportedIssuesPopup'])
+type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
-// Tab management
-const activeTab = ref('issues')
-
-// Common state
-const submitting = ref(false)
-
-// ==================== Reported Issues ====================
-const issues = ref<any[]>([])
-const issuesLoading = ref(false)
-const issuesError = ref<string | null>(null)
-const searchQuery = ref('')
-const statusFilter = ref('all')
-const showIssueFormPopup = ref(false)
-const currentIssueId = ref<number | null>(null)
-const issueForm = ref({
-  category: '',
-  affected_item: '',
-  priority: '',
-  description: '',
-})
-
-const filteredIssues = computed(() => {
-  return issues.value.filter((issue) => {
-    const matchesSearch =
-      issue.category.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      issue.affected_item.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      issue.description.toLowerCase().includes(searchQuery.value.toLowerCase())
-
-    const matchesStatus =
-      statusFilter.value === 'all' ||
-      (issue.status || 'Active').toLowerCase() === statusFilter.value.toLowerCase()
-
-    return matchesSearch && matchesStatus
-  })
-})
-
-interface Issue {
+interface IssueRow {
   id: number
   category: string
   affected_item: string
   priority: string
-  description: string
+  /** Missing from the list endpoint; loaded on demand for editing. */
+  description?: string
   created_at: string
   status?: string
 }
 
-interface StageData {
+interface ProductionRow {
+  production_line: string
+  total_orders: number
+  completed_orders: number
+  completion_rate: string | number
+  average_duration?: string
+  delayed_orders: number
+}
+
+interface WorkflowRow {
+  workflow: { id: number; name: string }
+  total_stages: number
+  avg_stage_duration: number
+  total_inspection_points: number
+  longest_stage?: { name: string; duration: number }
+}
+
+interface OrderRow {
+  status: string
+  count: number
+  total_quantity: number
+}
+
+interface StageRow {
   workflow_name: string
   stage_name: string
   avg_duration_minutes: number
@@ -687,7 +1256,7 @@ interface StageData {
   max_duration_seconds: number
 }
 
-interface ScheduledReport {
+interface ScheduleRow {
   id: number
   report_type: string
   frequency: string
@@ -696,230 +1265,398 @@ interface ScheduledReport {
   is_active: boolean
 }
 
-interface ProductionData {
-  production_line: string
-  total_orders: number
-  completed_orders: number
-  completion_rate: number
-  average_duration?: string
-  delayed_orders: number
+interface IssueForm {
+  category: string
+  affected_item: string
+  priority: string
+  description: string
 }
 
-interface WorkflowData {
-  workflow: {
-    id: number
-    name: string
+interface ScheduleForm {
+  report_type: string
+  frequency: string
+  recipients: string
+  next_run: string
+  is_active: boolean
+}
+
+defineProps<{
+  showReportedIssuesPopup: boolean
+  embedded?: boolean
+}>()
+
+const emitEvent = defineEmits<{
+  (event: 'update:showReportedIssuesPopup', value: boolean): void
+}>()
+
+const tabs: TabItem[] = [
+  { label: 'Issues', value: 'issues' },
+  { label: 'Production', value: 'production' },
+  { label: 'Workflow', value: 'workflow' },
+  { label: 'Orders', value: 'orders' },
+  { label: 'Stages', value: 'stages' },
+  { label: 'Scheduled', value: 'scheduled' },
+]
+
+const activeTab = ref('issues')
+
+const setTab = (value: string) => {
+  activeTab.value = value
+  if (value === 'production') fetchProduction()
+  else if (value === 'workflow') fetchWorkflow()
+  else if (value === 'orders') fetchOrders()
+  else if (value === 'stages') fetchStages()
+  else if (value === 'scheduled') fetchScheduled()
+}
+
+/* ---------------------------------- Issues --------------------------------- */
+
+const issues = ref<IssueRow[]>([])
+const issuesLoading = ref(false)
+const issuesError = ref('')
+const searchQuery = ref('')
+const statusFilter = ref('all')
+
+const showIssueDialog = ref(false)
+const issueDialogId = ref<number | null>(null)
+const editingId = ref<number | null>(null)
+const issueSaving = ref(false)
+const issueErrors = ref<Record<string, string>>({})
+const issueForm = reactive<IssueForm>({
+  category: '',
+  affected_item: '',
+  priority: '',
+  description: '',
+})
+
+const priorities = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'critical', label: 'Critical' },
+]
+
+const priorityDot: Record<string, string> = {
+  low: 'bg-success',
+  medium: 'bg-warning',
+  high: 'bg-danger',
+  critical: 'bg-danger',
+}
+
+const issueStatus = (issue: IssueRow) => issue.status || 'Active'
+
+const hasIssueFilters = computed(
+  () => searchQuery.value.trim() !== '' || statusFilter.value !== 'all',
+)
+
+const filteredIssues = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+  return issues.value.filter((issue) => {
+    if (
+      statusFilter.value !== 'all' &&
+      issueStatus(issue).toLowerCase() !== statusFilter.value.toLowerCase()
+    ) {
+      return false
+    }
+    if (!query) return true
+    return [issue.category, issue.affected_item, issue.description].some((value) =>
+      (value ?? '').toLowerCase().includes(query),
+    )
+  })
+})
+
+const priorityTone = (priority: string): BadgeTone => {
+  switch ((priority || '').toLowerCase()) {
+    case 'critical':
+    case 'high':
+      return 'danger'
+    case 'medium':
+      return 'warning'
+    case 'low':
+      return 'success'
+    default:
+      return 'neutral'
   }
-  total_stages: number
-  avg_stage_duration: number
-  total_inspection_points: number
-  longest_stage?: {
-    name: string
-    duration: number
-  }
 }
 
-interface OrderData {
-  status: string
-  count: number
-  total_quantity: number
-}
-
-const formatMinutes = (minutes: number): string => {
-  return `${Math.round(minutes)}m`
-}
-const formatSeconds = (seconds: number): string => {
-  if (seconds < 60) return `${seconds}s`
-
-  const hours: number = Math.floor(seconds / 3600)
-  const remainingMinutes: number = Math.floor((seconds % 3600) / 60)
-
-  return hours > 0 ? `${hours}h ${remainingMinutes}m` : `${remainingMinutes}m`
+const clearIssueFilters = () => {
+  searchQuery.value = ''
+  statusFilter.value = 'all'
 }
 
 const fetchIssues = async () => {
+  issuesLoading.value = true
+  issuesError.value = ''
   try {
-    issuesLoading.value = true
-    issuesError.value = null
-    const response = await axios.get(`${API_BASE_URL}issues/`)
-    issues.value = response.data
-  } catch (err) {
-    issuesError.value = 'Failed to fetch issues'
-    console.error('Error fetching issues:', err)
+    const { data } = await axios.get(`${REPORTS_URL}/issues/`)
+    issues.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching issues:', error)
+    issuesError.value = 'Failed to load issues.'
   } finally {
     issuesLoading.value = false
   }
 }
 
-const openNewIssuePopup = () => {
-  issueForm.value = {
-    category: '',
-    affected_item: '',
-    priority: '',
-    description: '',
-  }
-  currentIssueId.value = null
-  showIssueFormPopup.value = true
+const openNewIssue = () => {
+  issueDialogId.value = null
+  issueForm.category = ''
+  issueForm.affected_item = ''
+  issueForm.priority = ''
+  issueForm.description = ''
+  issueErrors.value = {}
+  showIssueDialog.value = true
 }
 
-const openEditIssuePopup = (issue: any) => {
-  currentIssueId.value = issue.id
-  issueForm.value = {
-    category: issue.category,
-    affected_item: issue.affected_item,
-    priority: issue.priority,
-    description: issue.description,
-  }
-  showIssueFormPopup.value = true
-}
-
-const confirmDeleteIssue = (id: number) => {
-  if (confirm('Are you sure you want to delete this issue?')) {
-    deleteIssue(id)
-  }
-}
-
-const deleteIssue = async (id: number) => {
-  const index = issues.value.findIndex((issue) => issue.id === id)
-  if (index === -1) return
-  const removed = issues.value[index]
-  issues.value.splice(index, 1) // optimistic removal
-
+const openEditIssue = async (issue: IssueRow) => {
+  if (editingId.value) return
+  editingId.value = issue.id
   try {
-    await axios.delete(`${API_BASE_URL}issues/${id}/`)
-  } catch (err) {
-    issues.value.splice(index, 0, removed) // rollback on failure
-    issuesError.value = 'Failed to delete issue'
-    console.error('Error deleting issue:', err)
+    // The list endpoint omits `description`, so the full record is loaded before
+    // the form opens — otherwise saving would wipe the existing description.
+    const { data } = await axios.get(`${REPORTS_URL}/issues/${issue.id}/`)
+    issueDialogId.value = issue.id
+    issueForm.category = data.category ?? ''
+    issueForm.affected_item = data.affected_item ?? ''
+    issueForm.priority = data.priority ?? ''
+    issueForm.description = data.description ?? ''
+    issueErrors.value = {}
+    showIssueDialog.value = true
+  } catch (error) {
+    console.error('Error loading issue:', error)
+    toast.error('Could not open the issue', 'Please try again.')
+  } finally {
+    editingId.value = null
   }
+}
+
+const closeIssueDialog = () => {
+  showIssueDialog.value = false
+  issueErrors.value = {}
+}
+
+const clearIssueError = (field: string) => {
+  delete issueErrors.value[field]
+}
+
+const validateIssue = () => {
+  issueErrors.value = {}
+  if (!issueForm.category) issueErrors.value.category = 'Select a category'
+  if (!issueForm.affected_item.trim()) {
+    issueErrors.value.affected_item = 'Affected item is required'
+  }
+  if (!issueForm.priority) issueErrors.value.priority = 'Select a priority'
+  if (!issueForm.description.trim()) {
+    issueErrors.value.description = 'Description is required'
+  }
+  return Object.keys(issueErrors.value).length === 0
 }
 
 const submitIssue = async () => {
-  try {
-    submitting.value = true
-    const payload = {
-      category: issueForm.value.category,
-      affected_item: issueForm.value.affected_item,
-      priority: issueForm.value.priority,
-      description: issueForm.value.description,
-    }
+  if (issueSaving.value) return
+  if (!validateIssue()) {
+    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    return
+  }
 
-    if (currentIssueId.value) {
-      const response = await axios.put(`${API_BASE_URL}issues/${currentIssueId.value}/`, payload)
-      const index = issues.value.findIndex((i) => i.id === currentIssueId.value)
-      if (index !== -1) {
-        issues.value[index] = response.data
-      }
+  issueSaving.value = true
+  const payload = {
+    category: issueForm.category,
+    affected_item: issueForm.affected_item.trim(),
+    priority: issueForm.priority,
+    description: issueForm.description.trim(),
+  }
+
+  try {
+    if (issueDialogId.value) {
+      const { data } = await axios.put(`${REPORTS_URL}/issues/${issueDialogId.value}/`, payload)
+      const index = issues.value.findIndex((issue) => issue.id === issueDialogId.value)
+      if (index !== -1) issues.value[index] = data
+      toast.success('Issue updated', payload.affected_item)
     } else {
-      const response = await axios.post(`${API_BASE_URL}issues/`, payload)
-      issues.value.unshift(response.data)
+      const { data } = await axios.post(`${REPORTS_URL}/issues/`, payload)
+      issues.value.unshift(data)
+      toast.success('Issue reported', payload.affected_item)
     }
-    showIssueFormPopup.value = false
-  } catch (err) {
-    issuesError.value = currentIssueId.value ? 'Failed to update issue' : 'Failed to create issue'
-    console.error('Error submitting issue:', err)
+    showIssueDialog.value = false
+  } catch (error: any) {
+    console.error('Error saving issue:', error)
+    const data = error?.response?.data
+    if (data && typeof data === 'object') {
+      for (const [field, value] of Object.entries(data as Record<string, unknown>)) {
+        issueErrors.value[field] = Array.isArray(value) ? value.join(' ') : String(value)
+      }
+    }
+    toast.error('Could not save the issue', 'Please check the highlighted fields.')
   } finally {
-    submitting.value = false
+    issueSaving.value = false
   }
 }
 
-// ==================== Production Performance ====================
-const productionData = ref<any[]>([])
-const productionLoading = ref(false)
-const productionError = ref<string | null>(null)
+const deleteIssue = async (issue: IssueRow) => {
+  const confirmed = await confirmAction({
+    title: 'Delete issue?',
+    message: `Issue #${issue.id} (${issue.category} · ${issue.affected_item}) will be removed permanently.`,
+    confirmLabel: 'Delete issue',
+    tone: 'danger',
+  })
+  if (!confirmed) return
 
-const fetchProductionPerformance = async () => {
+  const index = issues.value.findIndex((row) => row.id === issue.id)
+  if (index === -1) return
+  const removed = issues.value[index]
+  issues.value.splice(index, 1)
+
   try {
-    productionLoading.value = true
-    productionError.value = null
-    const response = await axios.get(`${API_BASE_URL}production/performance/`)
-    productionData.value = response.data
-  } catch (err) {
-    productionError.value = 'Failed to fetch production performance data'
-    console.error('Error fetching production performance:', err)
+    await axios.delete(`${REPORTS_URL}/issues/${issue.id}/`)
+    toast.success('Issue deleted', `#${issue.id}`)
+  } catch (error) {
+    console.error('Error deleting issue:', error)
+    if (removed) issues.value.splice(index, 0, removed)
+    toast.error('Could not delete the issue', 'The issue was restored — please try again.')
+  }
+}
+
+/* ------------------------------- Production ------------------------------- */
+
+const productionData = ref<ProductionRow[]>([])
+const productionLoading = ref(false)
+const productionError = ref('')
+
+const fetchProduction = async () => {
+  productionLoading.value = true
+  productionError.value = ''
+  try {
+    const { data } = await axios.get(`${REPORTS_URL}/production/performance/`)
+    productionData.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching production performance:', error)
+    productionError.value = 'Failed to load production performance.'
   } finally {
     productionLoading.value = false
   }
 }
 
-// ==================== Workflow Analysis ====================
-const workflowData = ref<any[]>([])
-const workflowLoading = ref(false)
-const workflowError = ref<string | null>(null)
+const completionRate = (row: ProductionRow) => {
+  const rate = Number(row.completion_rate)
+  return Number.isFinite(rate) ? Math.round(rate) : 0
+}
 
-const fetchWorkflowAnalysis = async () => {
+const productionTotals = computed(() => {
+  const orders = productionData.value.reduce((sum, row) => sum + (row.total_orders || 0), 0)
+  const completed = productionData.value.reduce((sum, row) => sum + (row.completed_orders || 0), 0)
+  const delayed = productionData.value.reduce((sum, row) => sum + (row.delayed_orders || 0), 0)
+  const rate = orders ? Math.round((completed / orders) * 1000) / 10 : 0
+  return { orders, completed, delayed, rate }
+})
+
+/* -------------------------------- Workflow -------------------------------- */
+
+const workflowData = ref<WorkflowRow[]>([])
+const workflowLoading = ref(false)
+const workflowError = ref('')
+
+const fetchWorkflow = async () => {
+  workflowLoading.value = true
+  workflowError.value = ''
   try {
-    workflowLoading.value = true
-    workflowError.value = null
-    const response = await axios.get(`${API_BASE_URL}workflow/analysis/`)
-    workflowData.value = response.data
-  } catch (err) {
-    workflowError.value = 'Failed to fetch workflow analysis data'
-    console.error('Error fetching workflow analysis:', err)
+    const { data } = await axios.get(`${REPORTS_URL}/workflow/analysis/`)
+    workflowData.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching workflow analysis:', error)
+    workflowError.value = 'Failed to load workflow analysis.'
   } finally {
     workflowLoading.value = false
   }
 }
 
-// ==================== Order Status ====================
-const orderData = ref<any[]>([])
-const orderLoading = ref(false)
-const orderError = ref<string | null>(null)
+/* --------------------------------- Orders --------------------------------- */
 
-const fetchOrderStatus = async () => {
+const orderData = ref<OrderRow[]>([])
+const orderLoading = ref(false)
+const orderError = ref('')
+
+const fetchOrders = async () => {
+  orderLoading.value = true
+  orderError.value = ''
   try {
-    orderLoading.value = true
-    orderError.value = null
-    const response = await axios.get(`${API_BASE_URL}orders/status/`)
-    orderData.value = response.data
-  } catch (err) {
-    orderError.value = 'Failed to fetch order status data'
-    console.error('Error fetching order status:', err)
+    const { data } = await axios.get(`${REPORTS_URL}/orders/status/`)
+    orderData.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching order status:', error)
+    orderError.value = 'Failed to load order status.'
   } finally {
     orderLoading.value = false
   }
 }
 
-// ==================== Stage Durations ====================
-const stageData = ref<any[]>([])
+const orderTotals = computed(() => ({
+  statuses: orderData.value.length,
+  orders: orderData.value.reduce((sum, row) => sum + (row.count || 0), 0),
+  quantity: orderData.value.reduce((sum, row) => sum + (row.total_quantity || 0), 0),
+}))
+
+const orderStatusTone = (status: string): BadgeTone => {
+  switch ((status || '').toLowerCase()) {
+    case 'completed':
+      return 'success'
+    case 'in progress':
+      return 'info'
+    case 'pending':
+      return 'warning'
+    case 'cancelled':
+    case 'delayed':
+      return 'danger'
+    default:
+      return 'neutral'
+  }
+}
+
+/* --------------------------------- Stages --------------------------------- */
+
+const stageData = ref<StageRow[]>([])
 const stageLoading = ref(false)
-const stageError = ref<string | null>(null)
+const stageError = ref('')
 const workflowFilter = ref('')
 
-const fetchStageDurations = async () => {
+const fetchStages = async () => {
+  stageLoading.value = true
+  stageError.value = ''
   try {
-    stageLoading.value = true
-    stageError.value = null
-    const response = await axios.get(`${API_BASE_URL}stages/durations/`)
-    stageData.value = response.data
-  } catch (err) {
-    stageError.value = 'Failed to fetch stage durations data'
-    console.error('Error fetching stage durations:', err)
+    const { data } = await axios.get(`${REPORTS_URL}/stages/durations/`)
+    stageData.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching stage durations:', error)
+    stageError.value = 'Failed to load stage durations.'
   } finally {
     stageLoading.value = false
   }
 }
 
 const filteredStageData = computed(() => {
-  const filter = workflowFilter.value.toLowerCase()
+  const filter = workflowFilter.value.trim().toLowerCase()
+  if (!filter) return stageData.value
   return stageData.value.filter(
-    (item) =>
-      !filter ||
-      item.workflow_name.toLowerCase().includes(filter) ||
-      item.stage_name.toLowerCase().includes(filter),
+    (row) =>
+      row.workflow_name.toLowerCase().includes(filter) ||
+      row.stage_name.toLowerCase().includes(filter),
   )
 })
-// ==================== Scheduled Reports ====================
-const scheduledData = ref<any[]>([])
+
+/* ---------------------------- Scheduled reports ---------------------------- */
+
+const scheduledData = ref<ScheduleRow[]>([])
 const scheduledLoading = ref(false)
-const scheduledError = ref<string | null>(null)
-const showScheduledReportFormPopup = ref(false)
-const currentScheduledReportId = ref<number | null>(null)
-const scheduledReportForm = ref({
+const scheduledError = ref('')
+const showScheduleDialog = ref(false)
+const scheduleDialogId = ref<number | null>(null)
+const scheduleSaving = ref(false)
+const scheduleErrors = ref<Record<string, string>>({})
+const scheduleForm = reactive<ScheduleForm>({
   report_type: 'production_performance',
   frequency: 'weekly',
   recipients: '',
-  next_run: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+  next_run: defaultNextRun(),
   is_active: true,
 })
 
@@ -930,109 +1667,183 @@ const reportTypes: Record<string, string> = {
   stage_durations: 'Stage Durations',
 }
 
-const fetchScheduledReports = async () => {
+function defaultNextRun() {
+  const next = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+  const offset = next.getTimezoneOffset() * 60_000
+  return new Date(next.getTime() - offset).toISOString().slice(0, 16)
+}
+
+const fetchScheduled = async () => {
+  scheduledLoading.value = true
+  scheduledError.value = ''
   try {
-    scheduledLoading.value = true
-    scheduledError.value = null
-    const response = await axios.get(`${API_BASE_URL}scheduled/`)
-    scheduledData.value = response.data
-  } catch (err) {
-    scheduledError.value = 'Failed to fetch scheduled reports'
-    console.error('Error fetching scheduled reports:', err)
+    const { data } = await axios.get(`${REPORTS_URL}/scheduled/`)
+    scheduledData.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching scheduled reports:', error)
+    scheduledError.value = 'Failed to load scheduled reports.'
   } finally {
     scheduledLoading.value = false
   }
 }
 
-const openNewScheduledReportPopup = () => {
-  scheduledReportForm.value = {
-    report_type: 'production_performance',
-    frequency: 'weekly',
-    recipients: '',
-    next_run: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
-    is_active: true,
-  }
-  currentScheduledReportId.value = null
-  showScheduledReportFormPopup.value = true
+const openNewSchedule = () => {
+  scheduleDialogId.value = null
+  scheduleForm.report_type = 'production_performance'
+  scheduleForm.frequency = 'weekly'
+  scheduleForm.recipients = ''
+  scheduleForm.next_run = defaultNextRun()
+  scheduleForm.is_active = true
+  scheduleErrors.value = {}
+  showScheduleDialog.value = true
 }
 
-const openEditScheduledReportPopup = (report: any) => {
-  currentScheduledReportId.value = report.id
-  scheduledReportForm.value = {
-    report_type: report.report_type,
-    frequency: report.frequency,
-    recipients: report.recipients,
-    next_run: report.next_run.slice(0, 16),
-    is_active: report.is_active,
-  }
-  showScheduledReportFormPopup.value = true
+const openEditSchedule = (report: ScheduleRow) => {
+  scheduleDialogId.value = report.id
+  scheduleForm.report_type = report.report_type
+  scheduleForm.frequency = report.frequency
+  scheduleForm.recipients = report.recipients
+  scheduleForm.next_run = report.next_run.slice(0, 16)
+  scheduleForm.is_active = report.is_active
+  scheduleErrors.value = {}
+  showScheduleDialog.value = true
 }
 
-const confirmDeleteScheduledReport = (id: number) => {
-  if (confirm('Are you sure you want to delete this scheduled report?')) {
-    deleteScheduledReport(id)
-  }
+const closeScheduleDialog = () => {
+  showScheduleDialog.value = false
+  scheduleErrors.value = {}
 }
 
-const deleteScheduledReport = async (id: number) => {
-  const index = scheduledData.value.findIndex((r) => r.id === id)
-  if (index === -1) return
-  const removed = scheduledData.value[index]
-  scheduledData.value.splice(index, 1) // optimistic removal
+const clearScheduleError = (field: string) => {
+  delete scheduleErrors.value[field]
+}
+
+const validateSchedule = () => {
+  scheduleErrors.value = {}
+  if (!scheduleForm.report_type) scheduleErrors.value.report_type = 'Select a report'
+  if (!scheduleForm.frequency) scheduleErrors.value.frequency = 'Select a frequency'
+  if (!scheduleForm.recipients.trim()) {
+    scheduleErrors.value.recipients = 'At least one recipient is required'
+  }
+  if (!scheduleForm.next_run) scheduleErrors.value.next_run = 'Choose the next run date'
+  return Object.keys(scheduleErrors.value).length === 0
+}
+
+const submitSchedule = async () => {
+  if (scheduleSaving.value) return
+  if (!validateSchedule()) {
+    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    return
+  }
+
+  scheduleSaving.value = true
+  const payload = {
+    report_type: scheduleForm.report_type,
+    frequency: scheduleForm.frequency,
+    recipients: scheduleForm.recipients.trim(),
+    next_run: scheduleForm.next_run,
+    is_active: scheduleForm.is_active,
+  }
 
   try {
-    await axios.delete(`${API_BASE_URL}scheduled/${id}/`)
-  } catch (err) {
-    scheduledData.value.splice(index, 0, removed) // rollback on failure
-    scheduledError.value = 'Failed to delete scheduled report'
-    console.error('Error deleting scheduled report:', err)
-  }
-}
-
-const submitScheduledReport = async () => {
-  try {
-    submitting.value = true
-    const payload = {
-      report_type: scheduledReportForm.value.report_type,
-      frequency: scheduledReportForm.value.frequency,
-      recipients: scheduledReportForm.value.recipients,
-      next_run: scheduledReportForm.value.next_run,
-      is_active: scheduledReportForm.value.is_active,
-    }
-
-    if (currentScheduledReportId.value) {
-      const response = await axios.put(
-        `${API_BASE_URL}scheduled/${currentScheduledReportId.value}/`,
+    if (scheduleDialogId.value) {
+      const { data } = await axios.put(
+        `${REPORTS_URL}/scheduled/${scheduleDialogId.value}/`,
         payload,
       )
-      const index = scheduledData.value.findIndex((r) => r.id === currentScheduledReportId.value)
-      if (index !== -1) {
-        scheduledData.value[index] = response.data
-      }
+      const index = scheduledData.value.findIndex((row) => row.id === scheduleDialogId.value)
+      if (index !== -1) scheduledData.value[index] = data
+      toast.success('Schedule updated', reportTypes[payload.report_type] ?? payload.report_type)
     } else {
-      const response = await axios.post(`${API_BASE_URL}scheduled/`, payload)
-      scheduledData.value.unshift(response.data)
+      const { data } = await axios.post(`${REPORTS_URL}/scheduled/`, payload)
+      scheduledData.value.unshift(data)
+      toast.success('Schedule created', reportTypes[payload.report_type] ?? payload.report_type)
     }
-    showScheduledReportFormPopup.value = false
-  } catch (err) {
-    scheduledError.value = currentScheduledReportId.value
-      ? 'Failed to update scheduled report'
-      : 'Failed to create scheduled report'
-    console.error('Error submitting scheduled report:', err)
+    showScheduleDialog.value = false
+  } catch (error: any) {
+    console.error('Error saving scheduled report:', error)
+    const data = error?.response?.data
+    if (data && typeof data === 'object') {
+      for (const [field, value] of Object.entries(data as Record<string, unknown>)) {
+        scheduleErrors.value[field] = Array.isArray(value) ? value.join(' ') : String(value)
+      }
+    }
+    toast.error('Could not save the schedule', 'Please check the highlighted fields.')
   } finally {
-    submitting.value = false
+    scheduleSaving.value = false
   }
 }
 
-// Helper functions
-const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString()
+const deleteSchedule = async (report: ScheduleRow) => {
+  const label = reportTypes[report.report_type] ?? report.report_type
+  const confirmed = await confirmAction({
+    title: 'Delete scheduled report?',
+    message: `${label} (${report.frequency}) will stop being sent. This cannot be undone.`,
+    confirmLabel: 'Delete schedule',
+    tone: 'danger',
+  })
+  if (!confirmed) return
+
+  const index = scheduledData.value.findIndex((row) => row.id === report.id)
+  if (index === -1) return
+  const removed = scheduledData.value[index]
+  scheduledData.value.splice(index, 1)
+
+  try {
+    await axios.delete(`${REPORTS_URL}/scheduled/${report.id}/`)
+    toast.success('Schedule deleted', label)
+  } catch (error) {
+    console.error('Error deleting scheduled report:', error)
+    if (removed) scheduledData.value.splice(index, 0, removed)
+    toast.error('Could not delete the schedule', 'It was restored — please try again.')
+  }
 }
 
-// Initialize data
+/* --------------------------------- Helpers --------------------------------- */
+
+const formatDate = (value: string) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
+}
+
+const formatDateTime = (value: string) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date)
+}
+
+const formatMinutes = (minutes?: number) => {
+  const value = Number(minutes)
+  if (!Number.isFinite(value)) return '—'
+  if (value <= 0) return '0 min'
+  const hours = Math.floor(value / 60)
+  const rest = value % 60
+  if (hours === 0) return `${rest} min`
+  if (rest === 0) return `${hours} h`
+  return `${hours} h ${rest} min`
+}
+
+const formatDjangoDuration = (value?: string) => {
+  if (!value) return '—'
+  const match = /^(?:(\d+)\s+days?,\s*)?(\d+):(\d{2}):(\d{2})/.exec(value)
+  if (!match) return value
+  const days = Number(match[1] ?? 0)
+  const hours = Number(match[2] ?? 0)
+  const minutes = Number(match[3] ?? 0)
+  const parts: string[] = []
+  if (days) parts.push(`${days} d`)
+  if (hours) parts.push(`${hours} h`)
+  if (minutes) parts.push(`${minutes} min`)
+  return parts.length ? parts.join(' ') : '0 min'
+}
+
 onMounted(() => {
   fetchIssues()
 })
 </script>
-
-<style scoped></style>
