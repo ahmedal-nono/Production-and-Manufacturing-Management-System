@@ -1,25 +1,33 @@
 <template>
   <div>
     <Popup
+      modern
       :embedded="embedded"
       :visible="showProductionLinesPopup"
       @update:visible="(value: boolean) => emitEvent('update:showProductionLinesPopup', value)"
     >
-      <div class="p-5 font-sans">
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <h1 class="text-2xl font-bold">Production Lines</h1>
-          <div class="flex gap-4">
-            <input
-              v-model="searchQuery"
-              type="text"
-              placeholder="Search production lines..."
-              class="min-w-[250px] rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+      <!-- Toolbar -->
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="relative w-full sm:w-72">
+            <label for="line-search" class="sr-only">Search production lines</label>
+            <Search
+              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              aria-hidden="true"
             />
-            <select
-              v-model="statusFilter"
-              class="rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            >
-              <option value="all">All Statuses</option>
+            <input
+              id="line-search"
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search name, shift or work center"
+              :class="searchControlClasses"
+            />
+          </div>
+
+          <div class="w-full sm:w-44">
+            <label for="line-status-filter" class="sr-only">Filter by status</label>
+            <select id="line-status-filter" v-model="statusFilter" :class="controlClasses">
+              <option value="all">All statuses</option>
               <option value="Active">Active</option>
               <option value="Maintenance">Maintenance</option>
               <option value="Inactive">Inactive</option>
@@ -27,327 +35,422 @@
           </div>
         </div>
 
-        <div v-if="error" class="py-4 text-center text-red-500">{{ error }}</div>
-        <div v-else class="overflow-x-auto">
-          <table class="w-full text-center">
-            <thead class="bg-blue-500 text-white">
+        <Button v-if="canManage" class="w-full shrink-0 sm:w-auto" @click="openAddDialog">
+          <template #icon><Plus class="size-4" aria-hidden="true" /></template>
+          New line
+        </Button>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-fg-subtle" aria-live="polite">
+          <template v-if="loading">Loading production lines…</template>
+          <template v-else>
+            Showing {{ filteredLines.length }} of {{ productionLines.length }}
+            {{ productionLines.length === 1 ? 'line' : 'lines' }}
+            <template v-if="productionLines.length"> · {{ activeCount }} active</template>
+          </template>
+        </p>
+
+        <Button v-if="hasActiveFilters" variant="ghost" size="sm" @click="clearFilters">
+          <template #icon><X class="size-4" aria-hidden="true" /></template>
+          Clear filters
+        </Button>
+      </div>
+
+      <div
+        v-if="listError"
+        role="alert"
+        class="mt-3 flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="flex items-start gap-2">
+          <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{{ listError }}</span>
+        </p>
+        <Button variant="secondary" size="sm" @click="fetchProductionLines">Retry</Button>
+      </div>
+
+      <!-- Desktop table -->
+      <div v-else class="mt-3">
+        <div class="hidden overflow-x-auto rounded-card border border-line md:block">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th class="border border-gray-700 px-4 py-2">Line Name</th>
-                <th class="border border-gray-700 px-4 py-2">Status</th>
-                <th class="border border-gray-700 px-4 py-2">Capacity</th>
-                <th class="border border-gray-700 px-4 py-2">Maintenance</th>
-                <th class="border border-gray-700 px-4 py-2">Shift</th>
-                <th class="border border-gray-700 px-4 py-2">OEE Target</th>
-                <th class="border border-gray-700 px-4 py-2">Work Centers</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Line</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Capacity</th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">Shift</th>
+                <th scope="col" class="px-3 py-2.5 text-right font-semibold">OEE target</th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                  Maintenance
+                </th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                  Work centers
+                </th>
                 <th
-                  v-if="userRole === 'Production Manager'"
-                  class="border border-gray-700 px-4 py-2"
+                  v-if="canManage"
+                  scope="col"
+                  class="px-2 py-2.5 text-right font-semibold xl:px-3"
                 >
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody>
-              <SkeletonRows
-                v-if="loading"
-                :rows="4"
-                :cols="userRole === 'Production Manager' ? 8 : 7"
-              />
-              <tr
-                v-for="line in filteredLines"
-                v-show="!loading"
-                :key="line.id"
-                class="border-t hover:bg-gray-100"
-              >
-                <td class="border border-gray-700 px-4 py-2">{{ line.line_name }}</td>
-                <td class="border border-gray-700 px-4 py-2">
-                  <span
-                    :class="[
-                      'rounded-full px-2 py-1 text-xs font-semibold',
-                      line.status === 'Active'
-                        ? 'bg-green-100 text-green-800'
-                        : line.status === 'Maintenance'
-                          ? 'bg-yellow-100 text-yellow-800'
-                          : 'bg-red-100 text-red-800',
-                    ]"
+            <tbody class="divide-y divide-line">
+              <SkeletonRows v-if="loading" :rows="4" :cols="canManage ? 8 : 7" />
+              <tr v-else-if="filteredLines.length === 0">
+                <td :colspan="canManage ? 8 : 7">
+                  <EmptyState
+                    :icon="Factory"
+                    :title="hasActiveFilters ? 'No matching production lines' : 'No production lines'"
+                    :description="
+                      hasActiveFilters
+                        ? 'Try a different search term or status.'
+                        : 'Production lines group the work centers and shifts that build each order.'
+                    "
                   >
-                    {{ line.status }}
-                  </span>
-                </td>
-                <td class="border border-gray-700 px-4 py-2">{{ line.capacity_limit }}</td>
-                <td class="border border-gray-700 px-4 py-2">{{ line.maintenance_schedule }}</td>
-                <td class="border border-gray-700 px-4 py-2">{{ line.preferred_shift }}</td>
-                <td class="border border-gray-700 px-4 py-2">{{ line.oee_target }}%</td>
-                <td class="border border-gray-700 px-4 py-2">
-                  {{ formatWorkCenters(line.work_centers) }}
-                </td>
-                <td
-                  v-if="userRole === 'Production Manager'"
-                  class="border border-gray-700 px-4 py-2"
-                >
-                  <button
-                    @click="openEditPopup(line.id)"
-                    class="cursor-pointer rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-500"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    @click="deleteProductionLine(line.id)"
-                    class="ml-2 cursor-pointer rounded bg-red-600 px-3 py-1 text-white hover:bg-red-500"
-                  >
-                    Delete
-                  </button>
+                    <Button
+                      v-if="hasActiveFilters"
+                      variant="secondary"
+                      size="sm"
+                      @click="clearFilters"
+                    >
+                      Clear filters
+                    </Button>
+                    <Button v-else-if="canManage" size="sm" @click="openAddDialog">
+                      New line
+                    </Button>
+                  </EmptyState>
                 </td>
               </tr>
+              <template v-else>
+                <tr
+                  v-for="line in filteredLines"
+                  :key="line.id"
+                  class="transition-colors hover:bg-surface-muted/60"
+                >
+                  <td class="px-3 py-3">
+                    <p class="font-medium text-fg">{{ line.line_name }}</p>
+                    <p class="mt-0.5 line-clamp-1 text-xs text-fg-subtle lg:hidden">
+                      {{ line.preferred_shift }} shift<template v-if="line.work_centers?.length">
+                        · {{ formatWorkCenters(line.work_centers) }}</template
+                      >
+                    </p>
+                    <p class="mt-0.5 line-clamp-1 hidden text-xs text-fg-subtle lg:block xl:hidden">
+                      {{ formatWorkCenters(line.work_centers) }}
+                    </p>
+                    <p class="mt-0.5 text-xs text-fg-subtle xl:hidden">
+                      {{ line.maintenance_schedule }} maintenance
+                    </p>
+                  </td>
+                  <td class="px-3 py-3">
+                    <Badge :tone="statusTone(line.status)" dot>{{ line.status }}</Badge>
+                  </td>
+                  <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                    {{ line.capacity_limit }}
+                  </td>
+                  <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted lg:table-cell">
+                    {{ line.preferred_shift }}
+                  </td>
+                  <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                    {{ line.oee_target }}%
+                  </td>
+                  <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted xl:table-cell">
+                    {{ line.maintenance_schedule }}
+                  </td>
+                  <td class="hidden max-w-[16rem] px-3 py-3 xl:table-cell">
+                    <p class="truncate text-fg-muted">{{ formatWorkCenters(line.work_centers) }}</p>
+                  </td>
+                  <td v-if="canManage" class="px-2 py-3 xl:px-3">
+                    <div class="flex items-center justify-end gap-1">
+                      <IconButton
+                        :label="`Edit ${line.line_name}`"
+                        size="sm"
+                        @click="openEditDialog(line)"
+                      >
+                        <Pencil class="size-4" aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        :label="`Delete ${line.line_name}`"
+                        size="sm"
+                        class="text-danger hover:bg-danger-soft hover:text-danger"
+                        @click="deleteProductionLine(line)"
+                      >
+                        <Trash2 class="size-4" aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
 
-        <button
-          v-if="userRole === 'Production Manager'"
-          @click="openAddPopup"
-          class="mt-4 inline-flex items-center rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-        >
-          + Add New Line
-        </button>
+        <!-- Mobile cards -->
+        <div class="md:hidden">
+          <div v-if="loading" class="grid gap-3" aria-hidden="true">
+            <div
+              v-for="n in 3"
+              :key="n"
+              class="animate-pulse rounded-card border border-line bg-surface p-4"
+            >
+              <div class="h-4 w-1/3 rounded bg-surface-muted" />
+              <div class="mt-2 h-3 w-2/3 rounded bg-surface-muted" />
+              <div class="mt-4 h-3 w-1/2 rounded bg-surface-muted" />
+            </div>
+          </div>
+
+          <EmptyState
+            v-else-if="filteredLines.length === 0"
+            :icon="Factory"
+            :title="hasActiveFilters ? 'No matching production lines' : 'No production lines'"
+            :description="
+              hasActiveFilters
+                ? 'Try a different search term or status.'
+                : 'Production lines group the work centers and shifts that build each order.'
+            "
+          >
+            <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
+              Clear filters
+            </Button>
+            <Button v-else-if="canManage" size="sm" @click="openAddDialog">New line</Button>
+          </EmptyState>
+
+          <ul v-else class="grid gap-3">
+            <li
+              v-for="line in filteredLines"
+              :key="line.id"
+              class="rounded-card border border-line bg-surface p-4"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-fg">{{ line.line_name }}</p>
+                  <p class="mt-0.5 text-xs text-fg-subtle">
+                    {{ formatWorkCenters(line.work_centers) }}
+                  </p>
+                </div>
+                <Badge :tone="statusTone(line.status)" dot>{{ line.status }}</Badge>
+              </div>
+
+              <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <dt class="text-fg-subtle">Capacity</dt>
+                  <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ line.capacity_limit }}</dd>
+                </div>
+                <div>
+                  <dt class="text-fg-subtle">OEE target</dt>
+                  <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ line.oee_target }}%</dd>
+                </div>
+                <div>
+                  <dt class="text-fg-subtle">Shift</dt>
+                  <dd class="mt-0.5 font-medium text-fg">{{ line.preferred_shift }}</dd>
+                </div>
+                <div>
+                  <dt class="text-fg-subtle">Maintenance</dt>
+                  <dd class="mt-0.5 font-medium text-fg">{{ line.maintenance_schedule }}</dd>
+                </div>
+              </dl>
+
+              <div v-if="canManage" class="mt-3 grid grid-cols-2 gap-2">
+                <Button variant="secondary" size="sm" @click="openEditDialog(line)">Edit</Button>
+                <Button variant="danger" size="sm" @click="deleteProductionLine(line)">Delete</Button>
+              </div>
+            </li>
+          </ul>
+        </div>
       </div>
     </Popup>
 
-    <!-- Add Production Line Popup -->
+    <!-- Add / edit dialog -->
     <Popup
-      :visible="showAddProductionLinesPopup"
-      @update:visible="showAddProductionLinesPopup = $event"
+      modern
+      :title="editingLineId ? 'Edit production line' : 'New production line'"
+      size="lg"
+      :visible="showFormDialog"
+      @update:visible="closeFormDialog"
     >
-      <div class="p-5">
-        <h2 class="mb-6 text-2xl font-bold">Create Production Line</h2>
-        <form @submit.prevent="handleAddProductionLine" class="space-y-6">
-          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div>
-              <label class="mb-1 block text-sm font-medium">Line Name*</label>
+      <form id="line-form" class="space-y-4" novalidate @submit.prevent="submitForm">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Field label="Line name" html-for="line-name" required :error="formErrors.line_name">
+            <input
+              id="line-name"
+              v-model="form.line_name"
+              type="text"
+              maxlength="255"
+              placeholder="Electronics Assembly"
+              :class="controlClasses"
+              :aria-invalid="formErrors.line_name ? true : undefined"
+              @input="clearFormError('line_name')"
+            />
+          </Field>
+
+          <Field label="Status" html-for="line-status" required :error="formErrors.status">
+            <select
+              id="line-status"
+              v-model="form.status"
+              :class="controlClasses"
+              :aria-invalid="formErrors.status ? true : undefined"
+              @change="clearFormError('status')"
+            >
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </Field>
+
+          <Field
+            label="Capacity limit"
+            html-for="line-capacity"
+            required
+            hint="Units this line can run per shift."
+            :error="formErrors.capacity_limit"
+          >
+            <input
+              id="line-capacity"
+              v-model="form.capacity_limit"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="1"
+              placeholder="50"
+              :class="controlClasses"
+              :aria-invalid="formErrors.capacity_limit ? true : undefined"
+              @input="clearFormError('capacity_limit')"
+            />
+          </Field>
+
+          <Field
+            label="OEE target"
+            html-for="line-oee"
+            required
+            hint="Overall equipment effectiveness, 0–100%."
+            :error="formErrors.oee_target"
+          >
+            <input
+              id="line-oee"
+              v-model="form.oee_target"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="100"
+              step="1"
+              placeholder="90"
+              :class="controlClasses"
+              :aria-invalid="formErrors.oee_target ? true : undefined"
+              @input="clearFormError('oee_target')"
+            />
+          </Field>
+
+          <Field
+            label="Maintenance schedule"
+            html-for="line-maintenance"
+            required
+            :error="formErrors.maintenance_schedule"
+          >
+            <select
+              id="line-maintenance"
+              v-model="form.maintenance_schedule"
+              :class="controlClasses"
+              :aria-invalid="formErrors.maintenance_schedule ? true : undefined"
+              @change="clearFormError('maintenance_schedule')"
+            >
+              <option v-for="option in maintenanceOptions" :key="option" :value="option">
+                {{ option }}
+              </option>
+            </select>
+          </Field>
+
+          <Field
+            label="Preferred shift"
+            html-for="line-shift"
+            required
+            :error="formErrors.preferred_shift"
+          >
+            <select
+              id="line-shift"
+              v-model="form.preferred_shift"
+              :class="controlClasses"
+              :aria-invalid="formErrors.preferred_shift ? true : undefined"
+              @change="clearFormError('preferred_shift')"
+            >
+              <option v-for="shift in shiftOptions" :key="shift" :value="shift">
+                {{ shift }}
+              </option>
+            </select>
+          </Field>
+        </div>
+
+        <fieldset class="min-w-0">
+          <legend class="text-sm font-medium text-fg">Work centers</legend>
+          <p class="mt-0.5 text-sm text-fg-muted">
+            Pick the work centers this line can route work to.
+          </p>
+
+          <p v-if="workCentersLoading" class="mt-2 text-sm text-fg-muted">
+            Loading work centers…
+          </p>
+          <div
+            v-else-if="workCentersError"
+            class="mt-2 flex flex-wrap items-center gap-2 text-sm text-danger"
+          >
+            <span>{{ workCentersError }}</span>
+            <Button variant="secondary" size="sm" @click="fetchWorkCenters">Retry</Button>
+          </div>
+          <p v-else-if="!workCenters.length" class="mt-2 text-sm text-fg-muted">
+            No work centers available yet.
+          </p>
+          <div v-else class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <label
+              v-for="center in workCenters"
+              :key="center.id"
+              class="flex cursor-pointer items-center gap-2.5 rounded-control border px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-accent/30"
+              :class="
+                form.work_centers.includes(center.id)
+                  ? 'border-accent/60 bg-accent-soft text-fg'
+                  : 'border-line bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg'
+              "
+            >
               <input
-                v-model="form.line_name"
-                type="text"
-                placeholder="Electronics Assembly"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Status*</label>
-              <select
-                v-model="form.status"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              >
-                <option value="Active">Active</option>
-                <option value="Maintenance">Maintenance</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Capacity Limit*</label>
-              <input
-                v-model="form.capacity_limit"
-                type="number"
-                placeholder="50"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">OEE Target*</label>
-              <input
-                v-model="form.oee_target"
-                type="number"
-                placeholder="90"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Maintenance Schedule*</label>
-              <select
-                v-model="form.maintenance_schedule"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              >
-                <option value="Weekly">Weekly</option>
-                <option value="Bi-weekly">Bi-weekly</option>
-                <option value="Monthly">Monthly</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Preferred Shift*</label>
-              <select
-                v-model="form.preferred_shift"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              >
-                <option value="Morning">Morning</option>
-                <option value="Afternoon">Afternoon</option>
-                <option value="Evening">Evening</option>
-                <option value="Night">Night</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Work Centers</label>
-              <div v-if="workCentersLoading" class="text-sm text-gray-500">Loading work centers...</div>
-              <select
-                v-else
                 v-model="form.work_centers"
-                multiple
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              >
-                <option v-for="wc in workCenters" :key="wc.id" :value="wc.id">
-                  {{ wc.name }}
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <div class="pt-4">
-            <button
-              type="submit"
-              class="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              :disabled="loading"
-            >
-              <span v-if="loading">Saving...</span>
-              <span v-else>Save Configuration</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </Popup>
-
-    <!-- Edit Production Line Popup -->
-    <Popup
-      :visible="showEditProductionLinesPopup"
-      @update:visible="showEditProductionLinesPopup = $event"
-    >
-      <div class="p-5">
-        <h2 class="mb-6 text-2xl font-bold">Edit Production Line</h2>
-        <form @submit.prevent="handleEditProductionLine" class="space-y-6">
-          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div>
-              <label class="mb-1 block text-sm font-medium">Line Name*</label>
-              <input
-                v-model="editForm.line_name"
-                type="text"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
+                type="checkbox"
+                :value="center.id"
+                class="size-4 shrink-0 rounded border-line accent-accent"
               />
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Status*</label>
-              <select
-                v-model="editForm.status"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              >
-                <option value="Active">Active</option>
-                <option value="Maintenance">Maintenance</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Capacity Limit*</label>
-              <input
-                v-model="editForm.capacity_limit"
-                type="number"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">OEE Target*</label>
-              <input
-                v-model="editForm.oee_target"
-                type="number"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Maintenance Schedule*</label>
-              <select
-                v-model="editForm.maintenance_schedule"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              >
-                <option value="Weekly">Weekly</option>
-                <option value="Bi-weekly">Bi-weekly</option>
-                <option value="Monthly">Monthly</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Preferred Shift*</label>
-              <select
-                v-model="editForm.preferred_shift"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                required
-              >
-                <option value="Morning">Morning</option>
-                <option value="Afternoon">Afternoon</option>
-                <option value="Evening">Evening</option>
-                <option value="Night">Night</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium">Work Centers</label>
-              <select
-                v-model="editForm.work_centers"
-                multiple
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              >
-                <option v-for="wc in workCenters" :key="wc.id" :value="wc.id">
-                  {{ wc.name }}
-                </option>
-              </select>
-            </div>
+              <span class="min-w-0 flex-1 truncate">{{ center.name }}</span>
+              <span v-if="center.code" class="text-xs text-fg-subtle">{{ center.code }}</span>
+            </label>
           </div>
+        </fieldset>
+      </form>
 
-          <div class="flex justify-end space-x-3 pt-4">
-            <button
-              type="button"
-              @click="showEditProductionLinesPopup = false"
-              class="rounded-md bg-gray-500 px-4 py-2 text-white hover:bg-gray-600 focus:outline-none"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              :disabled="loading"
-            >
-              <span v-if="loading">Saving...</span>
-              <span v-else>Save Changes</span>
-            </button>
-          </div>
-        </form>
-      </div>
+      <template #footer>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" :disabled="saving" @click="closeFormDialog">Cancel</Button>
+          <Button type="submit" form="line-form" :loading="saving">
+            {{ editingLineId ? 'Save changes' : 'Create line' }}
+          </Button>
+        </div>
+      </template>
     </Popup>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
+import { CircleAlert, Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 import Popup from '@/components/popup.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
+import Button from '@/ui/Button.vue'
+import Badge from '@/ui/Badge.vue'
+import IconButton from '@/ui/IconButton.vue'
+import EmptyState from '@/ui/EmptyState.vue'
+import Field from '@/ui/Field.vue'
+import { controlClasses, searchControlClasses } from '@/ui/field'
+import { toast } from '@/composables/useToast'
+import { confirmAction } from '@/composables/useConfirm'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
+
+type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
 interface ProductionLine {
   id: number
@@ -363,226 +466,285 @@ interface ProductionLine {
 interface WorkCenter {
   id: number
   name: string
-  code: string
-  location: string
-  status: string
-  remarks: string
+  code?: string
 }
 
-const api = axios.create({
-  baseURL: `${baseApiUrl}/`,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+interface LineForm {
+  line_name: string
+  capacity_limit: string
+  oee_target: string
+  status: string
+  maintenance_schedule: string
+  preferred_shift: string
+  work_centers: number[]
+}
 
-// State
+defineProps<{
+  showProductionLinesPopup: boolean
+  embedded?: boolean
+}>()
+
+const emitEvent = defineEmits<{
+  (event: 'update:showProductionLinesPopup', value: boolean): void
+}>()
+
+const LINES_URL = `${baseApiUrl}/production-lines/`
+const WORK_CENTERS_URL = `${baseApiUrl}/workcentre/workcenters/`
+
 const userStore = useUserStore()
-const userRole = userStore.user?.role
+const canManage = computed(() => userStore.user?.role === 'Production Manager')
+
 const productionLines = ref<ProductionLine[]>([])
 const workCenters = ref<WorkCenter[]>([])
 const loading = ref(false)
 const workCentersLoading = ref(false)
-const error = ref<string | null>(null)
+const listError = ref('')
+const workCentersError = ref('')
+
 const searchQuery = ref('')
 const statusFilter = ref('all')
 
-// Popup states
-const showAddProductionLinesPopup = ref(false)
-const showEditProductionLinesPopup = ref(false)
+const showFormDialog = ref(false)
 const editingLineId = ref<number | null>(null)
+const saving = ref(false)
+const formErrors = ref<Record<string, string>>({})
 
-// Forms
-const form = ref({
+const emptyForm = (): LineForm => ({
   line_name: '',
-  capacity_limit: 0,
-  oee_target: 0,
+  capacity_limit: '',
+  oee_target: '',
   status: 'Active',
   maintenance_schedule: 'Weekly',
   preferred_shift: 'Morning',
-  work_centers: [] as number[],
+  work_centers: [],
 })
 
-const editForm = ref({
-  line_name: '',
-  capacity_limit: 0,
-  oee_target: 0,
-  status: 'Active',
-  maintenance_schedule: 'Weekly',
-  preferred_shift: 'Morning',
-  work_centers: [] as number[],
-})
+const form = reactive<LineForm>(emptyForm())
 
-// Computed
+const hasActiveFilters = computed(
+  () => searchQuery.value.trim() !== '' || statusFilter.value !== 'all',
+)
+
+const SHIFT_OPTIONS = ['Morning', 'Afternoon', 'Evening', 'Night']
+const MAINTENANCE_OPTIONS = ['Weekly', 'Bi-weekly', 'Monthly']
+
+// Keep any value that already exists in the data available (e.g. "Day"), so
+// editing a line never silently rewrites it to a different shift.
+const withCurrentValue = (options: string[], current: string) =>
+  current && !options.includes(current) ? [current, ...options] : options
+
+const shiftOptions = computed(() => withCurrentValue(SHIFT_OPTIONS, form.preferred_shift))
+const maintenanceOptions = computed(() =>
+  withCurrentValue(MAINTENANCE_OPTIONS, form.maintenance_schedule),
+)
+
+const activeCount = computed(
+  () => productionLines.value.filter((line) => line.status === 'Active').length,
+)
+
+const workCenterName = (id: number) => workCenters.value.find((center) => center.id === id)?.name
+
+const formatWorkCenters = (ids?: number[]) => {
+  if (!ids?.length) return 'No work centers'
+  const names = ids.map(workCenterName).filter(Boolean)
+  return names.length ? names.join(', ') : 'No work centers'
+}
+
 const filteredLines = computed(() => {
-  return productionLines.value.filter(line => {
-    const matchesSearch = line.line_name.toLowerCase().includes(searchQuery.value.toLowerCase())
-    const matchesStatus = statusFilter.value === 'all' || line.status.toLowerCase() === statusFilter.value.toLowerCase()
-    return matchesSearch && matchesStatus
+  const query = searchQuery.value.trim().toLowerCase()
+  const status = statusFilter.value.toLowerCase()
+
+  return productionLines.value.filter((line) => {
+    if (status !== 'all' && (line.status || '').toLowerCase() !== status) return false
+    if (!query) return true
+
+    const centerNames = (line.work_centers ?? []).map(workCenterName).filter(Boolean)
+    return [line.line_name, line.preferred_shift, line.maintenance_schedule, ...centerNames].some(
+      (value) => (value ?? '').toLowerCase().includes(query),
+    )
   })
 })
 
-// Methods
-const formatWorkCenters = (workCenterIds: number[] | undefined) => {
-  if (!workCenterIds || !workCenterIds.length) return '-'
-  return workCenterIds.map(id => {
-    const wc = workCenters.value.find(w => w.id === id)
-    return wc ? wc.name : ''
-  }).filter(Boolean).join(', ') || '-'
-}
-
-const resetForm = () => {
-  form.value = {
-    line_name: '',
-    capacity_limit: 0,
-    oee_target: 0,
-    status: 'Active',
-    maintenance_schedule: 'Weekly',
-    preferred_shift: 'Morning',
-    work_centers: [],
+const statusTone = (status: string): BadgeTone => {
+  switch ((status || '').toLowerCase()) {
+    case 'active':
+      return 'success'
+    case 'maintenance':
+      return 'warning'
+    case 'inactive':
+      return 'neutral'
+    default:
+      return 'neutral'
   }
 }
 
+const clearFilters = () => {
+  searchQuery.value = ''
+  statusFilter.value = 'all'
+}
+
 const fetchProductionLines = async () => {
+  loading.value = true
+  listError.value = ''
   try {
-    loading.value = true
-    error.value = null
-    const response = await api.get('production-lines/')
-    productionLines.value = response.data
-  } catch (err) {
-    error.value = 'Failed to fetch production lines'
-    console.error(err)
+    const { data } = await axios.get(LINES_URL)
+    productionLines.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Failed to fetch production lines:', error)
+    listError.value = 'Failed to load production lines.'
   } finally {
     loading.value = false
   }
 }
 
 const fetchWorkCenters = async () => {
+  workCentersLoading.value = true
+  workCentersError.value = ''
   try {
-    workCentersLoading.value = true
-    const response = await api.get('workcentre/workcenters')
-    workCenters.value = response.data
-  } catch (err) {
-    console.error('Failed to fetch work centers', err)
+    const { data } = await axios.get(WORK_CENTERS_URL)
+    workCenters.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Failed to fetch work centers:', error)
+    workCentersError.value = 'Could not load work centers.'
   } finally {
     workCentersLoading.value = false
   }
 }
 
-const handleAddProductionLine = async () => {
+const resetForm = (source?: ProductionLine) => {
+  Object.assign(
+    form,
+    source
+      ? {
+          line_name: source.line_name ?? '',
+          capacity_limit: String(source.capacity_limit ?? ''),
+          oee_target: String(source.oee_target ?? ''),
+          status: source.status || 'Active',
+          maintenance_schedule: source.maintenance_schedule || 'Weekly',
+          preferred_shift: source.preferred_shift || 'Morning',
+          work_centers: [...(source.work_centers ?? [])],
+        }
+      : emptyForm(),
+  )
+}
+
+const clearFormError = (field: string) => {
+  delete formErrors.value[field]
+}
+
+const openAddDialog = () => {
+  editingLineId.value = null
+  formErrors.value = {}
+  resetForm()
+  showFormDialog.value = true
+}
+
+const openEditDialog = (line: ProductionLine) => {
+  editingLineId.value = line.id
+  formErrors.value = {}
+  resetForm(line)
+  showFormDialog.value = true
+}
+
+const closeFormDialog = () => {
+  showFormDialog.value = false
+  formErrors.value = {}
+}
+
+const validateForm = () => {
+  const errors: Record<string, string> = {}
+  const name = form.line_name.trim()
+  if (!name) errors.line_name = 'Line name is required'
+
+  const capacity = Number(form.capacity_limit)
+  if (form.capacity_limit === '') errors.capacity_limit = 'Capacity limit is required'
+  else if (!Number.isInteger(capacity) || capacity < 1) {
+    errors.capacity_limit = 'Enter a whole number of at least 1'
+  }
+
+  const oee = Number(form.oee_target)
+  if (form.oee_target === '') errors.oee_target = 'OEE target is required'
+  else if (!Number.isInteger(oee) || oee < 0 || oee > 100) {
+    errors.oee_target = 'Enter a whole number between 0 and 100'
+  }
+
+  return errors
+}
+
+const applyApiErrors = (data: unknown) => {
+  if (!data || typeof data !== 'object') return
+  for (const [field, value] of Object.entries(data as Record<string, unknown>)) {
+    formErrors.value[field] = Array.isArray(value) ? value.join(' ') : String(value)
+  }
+}
+
+const submitForm = async () => {
+  if (saving.value) return
+
+  formErrors.value = validateForm()
+  if (Object.keys(formErrors.value).length) {
+    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    return
+  }
+
+  saving.value = true
+  const payload = {
+    line_name: form.line_name.trim(),
+    capacity_limit: Number(form.capacity_limit),
+    oee_target: Number(form.oee_target),
+    status: form.status,
+    maintenance_schedule: form.maintenance_schedule,
+    preferred_shift: form.preferred_shift,
+    work_centers: form.work_centers,
+  }
+
   try {
-    loading.value = true
-    const response = await api.post('production-lines/', {
-      line_name: form.value.line_name,
-      capacity_limit: form.value.capacity_limit,
-      oee_target: form.value.oee_target,
-      status: form.value.status,
-      maintenance_schedule: form.value.maintenance_schedule,
-      preferred_shift: form.value.preferred_shift,
-      work_centers: form.value.work_centers
-    })
-    productionLines.value.push(response.data)
-    resetForm()
-    showAddProductionLinesPopup.value = false
-  } catch (err) {
-    error.value = 'Failed to add production line'
-    console.error(err)
-  } finally {
-    loading.value = false
-  }
-}
-
-const openEditPopup = (id: number) => {
-  const line = productionLines.value.find(line => line.id === id)
-  if (line) {
-    editingLineId.value = id
-    editForm.value = {
-      line_name: line.line_name,
-      capacity_limit: line.capacity_limit,
-      oee_target: line.oee_target,
-      status: line.status,
-      maintenance_schedule: line.maintenance_schedule,
-      preferred_shift: line.preferred_shift,
-      work_centers: line.work_centers || [],
+    if (editingLineId.value) {
+      const { data } = await axios.put(`${LINES_URL}${editingLineId.value}/`, payload)
+      const index = productionLines.value.findIndex((line) => line.id === editingLineId.value)
+      if (index !== -1) productionLines.value[index] = data
+      toast.success('Production line updated', payload.line_name)
+    } else {
+      const { data } = await axios.post(LINES_URL, payload)
+      productionLines.value.push(data)
+      toast.success('Production line created', payload.line_name)
     }
-    showEditProductionLinesPopup.value = true
-  }
-}
-
-const handleEditProductionLine = async () => {
-  if (!editingLineId.value) return
-
-  try {
-    loading.value = true
-    const response = await api.put(`production-lines/${editingLineId.value}/`, {
-      line_name: editForm.value.line_name,
-      capacity_limit: editForm.value.capacity_limit,
-      oee_target: editForm.value.oee_target,
-      status: editForm.value.status,
-      maintenance_schedule: editForm.value.maintenance_schedule,
-      preferred_shift: editForm.value.preferred_shift,
-      work_centers: editForm.value.work_centers
-    })
-    
-    const index = productionLines.value.findIndex(line => line.id === editingLineId.value)
-    if (index !== -1) {
-      productionLines.value[index] = response.data
-    }
-    
-    showEditProductionLinesPopup.value = false
-    editingLineId.value = null
-  } catch (err) {
-    error.value = 'Failed to update production line'
-    console.error(err)
+    showFormDialog.value = false
+  } catch (error: any) {
+    console.error('Failed to save production line:', error)
+    applyApiErrors(error?.response?.data)
+    toast.error('Could not save the production line', 'Please check the highlighted fields.')
   } finally {
-    loading.value = false
+    saving.value = false
   }
 }
 
-const deleteProductionLine = async (id: number) => {
-  if (!confirm('Are you sure you want to delete this production line?')) return
+const deleteProductionLine = async (line: ProductionLine) => {
+  const confirmed = await confirmAction({
+    title: 'Delete production line?',
+    message: `“${line.line_name}” will be removed permanently.`,
+    confirmLabel: 'Delete line',
+    tone: 'danger',
+  })
+  if (!confirmed) return
 
-  const index = productionLines.value.findIndex((line) => line.id === id)
+  const index = productionLines.value.findIndex((row) => row.id === line.id)
   if (index === -1) return
   const removed = productionLines.value[index]
-  productionLines.value.splice(index, 1) // optimistic removal
+  productionLines.value.splice(index, 1)
 
   try {
-    await api.delete(`production-lines/${id}/`)
-  } catch (err) {
-    productionLines.value.splice(index, 0, removed) // rollback on failure
-    error.value = 'Failed to delete production line'
-    console.error(err)
+    await axios.delete(`${LINES_URL}${line.id}/`)
+    toast.success('Production line deleted', line.line_name)
+  } catch (error) {
+    console.error('Failed to delete production line:', error)
+    if (removed) productionLines.value.splice(index, 0, removed)
+    toast.error('Could not delete the production line', 'It was restored — please try again.')
   }
 }
 
-const openAddPopup = () => {
-  resetForm()
-  showAddProductionLinesPopup.value = true
-}
-
-// Lifecycle
-onMounted(async () => {
-  await fetchProductionLines()
-  await fetchWorkCenters()
+onMounted(() => {
+  fetchProductionLines()
+  fetchWorkCenters()
 })
-
-// Props and Emits
-defineProps<{
-  showProductionLinesPopup: boolean
-  embedded?: boolean
-}>()
-
-const emitEvent = defineEmits(['close', 'submit', 'update:showProductionLinesPopup'])
 </script>
-
-<style>
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-</style>
