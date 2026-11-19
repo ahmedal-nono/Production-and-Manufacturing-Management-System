@@ -1,7 +1,6 @@
 <template>
   <div>
     <PageHeader
-      eyebrow="Operations"
       title="Workorders"
       description="Work orders, job cards and the instructions operators follow on the floor."
     />

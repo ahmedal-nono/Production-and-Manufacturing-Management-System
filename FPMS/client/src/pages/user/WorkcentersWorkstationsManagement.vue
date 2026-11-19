@@ -1,7 +1,6 @@
 <template>
   <div>
     <PageHeader
-      eyebrow="Operations"
       title="Workcenters"
       description="Manage workcenters and workstations, watch live performance and schedule maintenance."
     />

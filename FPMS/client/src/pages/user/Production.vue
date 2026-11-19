@@ -1,7 +1,6 @@
 <template>
   <div>
     <PageHeader
-      eyebrow="Operations"
       title="Production"
       description="Schedule orders and maintain the products, lines, workflows and BOMs behind them."
     />

@@ -1,7 +1,6 @@
 <template>
   <div>
     <PageHeader
-      eyebrow="Quality"
       title="Reports"
       description="Review reported issues and the quality metrics raised from the shop floor."
     />

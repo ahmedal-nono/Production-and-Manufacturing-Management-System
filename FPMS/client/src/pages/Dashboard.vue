@@ -81,7 +81,7 @@
         <template v-else>
           <!-- Desktop table -->
           <div class="hidden overflow-x-auto md:block">
-            <table class="w-full min-w-[640px] text-left text-sm">
+            <table class="w-full min-w-[560px] text-left text-sm">
               <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
                 <tr>
                   <th class="px-4 py-3 font-semibold sm:px-5">Line</th>
@@ -176,20 +176,30 @@
             No orders recorded yet.
           </div>
 
-          <ul v-else class="space-y-4">
-            <li v-for="row in statusRows" :key="row.status">
-              <div class="flex items-center justify-between gap-3 text-sm">
-                <span class="flex items-center gap-2 font-medium text-fg">
-                  <span :class="['size-2 rounded-full', row.dot]" aria-hidden="true" />
-                  {{ row.label }}
-                </span>
-                <span class="tabular text-fg-muted">{{ row.count }}</span>
-              </div>
-              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted">
-                <div :class="['h-full rounded-full', row.bar]" :style="{ width: `${row.percent}%` }" />
-              </div>
-            </li>
-          </ul>
+          <template v-else>
+            <div
+              class="relative mx-auto mb-5 h-40 w-40"
+              role="img"
+              :aria-label="statusChartLabel"
+            >
+              <Doughnut :data="statusChartData" :options="doughnutOptions" />
+            </div>
+
+            <ul class="space-y-4">
+              <li v-for="row in statusRows" :key="row.status">
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="flex items-center gap-2 font-medium text-fg">
+                    <span :class="['size-2 rounded-full', row.dot]" aria-hidden="true" />
+                    {{ row.label }}
+                  </span>
+                  <span class="tabular text-fg-muted">{{ row.count }}</span>
+                </div>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                  <div :class="['h-full rounded-full', row.bar]" :style="{ width: `${row.percent}%` }" />
+                </div>
+              </li>
+            </ul>
+          </template>
         </Card>
 
         <!-- Needs attention -->
@@ -222,6 +232,21 @@
         </Card>
       </div>
     </div>
+
+    <!-- Completion by line -->
+    <Card
+      v-if="loading || lines.length"
+      class="mt-4"
+      title="Completion by line"
+      subtitle="Completed orders against everything still open"
+    >
+      <div v-if="loading" class="py-4">
+        <Skeleton variant="text" :rows="4" />
+      </div>
+      <div v-else class="relative h-64 sm:h-72" role="img" :aria-label="lineChartLabel">
+        <Bar :data="lineChartData" :options="lineChartOptions" />
+      </div>
+    </Card>
 
     <!-- Quick actions -->
     <section v-if="quickActions.length" class="mt-6">
@@ -269,6 +294,19 @@ import StatCard from '@/ui/StatCard.vue'
 import Badge from '@/ui/Badge.vue'
 import Skeleton from '@/ui/Skeleton.vue'
 import { navIcon } from '@/ui/icons'
+import { Bar, Doughnut } from 'vue-chartjs'
+import {
+  ArcElement,
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LinearScale,
+  Tooltip,
+  type ChartData,
+  type ChartOptions,
+} from 'chart.js'
+import { useTheme } from '@/composables/useTheme'
 import { baseApiUrl } from '@/api'
 import { useUserStore } from '@/stores/user'
 import { navItemsForRole } from '@/router/navigation'
@@ -365,6 +403,150 @@ const statusRows = computed(() => {
 function normalizeStatus(status: string): string {
   return (status || '').trim().toLowerCase()
 }
+
+/* ── Charts ───────────────────────────────────────────────────────────── */
+
+ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend)
+ChartJS.defaults.font.family = 'Inter Variable, Inter, system-ui, sans-serif'
+
+const { isDark } = useTheme()
+
+function cssColor(name: string, fallback: string): string {
+  if (typeof window === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
+
+const palette = computed(() => {
+  // Reading the theme flag keeps the palette in sync after a theme switch.
+  void isDark.value
+  return {
+    success: cssColor('--success', '#047857'),
+    accent: cssColor('--accent', '#c2410c'),
+    danger: cssColor('--danger', '#b91c1c'),
+    info: cssColor('--info', '#0369a1'),
+    subtle: cssColor('--fg-subtle', '#64748b'),
+    muted: cssColor('--fg-muted', '#475569'),
+    fg: cssColor('--fg', '#0f172a'),
+    surface: cssColor('--surface', '#ffffff'),
+    line: cssColor('--line', '#e2e8f0'),
+  }
+})
+
+function statusChartColor(status: string): string {
+  if (status.includes('complete')) return palette.value.success
+  if (status.includes('progress')) return palette.value.info
+  if (status.includes('cancel')) return palette.value.danger
+  return palette.value.subtle
+}
+
+const tooltipTheme = computed(() => ({
+  backgroundColor: palette.value.surface,
+  titleColor: palette.value.fg,
+  bodyColor: palette.value.muted,
+  borderColor: palette.value.line,
+  borderWidth: 1,
+  padding: 10,
+  cornerRadius: 8,
+}))
+
+const statusChartData = computed<ChartData<'doughnut'>>(() => ({
+  labels: statusRows.value.map((row) => row.label),
+  datasets: [
+    {
+      data: statusRows.value.map((row) => row.count),
+      backgroundColor: statusRows.value.map((row) =>
+        statusChartColor(normalizeStatus(row.status)),
+      ),
+      borderWidth: 0,
+      hoverOffset: 4,
+    },
+  ],
+}))
+
+const doughnutOptions = computed<ChartOptions<'doughnut'>>(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  cutout: '68%',
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      ...tooltipTheme.value,
+      displayColors: false,
+      callbacks: {
+        label: (context) => `${context.label}: ${context.parsed}`,
+      },
+    },
+  },
+}))
+
+const statusChartLabel = computed(() => {
+  const total = statuses.value.reduce((sum, row) => sum + (row.count || 0), 0)
+  const parts = statusRows.value.map((row) => `${row.label}: ${row.count}`)
+  return `Orders by status, ${total} in total. ${parts.join(', ')}.`
+})
+
+const lineChartData = computed<ChartData<'bar'>>(() => ({
+  labels: lines.value.map((line) => line.production_line),
+  datasets: [
+    {
+      label: 'Completed',
+      data: lines.value.map((line) => line.completed_orders || 0),
+      backgroundColor: palette.value.success,
+      borderRadius: 4,
+    },
+    {
+      label: 'Open',
+      data: lines.value.map((line) =>
+        Math.max(0, (line.total_orders || 0) - (line.completed_orders || 0)),
+      ),
+      backgroundColor: palette.value.accent,
+      borderRadius: 4,
+    },
+  ],
+}))
+
+const lineChartOptions = computed<ChartOptions<'bar'>>(() => ({
+  indexAxis: 'y',
+  responsive: true,
+  maintainAspectRatio: false,
+  scales: {
+    x: {
+      stacked: true,
+      beginAtZero: true,
+      ticks: { color: palette.value.muted, precision: 0 },
+      grid: { color: palette.value.line },
+      border: { display: false },
+    },
+    y: {
+      stacked: true,
+      ticks: { color: palette.value.muted },
+      grid: { display: false },
+    },
+  },
+  plugins: {
+    legend: {
+      position: 'bottom',
+      labels: {
+        color: palette.value.muted,
+        usePointStyle: true,
+        pointStyle: 'circle',
+        boxWidth: 8,
+        boxHeight: 8,
+        padding: 16,
+      },
+    },
+    tooltip: { ...tooltipTheme.value, displayColors: true },
+  },
+}))
+
+const lineChartLabel = computed(() => {
+  const parts = lines.value.map(
+    (line) =>
+      `${line.production_line}: ${line.completed_orders || 0} of ${line.total_orders || 0} completed`,
+  )
+  return `Order completion by production line. ${parts.join('; ')}.`
+})
 
 function statusStyle(status: string): { dot: string; bar: string } {
   if (status.includes('complete')) return { dot: 'bg-success', bar: 'bg-success' }

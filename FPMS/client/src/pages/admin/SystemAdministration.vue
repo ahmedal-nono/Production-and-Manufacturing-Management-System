@@ -1,7 +1,6 @@
 <template>
   <div>
     <PageHeader
-      eyebrow="System"
       title="Administration"
       description="Monitor system health, audit user activity, manage accounts and back up data."
     >

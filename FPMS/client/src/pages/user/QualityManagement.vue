@@ -1,7 +1,6 @@
 <template>
   <div>
     <PageHeader
-      eyebrow="Quality"
       title="Quality"
       description="Inspect output, log defects and manage rework requests."
     />
