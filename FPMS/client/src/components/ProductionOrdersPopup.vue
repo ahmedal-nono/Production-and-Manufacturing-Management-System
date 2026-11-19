@@ -50,7 +50,9 @@
               <th scope="col" class="px-4 py-2.5 text-right font-semibold">Qty</th>
               <th scope="col" class="px-4 py-2.5 font-semibold">Schedule</th>
               <th scope="col" class="px-4 py-2.5 font-semibold">Status</th>
-              <th scope="col" class="px-4 py-2.5 text-right font-semibold">Work orders</th>
+              <th scope="col" class="hidden px-4 py-2.5 text-right font-semibold 2xl:table-cell">
+                Work orders
+              </th>
               <th
                 v-if="userRole === 'Production Manager'"
                 scope="col"
@@ -106,6 +108,10 @@
                   <p class="mt-0.5 flex items-center gap-2 text-xs text-fg-subtle">
                     <span class="font-mono">#{{ order.id }}</span>
                     <Badge :tone="priorityTone(order.priority)">{{ order.priority }}</Badge>
+                    <span class="tabular 2xl:hidden">
+                      · {{ order.work_orders_count ?? 0 }}
+                      {{ (order.work_orders_count ?? 0) === 1 ? 'work order' : 'work orders' }}
+                    </span>
                   </p>
                 </td>
                 <td class="px-4 py-3 text-fg">{{ getProductName(order.product) }}</td>
@@ -117,7 +123,7 @@
                 <td class="px-4 py-3">
                   <Badge :tone="statusTone(order.status)" dot>{{ order.status }}</Badge>
                 </td>
-                <td class="tabular px-4 py-3 text-right text-fg">
+                <td class="hidden px-4 py-3 text-right text-fg tabular 2xl:table-cell">
                   {{ order.work_orders_count ?? 0 }}
                 </td>
                 <td v-if="userRole === 'Production Manager'" class="px-4 py-3">

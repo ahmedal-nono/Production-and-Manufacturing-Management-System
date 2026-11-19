@@ -129,7 +129,7 @@
                   <td class="px-3 py-3">
                     <button
                       type="button"
-                      class="inline-block cursor-pointer rounded-control py-1 text-left font-medium text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      class="inline-flex min-h-9 cursor-pointer items-center rounded-control text-left font-medium text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       @click="showProductInfo(order)"
                     >
                       #{{ order.id }}
@@ -226,7 +226,7 @@
                 <div class="min-w-0">
                   <button
                     type="button"
-                    class="inline-block cursor-pointer rounded-control py-1 text-left text-sm font-semibold text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    class="inline-flex min-h-9 cursor-pointer items-center rounded-control text-left text-sm font-semibold text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     @click="showProductInfo(order)"
                   >
                     #{{ order.id }} · {{ order.order_name }}

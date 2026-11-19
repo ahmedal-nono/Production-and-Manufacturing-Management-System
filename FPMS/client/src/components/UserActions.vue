@@ -77,7 +77,7 @@
     </div>
 
     <!-- Notifications dialog -->
-    <Popup v-model:visible="showNotifications" title="Notifications" size="md">
+    <Popup modern v-model:visible="showNotifications" title="Notifications" size="md">
       <div v-if="notificationStore.state.loading" class="space-y-3">
         <Skeleton variant="block" height="h-20" />
         <Skeleton variant="block" height="h-20" />
@@ -109,7 +109,7 @@
     </Popup>
 
     <!-- Profile picture dialog -->
-    <Popup v-model:visible="showProfile" title="Profile settings" size="sm">
+    <Popup modern v-model:visible="showProfile" title="Profile settings" size="sm">
       <div class="flex flex-col items-center gap-4">
         <Avatar
           :name="displayName"
@@ -155,7 +155,7 @@
     </Popup>
 
     <!-- Password dialog -->
-    <Popup v-model:visible="showPassword" title="Change password" size="sm">
+    <Popup modern v-model:visible="showPassword" title="Change password" size="sm">
       <form class="space-y-4" @submit.prevent="changePassword">
         <Input
           id="current-password"
@@ -199,7 +199,7 @@
     </Popup>
 
     <!-- Security question dialog -->
-    <Popup v-model:visible="showSecurity" title="Security question" size="sm">
+    <Popup modern v-model:visible="showSecurity" title="Security question" size="sm">
       <form class="space-y-4" @submit.prevent="updateSecurityQuestion">
         <div>
           <label for="security-question" class="mb-1.5 block text-sm font-medium text-fg">
