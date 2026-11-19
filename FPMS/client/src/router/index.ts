@@ -92,7 +92,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/admin',
     name: 'admin',
-    component: () => import('@/pages/admin/SystemAdministraion.vue'),
+    component: () => import('@/pages/admin/SystemAdministration.vue'),
     meta: {
       title: 'Administration',
       layout: 'app',
