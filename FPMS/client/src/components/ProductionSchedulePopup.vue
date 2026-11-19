@@ -1,7 +1,6 @@
 <template>
   <div>
     <Popup
-      modern
       :embedded="embedded"
       :visible="props.showProductionSchedulePopup"
       @update:visible="(value: boolean) => emit('update:showProductionSchedulePopup', value)"
@@ -284,7 +283,6 @@
 
     <!-- Reschedule dialog -->
     <Popup
-      modern
       title="Reschedule order"
       size="sm"
       :visible="showReschedulePopup"
@@ -363,7 +361,6 @@
 
     <!-- Order detail dialog -->
     <Popup
-      modern
       :title="`Order #${selectedProductInfo?.orderId ?? ''}`"
       size="md"
       :visible="showProductInfoPopup"

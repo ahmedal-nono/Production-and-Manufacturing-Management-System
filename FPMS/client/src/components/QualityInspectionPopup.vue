@@ -1,6 +1,6 @@
 <template>
   <div>
-    <Popup modern
+    <Popup
       :embedded="embedded"
       :visible="showQualityInspectionPopup"
       @update:visible="(value: boolean) => emitEvent('update:showQualityInspectionPopup', value)"
@@ -194,7 +194,7 @@
     </Popup>
 
     <!-- Start inspection -->
-    <Popup modern
+    <Popup
       title="Start inspection"
       size="xl"
       :visible="showStartInspectionPopup"
@@ -255,8 +255,8 @@
                     'cursor-pointer rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors focus-within:ring-2 focus-within:ring-accent/50 focus-within:outline-none',
                     item.state === option
                       ? option === 'pass'
-                        ? 'bg-success text-white shadow-xs'
-                        : 'bg-danger text-white shadow-xs'
+                        ? 'bg-success-strong text-white shadow-xs'
+                        : 'bg-danger-strong text-white shadow-xs'
                       : 'text-fg-muted hover:text-fg',
                   ]"
                 >

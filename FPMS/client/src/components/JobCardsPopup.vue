@@ -1,6 +1,6 @@
 <template>
   <div>
-    <Popup modern
+    <Popup
       :embedded="embedded"
       :visible="showJobCardsPopup"
       @update:visible="(value: boolean) => emitEvent('update:showJobCardsPopup', value)"

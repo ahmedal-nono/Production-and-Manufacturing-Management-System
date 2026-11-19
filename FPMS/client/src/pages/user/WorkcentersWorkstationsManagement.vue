@@ -462,7 +462,6 @@
 
     <!-- Workcenter details -->
     <Popup
-      modern
       :title="activeCenter?.name || 'Workcenter'"
       size="xl"
       :visible="showCenterDetails"
@@ -614,7 +613,7 @@
     </Popup>
 
     <!-- Create workcenter -->
-    <Popup modern title="New workcenter" size="md" :visible="showCreateWorkCenter" @update:visible="showCreateWorkCenter = $event">
+    <Popup title="New workcenter" size="md" :visible="showCreateWorkCenter" @update:visible="showCreateWorkCenter = $event">
       <form id="workcenter-form" class="space-y-4" novalidate @submit.prevent="createWorkCenter">
         <div class="grid gap-4 sm:grid-cols-2">
           <Field label="Name" html-for="workcenter-name" required :error="workCenterErrors.name">
@@ -696,7 +695,6 @@
 
     <!-- Create / edit workstation -->
     <Popup
-      modern
       :title="editingStationId ? 'Edit workstation' : 'New workstation'"
       size="md"
       :visible="showStationForm"
@@ -805,7 +803,6 @@
 
     <!-- View workstation -->
     <Popup
-      modern
       :title="viewStation?.name || 'Workstation'"
       size="sm"
       :visible="showViewStation"
@@ -839,7 +836,6 @@
 
     <!-- Schedule maintenance -->
     <Popup
-      modern
       title="Schedule maintenance"
       size="md"
       :visible="showMaintenanceForm"

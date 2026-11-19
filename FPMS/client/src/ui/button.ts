@@ -16,7 +16,7 @@ const variants: Record<ButtonVariant, string> = {
     'border border-line bg-surface text-fg shadow-xs hover:border-line-strong hover:bg-surface-hover',
   outline: 'border border-line-strong bg-transparent text-fg hover:bg-surface-hover',
   ghost: 'bg-transparent text-fg-muted hover:bg-surface-muted hover:text-fg',
-  danger: 'bg-danger text-white shadow-xs hover:brightness-95 active:brightness-90',
+  danger: 'bg-danger-strong text-white shadow-xs hover:brightness-95 active:brightness-90',
 }
 
 /** Shared button styling so links can look like buttons without duplicating classes. */

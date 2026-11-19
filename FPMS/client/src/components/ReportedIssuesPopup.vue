@@ -1,6 +1,5 @@
 <template>
   <Popup
-    modern
     :embedded="embedded"
     :visible="showReportedIssuesPopup"
     @update:visible="(value: boolean) => emitEvent('update:showReportedIssuesPopup', value)"
@@ -959,7 +958,6 @@
 
     <!-- Issue dialog -->
     <Popup
-      modern
       :title="issueDialogId ? 'Edit issue' : 'Report an issue'"
       size="md"
       :visible="showIssueDialog"
@@ -1067,7 +1065,6 @@
 
     <!-- Schedule dialog -->
     <Popup
-      modern
       :title="scheduleDialogId ? 'Edit scheduled report' : 'New scheduled report'"
       size="md"
       :visible="showScheduleDialog"

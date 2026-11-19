@@ -1,6 +1,6 @@
 <template>
   <div>
-    <Popup modern
+    <Popup
       :embedded="embedded"
       :visible="showProductsPopup"
       @update:visible="(value: boolean) => emitEvent('update:showProductsPopup', value)"
@@ -269,7 +269,7 @@
     </Popup>
 
     <!-- Create Product Popup -->
-    <Popup modern
+    <Popup
       title="Create product"
       :visible="showCreateProductsPopup"
       @update:visible="showCreateProductsPopup = $event"
@@ -384,7 +384,7 @@
     </Popup>
 
     <!-- Edit Product Popup -->
-    <Popup modern
+    <Popup
       title="Edit product"
       :visible="showEditProductsPopup"
       @update:visible="showEditProductsPopup = $event"

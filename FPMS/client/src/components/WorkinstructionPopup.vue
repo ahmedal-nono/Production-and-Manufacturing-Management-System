@@ -1,7 +1,6 @@
 <template>
   <div>
     <Popup
-      modern
       :embedded="embedded"
       :visible="showWorkinstructionPopup"
       @update:visible="(value: boolean) => emitEvent('update:showWorkinstructionPopup', value)"
@@ -242,7 +241,6 @@
 
     <!-- Create / edit dialog -->
     <Popup
-      modern
       :title="isEditing ? 'Edit work instruction' : 'New work instruction'"
       size="xl"
       :visible="showFormPopup"
@@ -402,7 +400,6 @@
 
     <!-- Read-only dialog -->
     <Popup
-      modern
       title="Work instruction"
       size="lg"
       :visible="showViewPopup"

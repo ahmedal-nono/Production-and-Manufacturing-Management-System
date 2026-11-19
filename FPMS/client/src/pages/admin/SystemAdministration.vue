@@ -844,7 +844,6 @@
 
     <!-- Create / edit user -->
     <Popup
-      modern
       :title="editingUserId ? 'Edit user' : 'Create user'"
       size="md"
       :visible="showUserCrtPopup"

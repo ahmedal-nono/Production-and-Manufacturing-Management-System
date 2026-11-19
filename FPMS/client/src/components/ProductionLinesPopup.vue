@@ -1,7 +1,6 @@
 <template>
   <div>
     <Popup
-      modern
       :embedded="embedded"
       :visible="showProductionLinesPopup"
       @update:visible="(value: boolean) => emitEvent('update:showProductionLinesPopup', value)"
@@ -262,7 +261,6 @@
 
     <!-- Add / edit dialog -->
     <Popup
-      modern
       :title="editingLineId ? 'Edit production line' : 'New production line'"
       size="lg"
       :visible="showFormDialog"

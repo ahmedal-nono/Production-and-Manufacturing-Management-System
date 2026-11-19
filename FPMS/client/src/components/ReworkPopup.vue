@@ -1,6 +1,5 @@
 <template>
   <Popup
-    modern
     :embedded="embedded"
     :visible="showReworkPopup"
     @update:visible="(value: boolean) => emitEvent('update:showReworkPopup', value)"

@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Main Production Orders Popup -->
-    <Popup modern
+    <Popup
       :embedded="embedded"
       :visible="props.showProductionOrdersPopup"
       @update:visible="(value: boolean) => emit('update:showProductionOrdersPopup', value)"
@@ -237,7 +237,7 @@
     </Popup>
 
     <!-- Create Order Popup -->
-    <Popup modern
+    <Popup
       title="Create production order"
       :visible="showCreateProductionOrdersPopup"
       @update:visible="(value: boolean) => (showCreateProductionOrdersPopup = value)"
@@ -358,7 +358,7 @@
     </Popup>
 
     <!-- Edit Order Popup -->
-    <Popup modern
+    <Popup
       title="Edit production order"
       :visible="showEditProductionOrdersPopup"
       @update:visible="(value: boolean) => (showEditProductionOrdersPopup = value)"

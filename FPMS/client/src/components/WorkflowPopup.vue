@@ -1,7 +1,6 @@
 <template>
   <div>
     <Popup
-      modern
       :embedded="embedded"
       :visible="showWorkflowsPopup"
       @update:visible="(value: boolean) => emitEvent('update:showWorkflowsPopup', value)"
@@ -231,7 +230,6 @@
 
     <!-- Create / edit dialog -->
     <Popup
-      modern
       :title="isEditing ? 'Edit workflow' : 'New workflow'"
       size="xl"
       :visible="showFormPopup"
@@ -533,7 +531,6 @@
 
     <!-- Read-only dialog -->
     <Popup
-      modern
       title="Workflow details"
       size="lg"
       :visible="showViewPopup"
@@ -663,7 +660,6 @@
 
     <!-- New inspection checkpoint -->
     <Popup
-      modern
       title="New inspection checkpoint"
       size="md"
       :visible="showCheckpointDialog"

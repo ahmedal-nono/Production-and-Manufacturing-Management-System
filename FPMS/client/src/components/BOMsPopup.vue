@@ -1,7 +1,6 @@
 <template>
   <div>
     <Popup
-      modern
       :embedded="embedded"
       :visible="showBOMsPopup"
       @update:visible="(value: boolean) => emitEvent('update:showBOMsPopup', value)"
@@ -230,7 +229,6 @@
 
     <!-- Create / edit dialog -->
     <Popup
-      modern
       :title="isEditing ? 'Edit BOM' : 'New BOM'"
       size="xl"
       :visible="showFormPopup"
@@ -635,7 +633,6 @@
 
     <!-- Read-only dialog -->
     <Popup
-      modern
       title="BOM details"
       size="lg"
       :visible="showViewBOMsPopup"

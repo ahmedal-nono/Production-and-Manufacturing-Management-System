@@ -1,5 +1,5 @@
 <template>
-  <Popup modern title="Job card details" size="lg" :visible="visible" @update:visible="emit('close')">
+  <Popup title="Job card details" size="lg" :visible="visible" @update:visible="emit('close')">
     <div class="rounded-card border border-line bg-surface-muted/60 p-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
