@@ -32,7 +32,7 @@
       </div>
 
       <div class="relative my-auto max-w-md py-12">
-        <p class="text-xs font-semibold tracking-[0.18em] text-accent uppercase">
+        <p class="text-xs font-semibold tracking-[0.18em] text-rail-accent uppercase">
           Operations control
         </p>
         <h1 class="mt-3 text-3xl leading-tight font-semibold text-white xl:text-4xl">
@@ -49,7 +49,7 @@
             :key="feature.label"
             class="flex items-center gap-3 text-sm text-rail-fg/85"
           >
-            <span class="grid size-9 shrink-0 place-items-center rounded-control bg-white/5 text-accent">
+            <span class="grid size-9 shrink-0 place-items-center rounded-control bg-white/5 text-rail-accent">
               <component :is="feature.icon" class="size-4" aria-hidden="true" />
             </span>
             {{ feature.label }}

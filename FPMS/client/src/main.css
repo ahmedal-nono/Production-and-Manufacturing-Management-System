@@ -29,6 +29,7 @@
   --rail-muted: #94a3b8;
   --rail-hover: #273449;
   --rail-active: #334155;
+  --rail-accent: #fdba74;
 
   /* Accent — safety amber, AA on white */
   --accent: #c2410c;
@@ -71,6 +72,7 @@
   --rail-muted: #7c8ca3;
   --rail-hover: #131d30;
   --rail-active: #1b2740;
+  --rail-accent: #fdba74;
 
   --accent: #fb923c;
   --accent-hover: #fdba74;
@@ -109,6 +111,7 @@
   --color-rail-muted: var(--rail-muted);
   --color-rail-hover: var(--rail-hover);
   --color-rail-active: var(--rail-active);
+  --color-rail-accent: var(--rail-accent);
 
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
