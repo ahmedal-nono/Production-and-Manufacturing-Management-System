@@ -1,0 +1,76 @@
+{
+  "qualityInspection": {
+    "searchLabel": "البحث في أوامر العمل",
+    "searchPlaceholder": "ابحث بالاسم أو المعرّف أو الخط",
+    "allStatuses": "كل الحالات",
+    "loading": "جارٍ تحميل أوامر العمل…",
+    "showing": "عرض {shown} من {total} أمر عمل | عرض {shown} من {total} أوامر عمل",
+    "retry": "إعادة المحاولة",
+    "loadFailed": "تعذّر تحميل أوامر العمل",
+    "columns": {
+      "workOrder": "أمر العمل",
+      "name": "الاسم",
+      "line": "خط الإنتاج",
+      "dueDate": "تاريخ الاستحقاق",
+      "status": "الحالة",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد أوامر عمل مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث أو حالة مختلفة.",
+    "emptyTitle": "لا توجد أوامر عمل للفحص",
+    "emptyHint": "تظهر أوامر العمل هنا بمجرد جدولتها في الإنتاج.",
+    "clearFilters": "مسح عوامل التصفية",
+    "startInspection": "بدء الفحص",
+    "productionLine": "خط الإنتاج",
+    "due": "الاستحقاق {date}",
+    "checklist": "قائمة الفحص",
+    "answered": "تمت الإجابة عن {done} من {total}",
+    "answeredItems": "تمت الإجابة عن {done} من {total} بندًا في قائمة الفحص",
+    "resultFor": "النتيجة لـ {name}",
+    "notesFor": "ملاحظات على {name}",
+    "notesPlaceholder": "أضف ملاحظات (اختياري)",
+    "pass": "اجتياز",
+    "fail": "إخفاق",
+    "addPhoto": "إضافة صورة",
+    "changePhoto": "تغيير الصورة",
+    "noJobCards": "لا توجد بطاقات عمل لهذا الأمر بعد. يمكنك مع ذلك تسجيل عيب وقرار.",
+    "defectLogging": "تسجيل العيوب",
+    "fields": {
+      "defectType": "نوع العيب",
+      "severity": "الخطورة",
+      "affectedComponent": "المكوّن المتأثر",
+      "description": "الوصف"
+    },
+    "placeholders": {
+      "selectType": "اختر النوع",
+      "component": "أدخل المكوّن",
+      "description": "أدخل تفاصيل العيب"
+    },
+    "severityLabel": "خطورة العيب",
+    "finalDecision": "القرار النهائي",
+    "decisions": {
+      "approve": "اعتماد",
+      "approveHint": "المخرَج مطابق للمواصفات",
+      "rework": "إعادة عمل",
+      "reworkHint": "أصلحه وافحصه مرة أخرى",
+      "reject": "رفض",
+      "rejectHint": "تخريد هذا المخرَج"
+    },
+    "cancel": "إلغاء",
+    "submit": "تقديم الفحص",
+    "submitted": "تم تقديم الفحص",
+    "submittedNotification": "تم تقديم فحص أمر العمل WO-{id}",
+    "submitFailed": "تعذّر تقديم الفحص",
+    "jobCardsFailed": "تعذّر تحميل بطاقات العمل لهذا الأمر",
+    "noSelectedWorkOrder": "لم يتم اختيار أمر عمل",
+    "decisionRequired": "يرجى اختيار قرار نهائي (اعتماد / إعادة عمل / رفض)",
+    "unknownLine": "غير معروف"
+  },
+  "enums": {
+    "defectCategory": {
+      "material_flaw": "عيب في المادة",
+      "dimension_error": "خطأ في الأبعاد",
+      "assembly_fault": "خلل في التجميع"
+    }
+  }
+}

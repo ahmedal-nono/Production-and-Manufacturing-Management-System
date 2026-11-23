@@ -1,0 +1,73 @@
+{
+  "jobCards": {
+    "searchLabel": "البحث في بطاقات العمل",
+    "searchPlaceholder": "ابحث بالمهمة أو أمر العمل أو المركز",
+    "synced": "تمت المزامنة {time}",
+    "filters": {
+      "status": "الحالة",
+      "priority": "الأولوية",
+      "line": "خط الإنتاج",
+      "dueFrom": "الاستحقاق من",
+      "dueTo": "الاستحقاق إلى"
+    },
+    "allStatuses": "كل الحالات",
+    "allPriorities": "كل الأولويات",
+    "allLines": "كل خطوط الإنتاج",
+    "loading": "جارٍ تحميل بطاقات العمل…",
+    "showing": "عرض {shown} من {total} بطاقة عمل | عرض {shown} من {total} بطاقات عمل",
+    "clearFilters": "مسح عوامل التصفية",
+    "refresh": "تحديث",
+    "retry": "إعادة المحاولة",
+    "loadFailed": "تعذّر تحميل بطاقات العمل",
+    "columns": {
+      "jobCard": "بطاقة العمل",
+      "task": "المهمة",
+      "workOrder": "أمر العمل",
+      "assignedTo": "مُسند إلى",
+      "line": "خط الإنتاج",
+      "priority": "الأولوية",
+      "status": "الحالة",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد بطاقات عمل مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث مختلفة أو امسح عوامل التصفية.",
+    "emptyTitle": "لا توجد بطاقات عمل بعد",
+    "emptyHint": "تُنشأ بطاقات العمل تلقائيًا عند إنشاء أمر عمل.",
+    "view": "عرض بطاقة العمل",
+    "updateStatus": "تحديث الحالة",
+    "details": "التفاصيل",
+    "unassigned": "غير مُسند",
+    "centerLabel": "المركز #{id}",
+    "lineLabel": "الخط #{id}",
+    "detailsLoadFailed": "تعذّر تحميل أحدث تفاصيل بطاقة العمل",
+    "detailsTitle": "تفاصيل بطاقة العمل",
+    "noWorkOrder": "لا يوجد أمر عمل",
+    "fields": {
+      "workOrder": "أمر العمل",
+      "assignedTo": "مُسند إلى",
+      "priority": "الأولوية",
+      "dueDate": "تاريخ الاستحقاق"
+    },
+    "requiredTools": "الأدوات المطلوبة",
+    "requiredMaterials": "المواد المطلوبة",
+    "noneSpecified": "لا شيء محدد",
+    "close": "إغلاق",
+    "updateTitle": "تحديث الحالة",
+    "newStatus": "الحالة الجديدة",
+    "newStatusHint": "يُحفظ التغيير في بطاقة العمل فورًا.",
+    "cancel": "إلغاء",
+    "updated": "تم تحديث بطاقة العمل",
+    "updatedMessage": "أصبحت JC-{id} الآن {status}",
+    "updateFailed": "تعذّر تحديث حالة بطاقة العمل",
+    "updateFailedNotification": "تعذّر تحديث حالة بطاقة العمل."
+  },
+  "enums": {
+    "jobCardStatus": {
+      "not_started": "لم تبدأ",
+      "in_progress": "قيد التنفيذ",
+      "completed": "مكتملة",
+      "on_hold": "معلّقة",
+      "cancelled": "ملغاة"
+    }
+  }
+}

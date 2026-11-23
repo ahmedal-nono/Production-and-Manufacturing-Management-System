@@ -1,0 +1,101 @@
+{
+  "workorders": {
+    "searchLabel": "Search work orders",
+    "searchPlaceholder": "Search by name or ID",
+    "create": "Create work order",
+    "clearFilters": "Clear filters",
+    "loading": "Loading work orders…",
+    "showing": "Showing {shown} of {total} work order | Showing {shown} of {total} work orders",
+    "columns": {
+      "workOrder": "Work order",
+      "instruction": "Instruction",
+      "line": "Line",
+      "qty": "Qty",
+      "dueDate": "Due date",
+      "priority": "Priority",
+      "productionOrder": "Production order",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching work orders",
+    "emptyMatchHint": "Try a different search term or clear the filters.",
+    "emptyTitle": "No work orders yet",
+    "emptyHint": "Create a work order to assign work to a production line.",
+    "view": "View work order",
+    "edit": "Edit work order",
+    "delete": "Delete work order",
+    "priorityBadge": "{priority} priority",
+    "activeDefault": "Active",
+    "createTitle": "Create work order",
+    "editTitle": "Edit work order",
+    "viewTitle": "Work order details",
+    "sections": {
+      "workOrder": "Work order",
+      "assignment": "Assignment"
+    },
+    "fields": {
+      "name": "Name",
+      "priority": "Priority",
+      "quantity": "Quantity",
+      "dueDate": "Due date",
+      "workInstruction": "Work instruction",
+      "productionLine": "Production line",
+      "productionOrder": "Production order"
+    },
+    "placeholders": {
+      "name": "Work order name",
+      "selectInstruction": "Select work instruction",
+      "selectLine": "Select production line",
+      "noLinkedOrder": "No linked production order"
+    },
+    "hints": {
+      "noInstructions": "No work instructions are available yet.",
+      "optionalOrder": "Optional — link this work order to a production order."
+    },
+    "preview": {
+      "title": "Work instruction",
+      "noSteps": "No steps recorded for this instruction.",
+      "tools": "Tools required",
+      "materials": "Materials required",
+      "selectInstruction": "Select a work instruction to preview its steps.",
+      "linkedOrder": "Linked production order"
+    },
+    "errors": {
+      "nameRequired": "Name is required",
+      "quantityPositive": "Enter a quantity greater than zero",
+      "dueDateRequired": "Due date is required",
+      "selectInstruction": "Select a work instruction",
+      "selectLine": "Select a production line",
+      "checkFields": "Check the highlighted fields"
+    },
+    "toasts": {
+      "loadFailed": "Could not load work orders",
+      "created": "Work order created",
+      "createFailed": "Could not create the work order",
+      "loadOneFailed": "Could not load the work order",
+      "editLoadFailed": "Could not load the work order for editing",
+      "updated": "Work order updated",
+      "updateFailed": "Could not update the work order",
+      "deleted": "Work order deleted",
+      "deleteFailed": "Could not delete the work order",
+      "tryAgain": "Please try again.",
+      "linesFailed": "Could not load production lines",
+      "ordersFailed": "Could not load production orders",
+      "instructionsFailed": "Could not load work instructions"
+    },
+    "deleteTitle": "Delete this work order?",
+    "deleteMessage": "Its job cards and progress will be removed. This cannot be undone.",
+    "deleteConfirm": "Delete work order",
+    "cancel": "Cancel",
+    "saveChanges": "Save changes",
+    "close": "Close"
+  },
+  "enums": {
+    "workOrderStatus": {
+      "active": "Active",
+      "completed": "Completed",
+      "pending": "Pending",
+      "inactive": "Inactive"
+    }
+  }
+}

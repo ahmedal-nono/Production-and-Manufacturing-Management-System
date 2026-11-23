@@ -1,0 +1,211 @@
+{
+  "workcenters": {
+    "title": "Workcenters",
+    "description": "Manage workcenters and workstations, watch live performance and schedule maintenance.",
+    "tabs": {
+      "workcenters": "Workcenters",
+      "performance": "Performance",
+      "maintenance": "Maintenance"
+    },
+    "retry": "Retry",
+    "clearFilters": "Clear filters",
+    "close": "Close",
+    "active": "Active",
+    "inactive": "Inactive",
+    "unassigned": "Unassigned",
+    "none": "None",
+    "noDescription": "No description",
+    "noStaffNotes": "No staff notes",
+    "searchWorkcentersLabel": "Search workcenters",
+    "searchWorkcentersPlaceholder": "Search name, code or location",
+    "filterStatus": "Filter by status",
+    "allStatuses": "All statuses",
+    "newWorkcenter": "New workcenter",
+    "loadingWorkcenters": "Loading workcenters…",
+    "showingWorkcenters": "Showing {shown} of {total} workcenter | Showing {shown} of {total} workcenters",
+    "workstationCount": "{count} workstation | {count} workstations",
+    "loadWorkcentersFailed": "Failed to load workcenters.",
+    "emptyMatchTitle": "No matching workcenters",
+    "emptyMatchHint": "Try a different search term or status.",
+    "emptyTitle": "No workcenters yet",
+    "emptyHint": "Workcenters group the workstations that share a location and production role.",
+    "noLocation": "No location",
+    "noRemarks": "No remarks recorded.",
+    "open": "Open",
+    "details": {
+      "code": "Code",
+      "location": "Location",
+      "status": "Status",
+      "workstations": "Workstations",
+      "remarks": "Remarks",
+      "workstationsTitle": "Workstations in this workcenter",
+      "addWorkstation": "Add workstation",
+      "loadingWorkstations": "Loading workstations…",
+      "emptyTitle": "No workstations yet",
+      "emptyHint": "Add a workstation to this workcenter to start tracking capacity.",
+      "viewAria": "View {name}",
+      "editAria": "Edit {name}",
+      "deleteAria": "Delete {name}",
+      "capacityLine": "Capacity {capacity} · {description}"
+    },
+    "columns": {
+      "workstation": "Workstation",
+      "status": "Status",
+      "capacity": "Capacity",
+      "workcenter": "Workcenter",
+      "description": "Description",
+      "actions": "Actions",
+      "date": "Date",
+      "time": "Time",
+      "recurrence": "Recurrence",
+      "staffNotes": "Staff notes"
+    },
+    "performance": {
+      "workcenterLabel": "Workcenter",
+      "allWorkcenters": "All workcenters",
+      "snapshot": "Live snapshot · updated on load",
+      "efficiency": "Efficiency",
+      "efficiencyHint": "Target 80%",
+      "downtime": "Downtime",
+      "downtimeValue": "1h 15m",
+      "downtimeHint": "Today",
+      "taskProgress": "Task progress",
+      "taskProgressHint": "Current shift",
+      "stationSearchLabel": "Filter workstation availability",
+      "stationSearchPlaceholder": "Filter by workstation or location",
+      "showingStations": "Showing {shown} of {total} workstations",
+      "loadStationsFailed": "Failed to load workstations.",
+      "stationsEmptyMatchTitle": "No matching workstations",
+      "stationsEmptyTitle": "No workstations",
+      "stationsEmptyMatchHint": "Try a different workstation name or workcenter.",
+      "stationsEmptyHint": "Workstations are added from a workcenter."
+    },
+    "maintenance": {
+      "loading": "Loading maintenance…",
+      "scheduledCount": "{count} scheduled task | {count} scheduled tasks",
+      "newMaintenance": "New maintenance",
+      "loadFailed": "Failed to load maintenance tasks.",
+      "emptyTitle": "No maintenance scheduled",
+      "emptyHint": "Plan recurring upkeep so workstations stay available.",
+      "staffLabel": "Staff: {name}",
+      "formTitle": "Schedule maintenance",
+      "fields": {
+        "workstation": "Workstation",
+        "date": "Date",
+        "time": "Time",
+        "recurrence": "Recurrence",
+        "description": "Description",
+        "staff": "Maintenance staff"
+      },
+      "staffHint": "Names or roles assigned to the task.",
+      "placeholders": {
+        "selectWorkstation": "Select a workstation",
+        "description": "Describe the maintenance task",
+        "staff": "E.g. Electrical team"
+      },
+      "schedule": "Schedule maintenance",
+      "toasts": {
+        "scheduled": "Maintenance scheduled",
+        "scheduleFailed": "Could not schedule the maintenance",
+        "tryAgain": "Please try again."
+      },
+      "errors": {
+        "workstation": "Select a workstation",
+        "date": "A date is required",
+        "time": "A time is required",
+        "description": "A description is required",
+        "stationRequired": "A workstation is required"
+      }
+    },
+    "workcenterForm": {
+      "title": "New workcenter",
+      "fields": {
+        "name": "Name",
+        "nameAr": "Name (Arabic)",
+        "code": "Code",
+        "location": "Location",
+        "locationAr": "Location (Arabic)",
+        "status": "Status",
+        "remarks": "Remarks"
+      },
+      "placeholders": {
+        "name": "Electronics Assembly",
+        "code": "WC-ELEC",
+        "location": "Hall B",
+        "remarks": "Optional notes about this workcenter"
+      },
+      "create": "Create workcenter",
+      "errors": {
+        "name": "A name is required",
+        "code": "A code is required",
+        "location": "A location is required",
+        "status": "A status is required",
+        "createFailed": "Could not create the workcenter"
+      },
+      "toasts": {
+        "created": "Workcenter created"
+      }
+    },
+    "stationForm": {
+      "titleEdit": "Edit workstation",
+      "titleNew": "New workstation",
+      "fields": {
+        "name": "Name",
+        "nameAr": "Name (Arabic)",
+        "status": "Status",
+        "capacity": "Capacity",
+        "workcenter": "Workcenter",
+        "description": "Description"
+      },
+      "capacityHint": "Units the station can process per hour.",
+      "placeholders": {
+        "name": "Assembly bench 1",
+        "capacity": "50",
+        "description": "What this workstation is used for"
+      },
+      "machines": "Machine",
+      "machinesHint": "Optional equipment assignment.",
+      "tools": "Tool",
+      "toolsHint": "Optional tool assignment.",
+      "save": "Save changes",
+      "create": "Create workstation",
+      "errors": {
+        "name": "A name is required",
+        "capacityRequired": "Capacity is required",
+        "capacityInvalid": "Enter a whole number of 0 or more",
+        "status": "A status is required",
+        "saveFailed": "Could not save the workstation"
+      },
+      "toasts": {
+        "created": "Workstation created",
+        "updated": "Workstation updated"
+      },
+      "deleteTitle": "Delete workstation?",
+      "deleteMessage": "“{name}” will be removed permanently.",
+      "deleteConfirm": "Delete workstation",
+      "deleteFailed": "Could not delete the workstation",
+      "deleted": "Workstation deleted"
+    },
+    "viewStation": {
+      "title": "Workstation"
+    }
+  },
+  "enums": {
+    "workcenterStatus": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "workstationStatus": {
+      "active": "Active",
+      "idle": "Idle",
+      "under_maintenance": "Under Maintenance",
+      "inactive": "Inactive"
+    },
+    "recurrence": {
+      "none": "None",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    }
+  }
+}

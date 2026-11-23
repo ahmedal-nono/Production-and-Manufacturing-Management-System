@@ -5,7 +5,9 @@ from django.utils import timezone
 
 class Department(models.Model):
     name = models.CharField(max_length=100)
+    name_ar = models.CharField(max_length=255, blank=True, default='')
     description = models.TextField(blank=True)
+    description_ar = models.TextField(blank=True, default='')
     
     def __str__(self):
         return self.name
@@ -60,6 +62,11 @@ class User(AbstractUser):
     department = models.ForeignKey('Department', on_delete=models.SET_NULL, null=True, blank=True)
     role = models.ForeignKey('Role', on_delete=models.SET_NULL, null=True, blank=True)
     account_status = models.BooleanField(default=True)
+    preferred_language = models.CharField(
+        max_length=2,
+        choices=[('ar', 'العربية'), ('en', 'English')],
+        default='ar',
+    )
     
     # Authentication fields
     username = None  # Remove username field
@@ -176,6 +183,10 @@ class Notification(models.Model):
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name='notifications')
     message = models.CharField(max_length=255)
+    # Machine-readable message: the UI renders `code` with `params` in the
+    # active language and falls back to `message` when code is empty.
+    code = models.CharField(max_length=64, blank=True, default='')
+    params = models.JSONField(default=dict, blank=True)
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     url = models.CharField(max_length=200, blank=True, null=True)

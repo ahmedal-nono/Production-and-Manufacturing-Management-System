@@ -9,7 +9,7 @@
     <img
       v-if="src"
       :src="src"
-      :alt="name ? `${name} avatar` : 'User avatar'"
+      :alt="name ? t('common.avatarOf', { name }) : t('common.userAvatar')"
       class="size-full object-cover"
       loading="lazy"
     />
@@ -20,6 +20,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{

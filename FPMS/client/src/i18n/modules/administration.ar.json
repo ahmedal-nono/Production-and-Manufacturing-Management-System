@@ -1,0 +1,209 @@
+{
+  "administration": {
+    "title": "الإدارة",
+    "description": "راقب صحة النظام، وتابع نشاط المستخدمين، وأدِر الحسابات وانسخ البيانات احتياطيًا.",
+    "refreshHealth": "تحديث الصحة",
+    "retry": "إعادة المحاولة",
+    "refresh": "تحديث",
+    "clearFilters": "مسح عوامل التصفية",
+    "close": "إغلاق",
+    "tabs": {
+      "system": "صحة النظام",
+      "activity": "سجل النشاط",
+      "users": "المستخدمون",
+      "backup": "النسخ الاحتياطي"
+    },
+    "health": {
+      "title": "أداء النظام",
+      "subtitle": "مؤشرات مباشرة من خادم التطبيق",
+      "loadFailed": "تعذّر تحميل مؤشرات الخادم.",
+      "lastUpdated": "آخر تحديث: {value}",
+      "meterLabel": "{label}: {value} بالمئة",
+      "labels": {
+        "cpu": "استخدام المعالج",
+        "memory": "استخدام الذاكرة",
+        "diskUsage": "استخدام القرص",
+        "diskSpace": "مساحة القرص",
+        "responseTime": "زمن الاستجابة"
+      },
+      "values": {
+        "percent": "{value}%",
+        "diskSpace": "{value} غيغابايت متاحة",
+        "milliseconds": "{value} مللي ثانية"
+      },
+      "status": {
+        "refreshing": "جارٍ التحديث",
+        "attention": "يتطلب الانتباه",
+        "healthy": "سليم",
+        "noData": "لا توجد بيانات"
+      }
+    },
+    "rum": {
+      "title": "مؤشرات الويب",
+      "subtitle": "عينات المتصفح · آخر {days} أيام",
+      "empty": "لا توجد عينات من المتصفح بعد.",
+      "samples": "العينات",
+      "topPages": "أكثر الصفحات (p75)",
+      "columns": {
+        "page": "الصفحة",
+        "count": "العدد"
+      },
+      "milliseconds": "{value} مللي ثانية",
+      "loadFailed": "تعذّر تحميل مؤشرات الويب",
+      "loadFailedHint": "ملخص عينات المتصفح غير متاح."
+    },
+    "activity": {
+      "searchLabel": "البحث في سجل النشاط",
+      "searchPlaceholder": "ابحث بالمستخدم أو البريد أو الإجراء",
+      "filterLabel": "التصفية حسب الإجراء",
+      "allActions": "كل الإجراءات",
+      "loading": "جارٍ تحميل النشاط…",
+      "unavailable": "سجل النشاط غير متاح",
+      "showing": "عرض {shown} من {total} سجلًا",
+      "pageOf": "الصفحة {page} من {pages}",
+      "loadFailed": "تعذّر تحميل سجل النشاط.",
+      "columns": {
+        "user": "المستخدم",
+        "action": "الإجراء",
+        "email": "البريد الإلكتروني",
+        "ip": "عنوان IP",
+        "when": "الوقت"
+      },
+      "unknownUser": "مستخدم غير معروف",
+      "noEmail": "لا يوجد بريد",
+      "record": "السجل",
+      "model": "الوحدة",
+      "system": "النظام",
+      "emptyMatchTitle": "لا يوجد نشاط مطابق",
+      "emptyTitle": "لا يوجد نشاط مسجّل",
+      "emptyMatchHint": "جرّب كلمة بحث أو إجراء مختلفًا.",
+      "emptyHint": "تظهر إجراءات المستخدمين هنا بمجرد تسجيلها.",
+      "previous": "السابق",
+      "next": "التالي"
+    },
+    "users": {
+      "searchLabel": "البحث في المستخدمين",
+      "searchPlaceholder": "ابحث بالاسم أو البريد أو القسم",
+      "roleFilterLabel": "التصفية حسب الدور",
+      "allRoles": "كل الأدوار",
+      "create": "إنشاء مستخدم",
+      "loading": "جارٍ تحميل المستخدمين…",
+      "unavailable": "حسابات المستخدمين غير متاحة",
+      "showing": "عرض {shown} من {total} مستخدم | عرض {shown} من {total} مستخدمين",
+      "loadFailed": "تعذّر تحميل حسابات المستخدمين.",
+      "columns": {
+        "name": "الاسم",
+        "email": "البريد الإلكتروني",
+        "contact": "الاتصال",
+        "department": "القسم",
+        "role": "الدور",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "noContact": "لا يوجد اتصال",
+      "noDepartment": "لا يوجد قسم",
+      "editAria": "تعديل {name}",
+      "deleteAria": "حذف {name}",
+      "emptyMatchTitle": "لا يوجد مستخدمون مطابقون",
+      "emptyTitle": "لا توجد حسابات مستخدمين",
+      "emptyMatchHint": "جرّب كلمة بحث أو دورًا مختلفًا.",
+      "emptyHint": "أنشئ حسابًا لتمنح أحد أعضاء الفريق صلاحية الوصول."
+    },
+    "userForm": {
+      "titleEdit": "تعديل مستخدم",
+      "titleCreate": "إنشاء مستخدم",
+      "fields": {
+        "fullName": "الاسم الكامل",
+        "email": "البريد الإلكتروني",
+        "contact": "رقم الاتصال",
+        "department": "القسم",
+        "role": "الدور",
+        "status": "الحالة",
+        "password": "كلمة المرور",
+        "newPassword": "كلمة مرور جديدة"
+      },
+      "placeholders": {
+        "fullName": "سارة أحمد",
+        "email": "sara{'@'}company.com",
+        "contact": "+966 55 000 0000",
+        "department": "الإنتاج",
+        "password": "8 أحرف على الأقل"
+      },
+      "passwordHint": "اتركه فارغًا للإبقاء على كلمة المرور الحالية.",
+      "showPassword": "إظهار كلمة المرور",
+      "hidePassword": "إخفاء كلمة المرور",
+      "save": "حفظ التغييرات",
+      "create": "إنشاء مستخدم",
+      "errors": {
+        "fullName": "الاسم الكامل مطلوب",
+        "email": "البريد الإلكتروني مطلوب",
+        "emailInvalid": "أدخل بريدًا إلكترونيًا صحيحًا",
+        "role": "الدور مطلوب",
+        "password": "كلمة المرور مطلوبة",
+        "passwordLength": "استخدم 8 أحرف على الأقل",
+        "saveFailed": "تعذّر حفظ المستخدم"
+      },
+      "toasts": {
+        "created": "تم إنشاء المستخدم",
+        "updated": "تم تحديث المستخدم",
+        "deleteTitle": "حذف المستخدم؟",
+        "deleteMessage": "سيفقد {name} صلاحية الوصول فورًا. لا يمكن التراجع عن ذلك.",
+        "deleteConfirm": "حذف المستخدم",
+        "deleted": "تم حذف المستخدم",
+        "deleteFailed": "تعذّر حذف المستخدم",
+        "nothingChanged": "لم يتغيّر شيء — يرجى المحاولة مرة أخرى."
+      }
+    },
+    "backup": {
+      "working": "جارٍ العمل على النسخ الاحتياطي…",
+      "unavailable": "النسخ الاحتياطي غير متاح",
+      "available": "{count} نسخة احتياطية متاحة | {count} نسخ احتياطية متاحة",
+      "create": "إنشاء نسخة احتياطية",
+      "loadFailed": "تعذّر تحميل النسخ الاحتياطية.",
+      "columns": {
+        "backup": "النسخة",
+        "created": "أُنشئت",
+        "file": "الملف",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "emptyTitle": "لا توجد نسخ احتياطية بعد",
+      "emptyHint": "أنشئ لقطة من قاعدة البيانات قبل التغييرات عالية المخاطر.",
+      "downloadAria": "تنزيل النسخة {id}",
+      "restoreAria": "استعادة النسخة {id}",
+      "download": "تنزيل",
+      "restore": "استعادة",
+      "downloadStarted": "بدأ التنزيل",
+      "downloadFailed": "تعذّر تنزيل النسخة الاحتياطية",
+      "toasts": {
+        "created": "تم إنشاء النسخة الاحتياطية",
+        "createdHint": "اللقطة جاهزة للتنزيل.",
+        "failed": "فشل النسخ الاحتياطي",
+        "failedHint": "لم تكتمل مهمة النسخ الاحتياطي.",
+        "createFailed": "تعذّر إنشاء النسخة الاحتياطية",
+        "createFailedHint": "يرجى مراجعة سجلات الخادم وإعادة المحاولة.",
+        "stillRunning": "لا يزال النسخ الاحتياطي قيد التشغيل. شغّل `manage.py run_worker` ثم أعد المحاولة.",
+        "noJobId": "لم يُرجع الخادم معرّف المهمة.",
+        "restoreTitle": "استعادة هذه النسخة؟",
+        "restoreMessage": "ستُستبدل البيانات الحالية بمحتوى اللقطة المحددة. لا يمكن التراجع عن ذلك.",
+        "restoreConfirm": "استعادة قاعدة البيانات",
+        "restored": "تمت استعادة قاعدة البيانات",
+        "restoredHint": "تم تطبيق النسخة #{id}.",
+        "restoreIncomplete": "لم تكتمل الاستعادة",
+        "restoreIncompleteHint": "راجع سجلات الخادم للتفاصيل.",
+        "restoreFailed": "تعذّر استعادة النسخة الاحتياطية",
+        "restoreFailedHint": "يرجى مراجعة سجلات الخادم وإعادة المحاولة.",
+        "tryAgain": "يرجى المحاولة مرة أخرى."
+      }
+    }
+  },
+  "enums": {
+    "backupStatus": {
+      "ready": "جاهزة",
+      "pending": "قيد الانتظار",
+      "running": "قيد التنفيذ",
+      "failed": "فاشلة",
+      "completed": "مكتملة"
+    }
+  }
+}

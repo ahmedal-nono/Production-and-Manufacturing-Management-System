@@ -1,9 +1,6 @@
 <template>
   <div>
-    <PageHeader
-      title="Quality"
-      description="Inspect output, log defects and manage rework requests."
-    />
+    <PageHeader :title="t('qualityPage.title')" :description="t('qualityPage.description')" />
 
     <Tabs :items="visibleTabs" :model-value="effectiveTab" @update:model-value="setTab" />
 
@@ -20,26 +17,30 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import PageHeader from '@/layouts/PageHeader.vue'
 import Tabs from '@/ui/Tabs.vue'
 import { useTabQuery } from '@/composables/useTabQuery'
 import { useUserStore } from '@/stores/user'
 import type { TabItem } from '@/ui/tabs'
 
+const { t } = useI18n()
 const userStore = useUserStore()
 const isProductionManager = computed(() => userStore.user?.role === 'Production Manager')
 
-const allTabs: TabItem[] = [
-  { label: 'Inspections', value: 'inspections' },
-  { label: 'Rework', value: 'rework' },
-]
+const allTabs = computed<TabItem[]>(() => [
+  { label: t('qualityPage.tabs.inspections'), value: 'inspections' },
+  { label: t('qualityPage.tabs.rework'), value: 'rework' },
+])
 
 const visibleTabs = computed(() =>
-  isProductionManager.value ? allTabs : allTabs.filter((tab) => tab.value !== 'inspections'),
+  isProductionManager.value
+    ? allTabs.value
+    : allTabs.value.filter((tab) => tab.value !== 'inspections'),
 )
 
 const { current, setTab } = useTabQuery(
-  allTabs.map((tab) => tab.value!),
+  allTabs.value.map((tab) => tab.value!),
   isProductionManager.value ? 'inspections' : 'rework',
 )
 

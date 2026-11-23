@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import notificationStore from '@/stores/notificationStore'
+import { translate } from '@/i18n'
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -45,9 +46,17 @@ export const useProductsStore = defineStore('products', {
       try {
         await delay(1500) // Simulate API delay
         this.products.push(product)
-        notificationStore.addNotification('Product created successfully!', 'success', 'admin')
+        notificationStore.addNotification(
+          translate('notifications.productCreated'),
+          'success',
+          'admin',
+        )
       } catch (error) {
-        notificationStore.addNotification('Failed to create product.', 'error', 'admin')
+        notificationStore.addNotification(
+          translate('notifications.productCreateFailed'),
+          'error',
+          'admin',
+        )
         throw error
       }
     },
@@ -55,9 +64,17 @@ export const useProductsStore = defineStore('products', {
       try {
         await delay(1500) // Simulate API delay
         this.products = this.products.filter((product) => product.id !== id)
-        notificationStore.addNotification('Product deleted successfully!', 'success', 'admin')
+        notificationStore.addNotification(
+          translate('notifications.productDeleted'),
+          'success',
+          'admin',
+        )
       } catch (error) {
-        notificationStore.addNotification('Failed to delete product.', 'error', 'admin')
+        notificationStore.addNotification(
+          translate('notifications.productDeleteFailed'),
+          'error',
+          'admin',
+        )
         throw error
       }
     },

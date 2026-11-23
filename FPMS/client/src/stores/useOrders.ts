@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import piniaPersistedState from 'pinia-plugin-persistedstate'
 import notificationStore from '@/stores/notificationStore'
+import { translate } from '@/i18n'
 
 interface Order {
   id: string
@@ -30,9 +31,17 @@ export const useOrdersStore = defineStore('orders', {
       try {
         await delay(1500) // Simulate API delay
         this.orders.push(order)
-        notificationStore.addNotification('Order created successfully!', 'success', 'manager')
+        notificationStore.addNotification(
+          translate('notifications.orderCreated'),
+          'success',
+          'manager',
+        )
       } catch (error) {
-        notificationStore.addNotification('Failed to create order.', 'error', 'manager')
+        notificationStore.addNotification(
+          translate('notifications.orderCreateFailed'),
+          'error',
+          'manager',
+        )
         throw error
       }
     },
@@ -69,10 +78,18 @@ export const useOrdersStore = defineStore('orders', {
         const index = this.orders.findIndex((order) => order.id === orderId)
         if (index >= 0) {
           this.orders[index] = { ...this.orders[index], ...updates }
-          notificationStore.addNotification('Order updated successfully!', 'success', 'manager')
+          notificationStore.addNotification(
+            translate('notifications.orderUpdated'),
+            'success',
+            'manager',
+          )
         }
       } catch (error) {
-        notificationStore.addNotification('Failed to update order.', 'error', 'manager')
+        notificationStore.addNotification(
+          translate('notifications.orderUpdateFailed'),
+          'error',
+          'manager',
+        )
         throw error
       }
     },

@@ -1,0 +1,59 @@
+{
+  "rework": {
+    "searchLabel": "Search rework requests",
+    "searchPlaceholder": "Search work order, product or component",
+    "filterStatus": "Filter by status",
+    "filterDefect": "Filter by defect type",
+    "filterDate": "Filter by last updated date",
+    "allStatuses": "All statuses",
+    "allDefectTypes": "All defect types",
+    "loading": "Loading rework requests…",
+    "showing": "Showing {shown} of {total} rework request | Showing {shown} of {total} rework requests",
+    "summary": "· {open} open · {completed} completed",
+    "clearFilters": "Clear filters",
+    "retry": "Retry",
+    "loadFailed": "Failed to load rework requests.",
+    "columns": {
+      "rework": "Rework",
+      "workOrder": "Work order",
+      "defectType": "Defect type",
+      "component": "Component",
+      "assignedTo": "Assigned to",
+      "updated": "Updated",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching rework requests",
+    "emptyMatchHint": "Try a different search, status, defect type or date.",
+    "emptyTitle": "No rework requests",
+    "emptyHint": "Requests appear here when a quality inspection is sent back for rework.",
+    "noComponent": "No component recorded",
+    "noProduct": "No product",
+    "noDefectType": "No defect type",
+    "unassigned": "Unassigned",
+    "assignAria": "Assign rework {id}",
+    "markCompleteAria": "Mark rework {id} complete",
+    "reopenAria": "Reopen rework {id}",
+    "markComplete": "Mark complete",
+    "reopen": "Reopen request",
+    "nobody": "nobody yet",
+    "assignedTo": "Assigned to",
+    "toasts": {
+      "completed": "Rework completed",
+      "reopened": "Rework reopened",
+      "statusFailed": "Could not update the rework",
+      "statusRestored": "The previous status was restored.",
+      "assigned": "Rework assigned",
+      "unassigned": "Rework unassigned",
+      "assignFailed": "Could not update the assignment",
+      "tryAgain": "Please try again."
+    },
+    "assignedToNobody": "Assigned to {name}"
+  },
+  "enums": {
+    "reworkStatus": {
+      "open": "Open",
+      "completed": "Completed"
+    }
+  }
+}

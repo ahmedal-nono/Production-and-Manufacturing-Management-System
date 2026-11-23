@@ -31,6 +31,14 @@ axios.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (store.access) {
     config.headers.set('Authorization', `Bearer ${store.access}`)
   }
+  // Lets Django/DRF answer validation and error messages in the UI language.
+  let locale = 'ar'
+  try {
+    locale = localStorage.getItem('fpms-lang') === 'en' ? 'en' : 'ar'
+  } catch {
+    /* ignore unavailable storage */
+  }
+  config.headers.set('Accept-Language', locale)
   return config
 })
 

@@ -1,0 +1,88 @@
+{
+  "productionLines": {
+    "searchLabel": "البحث في خطوط الإنتاج",
+    "searchPlaceholder": "ابحث بالاسم أو الوردية أو مركز العمل",
+    "filterStatus": "التصفية حسب الحالة",
+    "new": "خط جديد",
+    "loading": "جارٍ تحميل خطوط الإنتاج…",
+    "showing": "عرض {shown} من {total} خط | عرض {shown} من {total} خطوط",
+    "activeSuffix": " · {count} نشط",
+    "clearFilters": "مسح عوامل التصفية",
+    "retry": "إعادة المحاولة",
+    "columns": {
+      "line": "الخط",
+      "status": "الحالة",
+      "capacity": "الطاقة",
+      "shift": "الوردية",
+      "oee": "هدف الفعالية",
+      "maintenance": "الصيانة",
+      "workCenters": "مراكز العمل",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد خطوط إنتاج مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث أو حالة مختلفة.",
+    "emptyTitle": "لا توجد خطوط إنتاج",
+    "emptyHint": "تجمع خطوط الإنتاج مراكز العمل والورديات التي تنفّذ كل أمر.",
+    "noWorkCenters": "لا توجد مراكز عمل",
+    "shiftSuffix": "وردية {shift}",
+    "maintenanceSuffix": "صيانة {schedule}",
+    "editLabel": "تعديل {name}",
+    "deleteLabel": "حذف {name}",
+    "editTitle": "تعديل خط الإنتاج",
+    "createTitle": "خط إنتاج جديد",
+    "fields": {
+      "name": "اسم الخط",
+      "status": "الحالة",
+      "capacity": "حد الطاقة",
+      "capacityHint": "الوحدات التي يمكن لهذا الخط إنتاجها في الوردية.",
+      "oee": "هدف الفعالية الكلية",
+      "oeeHint": "الفعالية الكلية للمعدات، من 0 إلى 100%.",
+      "maintenance": "جدول الصيانة",
+      "shift": "الوردية المفضلة",
+      "workCenters": "مراكز العمل",
+      "workCentersHint": "اختر مراكز العمل التي يمكن للخط توجيه العمل إليها.",
+      "loadingWorkCenters": "جارٍ تحميل مراكز العمل…",
+      "noWorkCenters": "لا توجد مراكز عمل متاحة بعد."
+    },
+    "placeholders": {
+      "name": "تجميع الإلكترونيات",
+      "capacity": "50",
+      "oee": "90"
+    },
+    "saveChanges": "حفظ التغييرات",
+    "create": "إنشاء خط",
+    "created": "تم إنشاء خط الإنتاج",
+    "updated": "تم تحديث خط الإنتاج",
+    "deleted": "تم حذف خط الإنتاج",
+    "loadFailed": "تعذّر تحميل خطوط الإنتاج.",
+    "workCentersFailed": "تعذّر تحميل مراكز العمل.",
+    "saveFailed": "تعذّر حفظ خط الإنتاج",
+    "deleteTitle": "حذف خط الإنتاج؟",
+    "deleteMessage": "سيُحذف «{name}» نهائيًا.",
+    "deleteConfirm": "حذف الخط",
+    "deleteFailed": "تعذّر حذف خط الإنتاج",
+    "deleteRestored": "تمت استعادته — يرجى المحاولة مرة أخرى.",
+    "errors": {
+      "nameRequired": "اسم الخط مطلوب",
+      "capacityRequired": "حد الطاقة مطلوب",
+      "capacityWhole": "أدخل عددًا صحيحًا لا يقل عن 1",
+      "oeeRequired": "هدف الفعالية مطلوب",
+      "oeeRange": "أدخل عددًا صحيحًا بين 0 و100",
+      "checkFields": "راجع الحقول المميّزة",
+      "checkFieldsHint": "هناك تفاصيل مطلوبة ناقصة."
+    }
+  },
+  "enums": {
+    "shift": {
+      "evening": "مسائية"
+    },
+    "activeStatus": {
+      "maintenance": "تحت الصيانة"
+    },
+    "maintenance": {
+      "weekly": "أسبوعية",
+      "bi_weekly": "كل أسبوعين",
+      "monthly": "شهرية"
+    }
+  }
+}

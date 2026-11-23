@@ -9,48 +9,47 @@
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <div class="relative w-full sm:max-w-sm">
-            <label for="bom-search" class="sr-only">Search bills of materials</label>
+            <label for="bom-search" class="sr-only">{{ t('boms.searchLabel') }}</label>
             <Search
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
               aria-hidden="true"
             />
             <input
               id="bom-search"
               v-model="searchQuery"
               type="search"
-              placeholder="Search by name or product code"
+              :placeholder="t('boms.searchPlaceholder')"
               :class="searchControlClasses"
             />
           </div>
 
           <div class="w-full sm:w-44">
-            <label for="bom-status-filter" class="sr-only">Filter by status</label>
+            <label for="bom-status-filter" class="sr-only">{{ t('boms.filterStatus') }}</label>
             <select id="bom-status-filter" v-model="statusFilter" :class="controlClasses">
-              <option value="all">All statuses</option>
-              <option value="Draft">Draft</option>
-              <option value="Approved">Approved</option>
+              <option value="all">{{ t('common.allStatuses') }}</option>
+              <option value="Draft">{{ enumLabel('bomStatus', 'Draft') }}</option>
+              <option value="Approved">{{ enumLabel('bomStatus', 'Approved') }}</option>
             </select>
           </div>
         </div>
 
         <Button v-if="canManage" class="w-full shrink-0 sm:w-auto" @click="createBOM">
           <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-          New BOM
+          {{ t('boms.new') }}
         </Button>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-fg-subtle" aria-live="polite">
-          <template v-if="bomsLoading">Loading bills of materials…</template>
+          <template v-if="bomsLoading">{{ t('boms.loading') }}</template>
           <template v-else>
-            Showing {{ filteredBOMs.length }} of {{ boms.length }}
-            {{ boms.length === 1 ? 'BOM' : 'BOMs' }}
+            {{ t('boms.showing', { shown: filteredBOMs.length, total: boms.length }, boms.length) }}
           </template>
         </p>
 
         <Button v-if="hasActiveFilters" variant="ghost" size="sm" @click="clearFilters">
           <template #icon><X class="size-4" aria-hidden="true" /></template>
-          Clear filters
+          {{ t('boms.clearFilters') }}
         </Button>
       </div>
 
@@ -63,29 +62,31 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ listError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchBOMs">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchBOMs">{{ t('boms.retry') }}</Button>
       </div>
 
       <!-- Desktop table -->
       <div class="mt-3 hidden overflow-x-auto rounded-card border border-line md:block">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-start text-sm">
           <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
             <tr>
-              <th scope="col" class="px-3 py-2.5 font-semibold">BOM</th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('boms.columns.bom') }}</th>
               <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
-                Product code
+                {{ t('boms.columns.productCode') }}
               </th>
-              <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">Components</th>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
+              <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                {{ t('boms.columns.components') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('boms.columns.status') }}</th>
               <th scope="col" class="hidden px-3 py-2.5 font-semibold min-[1440px]:table-cell">
-                Updated
+                {{ t('boms.columns.updated') }}
               </th>
               <th
                 v-if="canManage"
                 scope="col"
-                class="px-2 py-2.5 text-right font-semibold xl:px-3"
+                class="px-2 py-2.5 text-end font-semibold xl:px-3"
               >
-                Actions
+                {{ t('boms.columns.actions') }}
               </th>
             </tr>
           </thead>
@@ -95,17 +96,17 @@
               <td :colspan="canManage ? 6 : 5">
                 <EmptyState
                   :icon="Boxes"
-                  :title="hasActiveFilters ? 'No matching BOMs' : 'No bills of materials yet'"
+                  :title="hasActiveFilters ? t('boms.emptyMatchTitle') : t('boms.emptyTitle')"
                   :description="
-                    hasActiveFilters
-                      ? 'Try a different search term or status.'
-                      : 'A BOM lists every component and material needed to build a product.'
+                    hasActiveFilters ? t('boms.emptyMatchHint') : t('boms.emptyHint')
                   "
                 >
                   <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-                    Clear filters
+                    {{ t('boms.clearFilters') }}
                   </Button>
-                  <Button v-else-if="canManage" size="sm" @click="createBOM">New BOM</Button>
+                  <Button v-else-if="canManage" size="sm" @click="createBOM">
+                    {{ t('boms.new') }}
+                  </Button>
                 </EmptyState>
               </td>
             </tr>
@@ -116,9 +117,11 @@
                 class="transition-colors hover:bg-surface-muted/60"
               >
                 <td class="px-3 py-3">
-                  <p class="font-medium text-fg">{{ bom.name }}</p>
+                  <p class="font-medium text-fg">
+                    <LocalizedText :en="bom.name" :ar="bom.name_ar" />
+                  </p>
                   <p class="mt-0.5 truncate text-xs text-fg-subtle">
-                    Version {{ bom.version }}
+                    {{ t('boms.version', { version: bom.version }) }}
                     <span class="lg:hidden"> · {{ bom.product_code }}</span>
                   </p>
                 </td>
@@ -129,21 +132,21 @@
                   {{ bom.components?.length ?? 0 }}
                 </td>
                 <td class="px-3 py-3">
-                  <Badge :tone="statusTone(bom.status)" dot>{{ bom.status }}</Badge>
+                  <Badge :tone="statusTone(bom.status)" dot>{{ enumLabel('bomStatus', bom.status) }}</Badge>
                 </td>
                 <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted min-[1440px]:table-cell">
                   {{ formatDate(bom.last_updated) }}
                 </td>
                 <td v-if="canManage" class="px-2 py-3 xl:px-3">
                   <div class="flex items-center justify-end gap-1">
-                    <IconButton label="View BOM" size="sm" @click="viewBOM(bom.id)">
+                    <IconButton :label="t('boms.view')" size="sm" @click="viewBOM(bom.id)">
                       <Eye class="size-4" aria-hidden="true" />
                     </IconButton>
-                    <IconButton label="Edit BOM" size="sm" @click="editBOM(bom.id)">
+                    <IconButton :label="t('boms.edit')" size="sm" @click="editBOM(bom.id)">
                       <Pencil class="size-4" aria-hidden="true" />
                     </IconButton>
                     <IconButton
-                      label="Delete BOM"
+                      :label="t('boms.delete')"
                       size="sm"
                       class="text-danger hover:bg-danger-soft hover:text-danger"
                       @click="deleteBOM(bom)"
@@ -175,17 +178,13 @@
         <EmptyState
           v-else-if="filteredBOMs.length === 0"
           :icon="Boxes"
-          :title="hasActiveFilters ? 'No matching BOMs' : 'No bills of materials yet'"
-          :description="
-            hasActiveFilters
-              ? 'Try a different search term or status.'
-              : 'A BOM lists every component and material needed to build a product.'
-          "
+          :title="hasActiveFilters ? t('boms.emptyMatchTitle') : t('boms.emptyTitle')"
+          :description="hasActiveFilters ? t('boms.emptyMatchHint') : t('boms.emptyHint')"
         >
           <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-            Clear filters
+            {{ t('boms.clearFilters') }}
           </Button>
-          <Button v-else-if="canManage" size="sm" @click="createBOM">New BOM</Button>
+          <Button v-else-if="canManage" size="sm" @click="createBOM">{{ t('boms.new') }}</Button>
         </EmptyState>
 
         <ul v-else class="grid gap-3">
@@ -196,21 +195,25 @@
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-fg">{{ bom.name }}</p>
+                <p class="truncate text-sm font-semibold text-fg">
+                  <LocalizedText :en="bom.name" :ar="bom.name_ar" />
+                </p>
                 <p class="mt-0.5 truncate font-mono text-xs text-fg-subtle">
                   {{ bom.product_code }} · {{ bom.version }}
                 </p>
               </div>
-              <Badge :tone="statusTone(bom.status)" dot>{{ bom.status }}</Badge>
+              <Badge :tone="statusTone(bom.status)" dot>
+                {{ enumLabel('bomStatus', bom.status) }}
+              </Badge>
             </div>
 
             <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div>
-                <dt class="text-fg-subtle">Components</dt>
+                <dt class="text-fg-subtle">{{ t('boms.columns.components') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg">{{ bom.components?.length ?? 0 }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Updated</dt>
+                <dt class="text-fg-subtle">{{ t('boms.columns.updated') }}</dt>
                 <dd class="mt-0.5 truncate font-medium text-fg">
                   {{ formatDate(bom.last_updated) }}
                 </dd>
@@ -218,9 +221,15 @@
             </dl>
 
             <div v-if="canManage" class="mt-3 grid grid-cols-3 gap-2">
-              <Button variant="secondary" size="sm" @click="viewBOM(bom.id)">View</Button>
-              <Button variant="secondary" size="sm" @click="editBOM(bom.id)">Edit</Button>
-              <Button variant="danger" size="sm" @click="deleteBOM(bom)">Delete</Button>
+              <Button variant="secondary" size="sm" @click="viewBOM(bom.id)">
+                {{ t('actions.view') }}
+              </Button>
+              <Button variant="secondary" size="sm" @click="editBOM(bom.id)">
+                {{ t('actions.edit') }}
+              </Button>
+              <Button variant="danger" size="sm" @click="deleteBOM(bom)">
+                {{ t('actions.delete') }}
+              </Button>
             </div>
           </li>
         </ul>
@@ -229,27 +238,43 @@
 
     <!-- Create / edit dialog -->
     <Popup
-      :title="isEditing ? 'Edit BOM' : 'New BOM'"
+      :title="isEditing ? t('boms.editTitle') : t('boms.createTitle')"
       size="xl"
       :visible="showFormPopup"
       @update:visible="closeForm"
     >
       <form id="bom-form" class="space-y-5" novalidate @submit.prevent="saveBOM">
         <div class="grid gap-4 sm:grid-cols-2">
-          <Field label="BOM name" html-for="bom-name" required :error="errors.name">
+          <div class="min-w-0">
+            <Field :label="t('boms.fields.name')" html-for="bom-name" required :error="errors.name">
+              <input
+                id="bom-name"
+                v-model="bomForm.bomName"
+                type="text"
+                maxlength="255"
+                dir="ltr"
+                :placeholder="t('boms.placeholders.name')"
+                :class="controlClasses"
+              />
+            </Field>
+            <label for="bom-name-ar" class="mt-2 mb-1 block text-xs font-medium text-fg-subtle">
+              {{ t('boms.fields.nameAr') }}
+            </label>
             <input
-              id="bom-name"
-              v-model="bomForm.bomName"
+              id="bom-name-ar"
+              v-model="bomForm.bomNameAr"
               type="text"
               maxlength="255"
-              placeholder="e.g. Dining chair — frame assembly"
+              dir="rtl"
+              lang="ar"
+              :placeholder="t('boms.placeholders.nameAr')"
               :class="controlClasses"
             />
-          </Field>
+          </div>
 
           <template v-if="isEditing">
             <Field
-              label="Product code"
+              :label="t('boms.fields.productCode')"
               html-for="bom-product-code"
               required
               :error="errors.product_code"
@@ -265,16 +290,16 @@
           </template>
           <Field
             v-else
-            label="Product"
+            :label="t('boms.fields.product')"
             html-for="bom-product-code"
             required
             :error="errors.product_code"
             :hint="
               productsLoading
-                ? 'Loading products…'
+                ? t('boms.hints.loadingProducts')
                 : products.length
                   ? undefined
-                  : 'No products yet — create a product first.'
+                  : t('boms.hints.noProducts')
             "
           >
             <select
@@ -283,17 +308,17 @@
               :class="controlClasses"
               :disabled="productsLoading || products.length === 0"
             >
-              <option value="" disabled>Select a product</option>
+              <option value="" disabled>{{ t('boms.placeholders.product') }}</option>
               <option v-for="product in products" :key="product.id" :value="product.sku">
-                {{ product.name }} ({{ product.sku }})
+                {{ pickLocalized(product.name, product.name_ar) }} ({{ product.sku }})
               </option>
             </select>
           </Field>
 
-          <Field label="Status" html-for="bom-status" :error="errors.status">
+          <Field :label="t('boms.fields.status')" html-for="bom-status" :error="errors.status">
             <select id="bom-status" v-model="bomForm.status" :class="controlClasses">
-              <option value="Draft">Draft</option>
-              <option value="Approved">Approved</option>
+              <option value="Draft">{{ enumLabel('bomStatus', 'Draft') }}</option>
+              <option value="Approved">{{ enumLabel('bomStatus', 'Approved') }}</option>
             </select>
           </Field>
         </div>
@@ -303,23 +328,26 @@
         >
           <Boxes class="size-4 shrink-0 text-fg-subtle" aria-hidden="true" />
           <span>
-            Version
+            {{ t('boms.summary.version') }}
             <span class="font-mono text-fg">{{ isEditing ? bomForm.version : nextVersion }}</span>
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            {{ bomForm.components.length }}
-            {{ bomForm.components.length === 1 ? 'component' : 'components' }}
+            {{
+              t('boms.summary.components', { count: bomForm.components.length }, bomForm.components.length)
+            }}
           </span>
-          <span class="ml-auto font-semibold text-fg">{{ formatCurrency(totalCost) }}</span>
+          <span class="ms-auto font-semibold text-fg">{{ formatCurrency(totalCost) }}</span>
         </div>
 
         <section>
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold text-fg">Components &amp; materials</h3>
+              <h3 class="text-sm font-semibold text-fg">
+                {{ t('boms.componentsSection.title') }}
+              </h3>
               <p class="mt-0.5 text-xs text-fg-subtle">
-                Quantities and unit costs feed the estimated total.
+                {{ t('boms.componentsSection.hint') }}
               </p>
             </div>
             <Button
@@ -330,7 +358,7 @@
               @click="addComponent"
             >
               <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-              Add component
+              {{ t('boms.componentsSection.add') }}
             </Button>
           </div>
 
@@ -345,10 +373,12 @@
           <div v-if="bomForm.components.length === 0" class="mt-3">
             <EmptyState
               :icon="Boxes"
-              title="No components yet"
-              description="Add the parts and materials that make up this bill of materials."
+              :title="t('boms.componentsSection.emptyTitle')"
+              :description="t('boms.componentsSection.emptyHint')"
             >
-              <Button variant="secondary" size="sm" @click="addComponent">Add component</Button>
+              <Button variant="secondary" size="sm" @click="addComponent">
+                {{ t('boms.componentsSection.add') }}
+              </Button>
             </EmptyState>
           </div>
 
@@ -357,34 +387,45 @@
             v-else
             class="mt-3 hidden overflow-hidden rounded-card border border-line md:block"
           >
-            <table class="w-full table-fixed text-left text-sm">
+            <table class="w-full table-fixed text-start text-sm">
               <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
                 <tr>
-                  <th scope="col" class="px-2 py-2 font-semibold">Component</th>
+                  <th scope="col" class="px-2 py-2 font-semibold">{{ t('boms.fields.componentName') }}</th>
                   <th scope="col" class="hidden w-36 px-2 py-2 font-semibold lg:table-cell">
-                    Part number
+                    {{ t('boms.fields.partNumber') }}
                   </th>
-                  <th scope="col" class="w-20 px-2 py-2 font-semibold">Qty</th>
-                  <th scope="col" class="w-24 px-2 py-2 font-semibold">Unit</th>
-                  <th scope="col" class="w-32 px-2 py-2 font-semibold">Unit cost</th>
-                  <th scope="col" class="w-24 px-2 py-2 text-right font-semibold">Total</th>
-                  <th scope="col" class="w-12 px-2 py-2"><span class="sr-only">Remove</span></th>
+                  <th scope="col" class="w-20 px-2 py-2 font-semibold">{{ t('boms.componentsSection.qty') }}</th>
+                  <th scope="col" class="w-24 px-2 py-2 font-semibold">{{ t('boms.fields.unit') }}</th>
+                  <th scope="col" class="w-32 px-2 py-2 font-semibold">{{ t('boms.fields.unitCost') }}</th>
+                  <th scope="col" class="w-24 px-2 py-2 text-end font-semibold">{{ t('boms.componentsSection.total') }}</th>
+                  <th scope="col" class="w-12 px-2 py-2"><span class="sr-only">{{ t('actions.remove') }}</span></th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-line">
                 <tr v-for="(component, index) in bomForm.components" :key="index">
                   <td class="px-2 py-2 align-top">
                     <label :for="`bom-component-name-${index}`" class="sr-only">
-                      Component name
+                      {{ t('boms.fields.componentName') }}
                     </label>
                     <input
                       :id="`bom-component-name-${index}`"
                       v-model="component.name"
                       type="text"
                       maxlength="255"
-                      placeholder="Component name"
+                      :placeholder="t('boms.placeholders.componentName')"
                       :class="controlClasses"
                       :aria-invalid="compError(index, 'name') ? true : undefined"
+                    />
+                    <input
+                      :id="`bom-component-name-ar-${index}`"
+                      v-model="component.nameAr"
+                      type="text"
+                      maxlength="255"
+                      dir="rtl"
+                      lang="ar"
+                      :aria-label="t('boms.placeholders.nameAr')"
+                      :placeholder="t('boms.placeholders.nameAr')"
+                      :class="[controlClasses, 'mt-1.5']"
                     />
                     <p v-if="compError(index, 'name')" class="mt-1 text-xs text-danger">
                       {{ compError(index, 'name') }}
@@ -392,14 +433,14 @@
 
                     <div class="mt-2 lg:hidden">
                       <label :for="`bom-component-part-${index}`" class="sr-only">
-                        Part number
+                        {{ t('boms.fields.partNumber') }}
                       </label>
                       <input
                         :id="`bom-component-part-${index}`"
                         v-model="component.partNumber"
                         type="text"
                         maxlength="50"
-                        placeholder="Part number"
+                        :placeholder="t('boms.placeholders.partNumber')"
                         :class="controlClasses"
                         :aria-invalid="compError(index, 'part_number') ? true : undefined"
                       />
@@ -414,14 +455,14 @@
 
                   <td class="hidden px-2 py-2 align-top lg:table-cell">
                     <label :for="`bom-component-part-lg-${index}`" class="sr-only">
-                      Part number
+                      {{ t('boms.fields.partNumber') }}
                     </label>
                     <input
                       :id="`bom-component-part-lg-${index}`"
                       v-model="component.partNumber"
                       type="text"
                       maxlength="50"
-                      placeholder="Part no."
+                      :placeholder="t('boms.placeholders.partNo')"
                       :class="controlClasses"
                       :aria-invalid="compError(index, 'part_number') ? true : undefined"
                     />
@@ -431,7 +472,7 @@
                   </td>
 
                   <td class="px-2 py-2 align-top">
-                    <label :for="`bom-component-qty-${index}`" class="sr-only">Quantity</label>
+                    <label :for="`bom-component-qty-${index}`" class="sr-only">{{ t('boms.fields.quantity') }}</label>
                     <input
                       :id="`bom-component-qty-${index}`"
                       v-model.number="component.quantity"
@@ -448,7 +489,7 @@
                   </td>
 
                   <td class="px-2 py-2 align-top">
-                    <label :for="`bom-component-unit-${index}`" class="sr-only">Unit</label>
+                    <label :for="`bom-component-unit-${index}`" class="sr-only">{{ t('boms.fields.unit') }}</label>
                     <select
                       :id="`bom-component-unit-${index}`"
                       v-model="component.unit"
@@ -462,7 +503,7 @@
                   </td>
 
                   <td class="px-2 py-2 align-top">
-                    <label :for="`bom-component-cost-${index}`" class="sr-only">Unit cost</label>
+                    <label :for="`bom-component-cost-${index}`" class="sr-only">{{ t('boms.fields.unitCost') }}</label>
                     <input
                       :id="`bom-component-cost-${index}`"
                       v-model.number="component.unitCost"
@@ -478,7 +519,7 @@
                     </p>
                   </td>
 
-                  <td class="px-2 py-2 text-right align-top">
+                  <td class="px-2 py-2 text-end align-top">
                     <p class="py-3 text-sm font-medium text-fg tabular-nums">
                       {{ formatCurrency(lineTotal(component)) }}
                     </p>
@@ -487,7 +528,7 @@
                   <td class="px-2 py-2 align-top">
                     <div class="flex justify-end pt-1">
                       <IconButton
-                        :label="`Remove component ${index + 1}`"
+                        :label="t('boms.componentsSection.remove', { index: index + 1 })"
                         size="sm"
                         class="text-danger hover:bg-danger-soft hover:text-danger"
                         @click="removeComponent(index)"
@@ -510,10 +551,10 @@
             >
               <div class="flex items-center justify-between gap-2">
                 <p class="text-xs font-semibold tracking-wide text-fg-muted uppercase">
-                  Component {{ index + 1 }}
+                  {{ t('boms.componentsSection.item', { index: index + 1 }) }}
                 </p>
                 <IconButton
-                  :label="`Remove component ${index + 1}`"
+                  :label="t('boms.componentsSection.remove', { index: index + 1 })"
                   size="sm"
                   class="text-danger hover:bg-danger-soft hover:text-danger"
                   @click="removeComponent(index)"
@@ -523,25 +564,39 @@
               </div>
 
               <div class="mt-2 grid grid-cols-2 gap-3">
-                <Field
-                  class="col-span-2"
-                  label="Component name"
-                  :html-for="`bom-m-name-${index}`"
-                  :error="compError(index, 'name')"
-                >
-                  <input
-                    :id="`bom-m-name-${index}`"
-                    v-model="component.name"
-                    type="text"
-                    maxlength="255"
-                    placeholder="Component name"
-                    :class="controlClasses"
-                  />
-                </Field>
+                <div class="col-span-2 grid gap-2 sm:grid-cols-2">
+                  <Field
+                    :label="t('boms.fields.componentName')"
+                    :html-for="`bom-m-name-${index}`"
+                    :error="compError(index, 'name')"
+                  >
+                    <input
+                      :id="`bom-m-name-${index}`"
+                      v-model="component.name"
+                      type="text"
+                      maxlength="255"
+                      dir="ltr"
+                      :placeholder="t('boms.placeholders.componentName')"
+                      :class="controlClasses"
+                    />
+                  </Field>
+                  <Field :label="t('boms.fields.nameAr')" :html-for="`bom-m-name-ar-${index}`">
+                    <input
+                      :id="`bom-m-name-ar-${index}`"
+                      v-model="component.nameAr"
+                      type="text"
+                      maxlength="255"
+                      dir="rtl"
+                      lang="ar"
+                      :placeholder="t('boms.placeholders.nameAr')"
+                      :class="controlClasses"
+                    />
+                  </Field>
+                </div>
 
                 <Field
                   class="col-span-2"
-                  label="Part number"
+                  :label="t('boms.fields.partNumber')"
                   :html-for="`bom-m-part-${index}`"
                   :error="compError(index, 'part_number')"
                 >
@@ -550,13 +605,13 @@
                     v-model="component.partNumber"
                     type="text"
                     maxlength="50"
-                    placeholder="Part number"
+                    :placeholder="t('boms.placeholders.partNumber')"
                     :class="controlClasses"
                   />
                 </Field>
 
                 <Field
-                  label="Quantity"
+                  :label="t('boms.fields.quantity')"
                   :html-for="`bom-m-qty-${index}`"
                   :error="compError(index, 'quantity')"
                 >
@@ -571,7 +626,7 @@
                   />
                 </Field>
 
-                <Field label="Unit" :html-for="`bom-m-unit-${index}`">
+                <Field :label="t('boms.fields.unit')" :html-for="`bom-m-unit-${index}`">
                   <select
                     :id="`bom-m-unit-${index}`"
                     v-model="component.unit"
@@ -585,7 +640,7 @@
                 </Field>
 
                 <Field
-                  label="Unit cost"
+                  :label="t('boms.fields.unitCost')"
                   :html-for="`bom-m-cost-${index}`"
                   :error="compError(index, 'unit_cost')"
                 >
@@ -601,7 +656,9 @@
                 </Field>
 
                 <div>
-                  <p class="mb-1.5 block text-sm font-medium text-fg">Line total</p>
+                  <p class="mb-1.5 block text-sm font-medium text-fg">
+                    {{ t('boms.componentsSection.lineTotal') }}
+                  </p>
                   <p class="flex h-11 items-center text-sm font-semibold text-fg tabular-nums">
                     {{ formatCurrency(lineTotal(component)) }}
                   </p>
@@ -614,7 +671,7 @@
         <div
           class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm"
         >
-          <span class="text-fg-muted">Estimated total cost</span>
+          <span class="text-fg-muted">{{ t('boms.componentsSection.estimatedTotal') }}</span>
           <span class="text-base font-semibold text-fg tabular-nums">
             {{ formatCurrency(totalCost) }}
           </span>
@@ -623,9 +680,9 @@
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" :disabled="saving" @click="closeForm">Cancel</Button>
+          <Button variant="secondary" :disabled="saving" @click="closeForm">{{ t('actions.cancel') }}</Button>
           <Button type="submit" form="bom-form" :loading="saving">
-            {{ isEditing ? 'Save changes' : 'Create BOM' }}
+            {{ isEditing ? t('boms.saveChanges') : t('boms.save') }}
           </Button>
         </div>
       </template>
@@ -633,7 +690,7 @@
 
     <!-- Read-only dialog -->
     <Popup
-      title="BOM details"
+      :title="t('boms.detailsTitle')"
       size="lg"
       :visible="showViewBOMsPopup"
       @update:visible="showViewBOMsPopup = $event"
@@ -641,55 +698,73 @@
       <div class="rounded-card border border-line bg-surface-muted/60 p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0">
-            <p class="truncate text-base font-semibold text-fg">{{ bomForm.bomName }}</p>
+            <p class="truncate text-base font-semibold text-fg">
+              <LocalizedText :en="bomForm.bomName" :ar="bomForm.bomNameAr" />
+            </p>
             <p class="mt-1 font-mono text-xs text-fg-subtle">
-              {{ bomForm.productCode }} · Version {{ bomForm.version }}
+              {{ bomForm.productCode }} · {{ t('boms.version', { version: bomForm.version }) }}
             </p>
           </div>
-          <Badge :tone="statusTone(bomForm.status)" dot>{{ bomForm.status }}</Badge>
+          <Badge :tone="statusTone(bomForm.status)" dot>
+            {{ enumLabel('bomStatus', bomForm.status) }}
+          </Badge>
         </div>
       </div>
 
       <dl class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div>
-          <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Components</dt>
+          <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">
+            {{ t('boms.estimates.components') }}
+          </dt>
           <dd class="mt-1 text-sm text-fg">{{ bomForm.components.length }}</dd>
         </div>
         <div>
-          <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Estimated cost</dt>
+          <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">
+            {{ t('boms.estimates.estimatedCost') }}
+          </dt>
           <dd class="mt-1 text-sm font-semibold text-fg tabular-nums">
             {{ formatCurrency(totalCost) }}
           </dd>
         </div>
         <div class="col-span-2 sm:col-span-1">
-          <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Last updated</dt>
+          <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">
+            {{ t('boms.estimates.lastUpdated') }}
+          </dt>
           <dd class="mt-1 text-sm text-fg">{{ formatDate(bomForm.lastUpdated) }}</dd>
         </div>
       </dl>
 
       <div class="mt-4 hidden overflow-hidden rounded-card border border-line md:block">
-        <table class="w-full table-fixed text-left text-sm">
+        <table class="w-full table-fixed text-start text-sm">
           <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
             <tr>
-              <th scope="col" class="px-3 py-2 font-semibold">Component</th>
+              <th scope="col" class="px-3 py-2 font-semibold">{{ t('boms.fields.componentName') }}</th>
               <th scope="col" class="hidden w-40 px-3 py-2 font-semibold lg:table-cell">
-                Part number
+                {{ t('boms.fields.partNumber') }}
               </th>
-              <th scope="col" class="w-16 px-3 py-2 text-right font-semibold">Qty</th>
-              <th scope="col" class="w-16 px-3 py-2 font-semibold">Unit</th>
-              <th scope="col" class="w-24 px-3 py-2 text-right font-semibold">Unit cost</th>
-              <th scope="col" class="w-24 px-3 py-2 text-right font-semibold">Total</th>
+              <th scope="col" class="w-16 px-3 py-2 text-end font-semibold">
+                {{ t('boms.componentsSection.qty') }}
+              </th>
+              <th scope="col" class="w-16 px-3 py-2 font-semibold">{{ t('boms.fields.unit') }}</th>
+              <th scope="col" class="w-24 px-3 py-2 text-end font-semibold">
+                {{ t('boms.fields.unitCost') }}
+              </th>
+              <th scope="col" class="w-24 px-3 py-2 text-end font-semibold">
+                {{ t('boms.componentsSection.total') }}
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
             <tr v-if="bomForm.components.length === 0">
               <td colspan="6" class="px-3 py-6 text-center text-sm text-fg-subtle">
-                This BOM has no components.
+                {{ t('boms.noComponents') }}
               </td>
             </tr>
             <tr v-for="(component, index) in bomForm.components" :key="index">
               <td class="px-3 py-2.5">
-                <p class="font-medium text-fg">{{ component.name }}</p>
+                <p class="font-medium text-fg">
+                  <LocalizedText :en="component.name" :ar="component.nameAr" />
+                </p>
                 <p class="mt-0.5 truncate font-mono text-xs text-fg-subtle lg:hidden">
                   {{ component.partNumber }}
                 </p>
@@ -697,14 +772,14 @@
               <td class="hidden px-3 py-2.5 font-mono text-xs text-fg-muted lg:table-cell">
                 {{ component.partNumber }}
               </td>
-              <td class="px-3 py-2.5 text-right text-fg-muted tabular-nums">
+              <td class="px-3 py-2.5 text-end text-fg-muted tabular-nums">
                 {{ component.quantity }}
               </td>
               <td class="px-3 py-2.5 text-fg-muted">{{ component.unit }}</td>
-              <td class="px-3 py-2.5 text-right text-fg-muted tabular-nums">
+              <td class="px-3 py-2.5 text-end text-fg-muted tabular-nums">
                 {{ formatCurrency(Number(component.unitCost) || 0) }}
               </td>
-              <td class="px-3 py-2.5 text-right font-medium text-fg tabular-nums">
+              <td class="px-3 py-2.5 text-end font-medium text-fg tabular-nums">
                 {{ formatCurrency(lineTotal(component)) }}
               </td>
             </tr>
@@ -720,7 +795,9 @@
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="truncate text-sm font-medium text-fg">{{ component.name }}</p>
+              <p class="truncate text-sm font-medium text-fg">
+                <LocalizedText :en="component.name" :ar="component.nameAr" />
+              </p>
               <p class="mt-0.5 truncate font-mono text-xs text-fg-subtle">
                 {{ component.partNumber }}
               </p>
@@ -738,7 +815,7 @@
 
       <template #footer>
         <div class="flex justify-end">
-          <Button variant="secondary" @click="showViewBOMsPopup = false">Close</Button>
+          <Button variant="secondary" @click="showViewBOMsPopup = false">{{ t('boms.close') }}</Button>
         </div>
       </template>
     </Popup>
@@ -747,6 +824,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { Boxes, CircleAlert, Eye, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 import Popup from '@/components/popup.vue'
@@ -756,11 +834,17 @@ import Button from '@/ui/Button.vue'
 import Badge from '@/ui/Badge.vue'
 import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
+import { enumLabel, pickLocalized } from '@/i18n/helpers'
+import { useFormatters } from '@/composables/useFormatters'
+
+const { t } = useI18n()
+const { date: formatDate, currency: formatCurrency } = useFormatters()
 
 const API_BASE_URL = `${baseApiUrl}/boms/`
 
@@ -769,6 +853,7 @@ type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info
 interface BomComponent {
   id?: number
   name: string
+  name_ar?: string
   part_number: string
   quantity: number | string
   unit: string
@@ -778,6 +863,7 @@ interface BomComponent {
 interface BomRow {
   id: number
   name: string
+  name_ar?: string
   product_code: string
   version: string
   status: string
@@ -788,12 +874,14 @@ interface BomRow {
 interface ProductRow {
   id: number
   name: string
+  name_ar?: string
   sku: string
 }
 
 interface ComponentDraft {
   id?: number
   name: string
+  nameAr: string
   partNumber: string
   quantity: number | string
   unit: string
@@ -803,6 +891,7 @@ interface ComponentDraft {
 interface BomForm {
   id: number | null
   bomName: string
+  bomNameAr: string
   productCode: string
   status: string
   version: string
@@ -838,6 +927,7 @@ const compErrors = ref<Record<string, string>>({})
 const emptyForm = (): BomForm => ({
   id: null,
   bomName: '',
+  bomNameAr: '',
   productCode: '',
   status: 'Draft',
   version: '',
@@ -858,6 +948,7 @@ const filteredBOMs = computed(() =>
     const matchesSearch =
       query === '' ||
       (bom.name ?? '').toLowerCase().includes(query) ||
+      (bom.name_ar ?? '').toLowerCase().includes(query) ||
       (bom.product_code ?? '').toLowerCase().includes(query)
     const matchesStatus = statusFilter.value === 'all' || bom.status === statusFilter.value
     return matchesSearch && matchesStatus
@@ -873,18 +964,6 @@ const lineTotal = (component: ComponentDraft | BomComponent) => {
 const totalCost = computed(() =>
   bomForm.value.components.reduce((total, component) => total + lineTotal(component), 0),
 )
-
-const currencyFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-const formatCurrency = (value: number) =>
-  currencyFormat.format(Number.isFinite(value) ? value : 0)
-
-const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-const formatDate = (value?: string | null) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value).split('T')[0] ?? '—'
-  return dateFormatter.format(date)
-}
 
 const statusTone = (status: string): BadgeTone => {
   const value = (status || '').toLowerCase()
@@ -915,7 +994,7 @@ const fetchBOMs = async () => {
     boms.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching BOMs:', error)
-    listError.value = 'Failed to load bills of materials.'
+    listError.value = t('boms.loadFailed')
   } finally {
     bomsLoading.value = false
   }
@@ -939,7 +1018,7 @@ const fetchBOMById = async (id: number): Promise<BomRow | null> => {
     return data as BomRow
   } catch (error) {
     console.error(`Error fetching BOM ${id}:`, error)
-    toast.error('Could not load the BOM', 'Please try again.')
+    toast.error(t('boms.loadOneFailed'), t('boms.retryHint'))
     return null
   }
 }
@@ -947,6 +1026,7 @@ const fetchBOMById = async (id: number): Promise<BomRow | null> => {
 const toForm = (bom: BomRow): BomForm => ({
   id: bom.id,
   bomName: bom.name,
+  bomNameAr: bom.name_ar ?? '',
   productCode: bom.product_code,
   status: bom.status,
   version: bom.version || 'v1.0',
@@ -956,6 +1036,7 @@ const toForm = (bom: BomRow): BomForm => ({
     return {
       id: component.id,
       name: component.name,
+      nameAr: component.name_ar ?? '',
       partNumber: component.part_number,
       quantity: component.quantity,
       unit: component.unit,
@@ -1005,6 +1086,7 @@ const viewBOM = async (id: number) => {
 const addComponent = () => {
   bomForm.value.components.push({
     name: '',
+    nameAr: '',
     partNumber: '',
     quantity: 1,
     unit: 'pc',
@@ -1023,43 +1105,45 @@ const validate = (): boolean => {
   let isValid = true
 
   if (!bomForm.value.bomName.trim()) {
-    errors.value.name = 'BOM name is required'
+    errors.value.name = t('boms.errors.nameRequired')
     isValid = false
   }
 
   if (!bomForm.value.productCode.trim()) {
-    errors.value.product_code = isEditing.value ? 'Product code is required' : 'Select a product'
+    errors.value.product_code = isEditing.value
+      ? t('boms.errors.productCodeRequired')
+      : t('boms.errors.selectProduct')
     isValid = false
   }
 
   if (bomForm.value.components.length === 0) {
-    errors.value.components = 'Add at least one component to this BOM.'
+    errors.value.components = t('boms.errors.noComponents')
     isValid = false
   }
 
   bomForm.value.components.forEach((component, index) => {
     if (!component.name.trim()) {
-      compErrors.value[`${index}-name`] = 'Name is required'
+      compErrors.value[`${index}-name`] = t('boms.errors.componentNameRequired')
       isValid = false
     }
     if (!component.partNumber.trim()) {
-      compErrors.value[`${index}-part_number`] = 'Part number is required'
+      compErrors.value[`${index}-part_number`] = t('boms.errors.partNumberRequired')
       isValid = false
     }
     const quantity = Number(component.quantity)
     if (!Number.isFinite(quantity) || quantity < 1) {
-      compErrors.value[`${index}-quantity`] = 'At least 1'
+      compErrors.value[`${index}-quantity`] = t('boms.errors.minQuantity')
       isValid = false
     }
     const cost = Number(component.unitCost)
     if (!Number.isFinite(cost) || cost < 0.01) {
-      compErrors.value[`${index}-unit_cost`] = 'Enter a cost'
+      compErrors.value[`${index}-unit_cost`] = t('boms.errors.costRequired')
       isValid = false
     }
   })
 
   if (!isValid) {
-    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    toast.error(t('boms.errors.checkFields'), t('boms.errors.checkFieldsHint'))
   }
 
   return isValid
@@ -1070,11 +1154,13 @@ const saveBOM = async () => {
 
   const payload = {
     name: bomForm.value.bomName.trim(),
+    name_ar: bomForm.value.bomNameAr.trim(),
     product_code: bomForm.value.productCode.trim(),
     status: bomForm.value.status,
     version: bomForm.value.id ? bomForm.value.version || 'v1.0' : generateNewVersion(''),
     components: bomForm.value.components.map((component) => ({
       name: component.name.trim(),
+      name_ar: component.nameAr.trim(),
       part_number: component.partNumber.trim(),
       quantity: Number(component.quantity),
       unit: component.unit,
@@ -1090,17 +1176,17 @@ const saveBOM = async () => {
       if (index !== -1) {
         boms.value[index] = data as BomRow
       }
-      toast.success('BOM updated', payload.name)
+      toast.success(t('boms.updated'), payload.name)
     } else {
       const { data } = await axios.post(API_BASE_URL, payload)
       boms.value.push(data as BomRow)
-      toast.success('BOM created', payload.name)
+      toast.success(t('boms.created'), payload.name)
     }
     closeForm()
   } catch (error: any) {
     console.error('Error saving BOM:', error)
     applyApiErrors(error?.response?.data)
-    toast.error('Could not save the BOM', 'Please check the highlighted fields.')
+    toast.error(t('boms.saveFailed'), t('validation.fixErrors'))
   } finally {
     saving.value = false
   }
@@ -1129,9 +1215,9 @@ const applyApiErrors = (data: unknown) => {
 
 const deleteBOM = async (bom: BomRow) => {
   const confirmed = await confirmAction({
-    title: 'Delete BOM?',
-    message: `${bom.name} (${bom.product_code}) will be removed permanently.`,
-    confirmLabel: 'Delete BOM',
+    title: t('boms.deleteTitle'),
+    message: t('boms.deleteMessage', { name: pickLocalized(bom.name, bom.name_ar), code: bom.product_code }),
+    confirmLabel: t('boms.deleteConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -1144,11 +1230,11 @@ const deleteBOM = async (bom: BomRow) => {
 
   try {
     await axios.delete(`${API_BASE_URL}${bom.id}/`)
-    toast.success('BOM deleted', bom.name)
+    toast.success(t('boms.deleted'), pickLocalized(bom.name, bom.name_ar))
   } catch (error) {
     console.error(`Error deleting BOM ${bom.id}:`, error)
     if (removed) boms.value.splice(index, 0, removed)
-    toast.error('Could not delete the BOM', 'The BOM was restored — please try again.')
+    toast.error(t('boms.deleteFailed'), t('boms.deleteRestored'))
   }
 }
 

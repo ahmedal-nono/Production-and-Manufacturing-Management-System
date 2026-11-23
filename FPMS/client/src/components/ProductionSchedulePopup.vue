@@ -9,36 +9,36 @@
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div class="relative w-full sm:w-64">
-            <label for="schedule-search" class="sr-only">Search orders</label>
+            <label for="schedule-search" class="sr-only">{{ t('productionSchedule.searchLabel') }}</label>
             <Search
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
               aria-hidden="true"
             />
             <input
               id="schedule-search"
               v-model="searchQuery"
               type="search"
-              placeholder="Search order or product"
+              :placeholder="t('productionSchedule.searchPlaceholder')"
               :class="searchControlClasses"
             />
           </div>
 
           <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             <div class="sm:w-40">
-              <label for="schedule-status" class="sr-only">Filter by status</label>
+              <label for="schedule-status" class="sr-only">{{ t('productionSchedule.filterStatus') }}</label>
               <select id="schedule-status" v-model="selectedStatus" :class="controlClasses">
-                <option v-for="option in statusOptions" :key="option" :value="option">
-                  {{ option }}
+                <option v-for="option in statusOptions" :key="option.value" :value="option.value">
+                  {{ option.label }}
                 </option>
               </select>
             </div>
 
             <div class="sm:w-36">
-              <label for="schedule-line" class="sr-only">Filter by line</label>
+              <label for="schedule-line" class="sr-only">{{ t('productionSchedule.filterLine') }}</label>
               <select id="schedule-line" v-model="selectedLine" :class="controlClasses">
-                <option value="All Lines">All lines</option>
+                <option value="All Lines">{{ t('productionSchedule.allLines') }}</option>
                 <option v-for="line in productionLines" :key="line" :value="line">
-                  Line {{ line }}
+                  {{ t('productionSchedule.lineOption', { line }) }}
                 </option>
               </select>
             </div>
@@ -47,23 +47,30 @@
 
         <Button variant="secondary" class="w-full shrink-0 sm:w-auto" @click="fetchOrders">
           <template #icon><RefreshCw class="size-4" aria-hidden="true" /></template>
-          Refresh
+          {{ t('productionSchedule.refresh') }}
         </Button>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-fg-subtle" aria-live="polite">
-          <template v-if="ordersLoading">Loading orders…</template>
+          <template v-if="ordersLoading">{{ t('productionSchedule.loading') }}</template>
           <template v-else>
-            Showing {{ filteredOrders.length }} of {{ orders.length }}
-            {{ orders.length === 1 ? 'order' : 'orders' }}
-            <template v-if="orders.length"> · {{ totalUnits }} units</template>
+            {{
+              t(
+                'productionSchedule.showing',
+                { shown: filteredOrders.length, total: orders.length },
+                orders.length,
+              )
+            }}
+            <template v-if="orders.length">
+              · {{ t('productionSchedule.units', { count: totalUnits }, totalUnits) }}
+            </template>
           </template>
         </p>
 
         <Button v-if="hasActiveFilters" variant="ghost" size="sm" @click="clearFilters">
           <template #icon><X class="size-4" aria-hidden="true" /></template>
-          Clear filters
+          {{ t('productionSchedule.clearFilters') }}
         </Button>
       </div>
 
@@ -76,27 +83,39 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ listError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchOrders">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchOrders">
+          {{ t('productionSchedule.retry') }}
+        </Button>
       </div>
 
       <div v-else class="mt-3">
         <!-- Desktop table -->
         <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Order</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Product</th>
-                <th scope="col" class="hidden px-3 py-2.5 text-right font-semibold lg:table-cell">
-                  Qty
+                <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('productionSchedule.columns.order') }}</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('productionSchedule.columns.product') }}</th>
+                <th scope="col" class="hidden px-3 py-2.5 text-end font-semibold lg:table-cell">
+                  {{ t('productionSchedule.columns.qty') }}
                 </th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-                <th scope="col" class="hidden px-3 py-2.5 font-semibold 2xl:table-cell">Start</th>
-                <th scope="col" class="hidden px-3 py-2.5 font-semibold 2xl:table-cell">End</th>
-                <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">Line</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Priority</th>
-                <th v-if="canReschedule" scope="col" class="px-2 py-2.5 text-right font-semibold xl:px-3">
-                  <span class="sr-only">Actions</span>
+                <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('productionSchedule.columns.status') }}</th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold 2xl:table-cell">
+                  {{ t('productionSchedule.columns.start') }}
+                </th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold 2xl:table-cell">
+                  {{ t('productionSchedule.columns.end') }}
+                </th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                  {{ t('productionSchedule.columns.line') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('productionSchedule.columns.priority') }}</th>
+                <th
+                  v-if="canReschedule"
+                  scope="col"
+                  class="px-2 py-2.5 text-end font-semibold xl:px-3"
+                >
+                  <span class="sr-only">{{ t('productionSchedule.columns.actions') }}</span>
                 </th>
               </tr>
             </thead>
@@ -106,15 +125,19 @@
                 <td :colspan="canReschedule ? 9 : 8">
                   <EmptyState
                     :icon="CalendarClock"
-                    :title="hasActiveFilters ? 'No matching orders' : 'No scheduled orders'"
+                    :title="
+                      hasActiveFilters
+                        ? t('productionSchedule.emptyMatchTitle')
+                        : t('productionSchedule.emptyTitle')
+                    "
                     :description="
                       hasActiveFilters
-                        ? 'Try a different search term, status or line.'
-                        : 'Production orders appear here once they are scheduled to a line.'
+                        ? t('productionSchedule.emptyMatchHint')
+                        : t('productionSchedule.emptyHint')
                     "
                   >
                     <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-                      Clear filters
+                      {{ t('productionSchedule.clearFilters') }}
                     </Button>
                   </EmptyState>
                 </td>
@@ -128,30 +151,35 @@
                   <td class="px-3 py-3">
                     <button
                       type="button"
-                      class="inline-flex min-h-9 cursor-pointer items-center rounded-control text-left font-medium text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      class="inline-flex min-h-9 cursor-pointer items-center rounded-control text-start font-medium text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       @click="showProductInfo(order)"
                     >
                       #{{ order.id }}
                     </button>
                     <p class="mt-0.5 line-clamp-1 text-xs text-fg-subtle lg:hidden">
-                      {{ getProductName(order.product) }} · {{ order.quantity }} units
+                      {{ getProductName(order.product) }} ·
+                      {{ t('productionSchedule.units', { count: order.quantity }, order.quantity) }}
                     </p>
                     <p class="mt-0.5 text-xs text-fg-subtle 2xl:hidden">
                       {{ formatDateTime(order.start_date) }} → {{ formatDateTime(order.end_date) }}
                     </p>
                     <p class="mt-0.5 text-xs text-fg-subtle lg:hidden">
-                      Line {{ order.production_line }}
+                      {{ t('productionSchedule.lineOption', { line: order.production_line }) }}
                     </p>
                   </td>
                   <td class="max-w-[16rem] px-3 py-3">
                     <p class="truncate font-medium text-fg">{{ getProductName(order.product) }}</p>
-                    <p class="mt-0.5 text-xs text-fg-subtle">{{ order.order_name }}</p>
+                    <p class="mt-0.5 text-xs text-fg-subtle">
+                      <LocalizedText :en="order.order_name" :ar="order.order_name_ar" />
+                    </p>
                   </td>
-                  <td class="hidden px-3 py-3 text-right text-fg-muted tabular-nums lg:table-cell">
+                  <td class="hidden px-3 py-3 text-end text-fg-muted tabular-nums lg:table-cell">
                     {{ order.quantity }}
                   </td>
                   <td class="px-3 py-3">
-                    <Badge :tone="statusTone(order.status)" dot>{{ order.status }}</Badge>
+                    <Badge :tone="statusTone(order.status)" dot>
+                      {{ enumLabel('orderStatus', order.status) }}
+                    </Badge>
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted 2xl:table-cell">
                     {{ formatDateTime(order.start_date) }}
@@ -160,7 +188,7 @@
                     {{ formatDateTime(order.end_date) }}
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted lg:table-cell">
-                    Line {{ order.production_line }}
+                    {{ t('productionSchedule.lineOption', { line: order.production_line }) }}
                   </td>
                   <td class="px-3 py-3">
                     <span
@@ -172,12 +200,12 @@
                         :class="order.priority === 'High' ? 'bg-danger' : 'bg-fg-subtle'"
                         aria-hidden="true"
                       />
-                      {{ order.priority }}
+                      {{ enumLabel('priority', order.priority) }}
                     </span>
                   </td>
-                  <td v-if="canReschedule" class="px-2 py-3 text-right xl:px-3">
+                  <td v-if="canReschedule" class="px-2 py-3 text-end xl:px-3">
                     <Button variant="secondary" size="sm" @click="openReschedulePopup(order)">
-                      Reschedule
+                      {{ t('productionSchedule.reschedule') }}
                     </Button>
                   </td>
                 </tr>
@@ -203,15 +231,19 @@
           <EmptyState
             v-else-if="filteredOrders.length === 0"
             :icon="CalendarClock"
-            :title="hasActiveFilters ? 'No matching orders' : 'No scheduled orders'"
+            :title="
+              hasActiveFilters
+                ? t('productionSchedule.emptyMatchTitle')
+                : t('productionSchedule.emptyTitle')
+            "
             :description="
               hasActiveFilters
-                ? 'Try a different search term, status or line.'
-                : 'Production orders appear here once they are scheduled to a line.'
+                ? t('productionSchedule.emptyMatchHint')
+                : t('productionSchedule.emptyHint')
             "
           >
             <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-              Clear filters
+              {{ t('productionSchedule.clearFilters') }}
             </Button>
           </EmptyState>
 
@@ -225,42 +257,47 @@
                 <div class="min-w-0">
                   <button
                     type="button"
-                    class="inline-flex min-h-9 cursor-pointer items-center rounded-control text-left text-sm font-semibold text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    class="inline-flex min-h-9 cursor-pointer items-center rounded-control text-start text-sm font-semibold text-accent tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     @click="showProductInfo(order)"
                   >
-                    #{{ order.id }} · {{ order.order_name }}
+                    {{ t('productionSchedule.orderLabel', { id: order.id }) }} ·
+                    {{ pickLocalized(order.order_name, order.order_name_ar) }}
                   </button>
                   <p class="mt-0.5 truncate text-xs text-fg-subtle">
                     {{ getProductName(order.product) }}
                   </p>
                 </div>
-                <Badge :tone="statusTone(order.status)" dot>{{ order.status }}</Badge>
+                <Badge :tone="statusTone(order.status)" dot>
+                  {{ enumLabel('orderStatus', order.status) }}
+                </Badge>
               </div>
 
               <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <dt class="text-fg-subtle">Quantity</dt>
+                  <dt class="text-fg-subtle">{{ t('common.quantity') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ order.quantity }}</dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Priority</dt>
+                  <dt class="text-fg-subtle">{{ t('productionSchedule.columns.priority') }}</dt>
                   <dd
                     class="mt-0.5 font-medium"
                     :class="order.priority === 'High' ? 'text-danger' : 'text-fg'"
                   >
-                    {{ order.priority }}
+                    {{ enumLabel('priority', order.priority) }}
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Line</dt>
-                  <dd class="mt-0.5 font-medium text-fg">Line {{ order.production_line }}</dd>
+                  <dt class="text-fg-subtle">{{ t('productionSchedule.columns.line') }}</dt>
+                  <dd class="mt-0.5 font-medium text-fg">
+                    {{ t('productionSchedule.lineOption', { line: order.production_line }) }}
+                  </dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Start</dt>
+                  <dt class="text-fg-subtle">{{ t('productionSchedule.columns.start') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg">{{ formatDateTime(order.start_date) }}</dd>
                 </div>
                 <div class="col-span-2">
-                  <dt class="text-fg-subtle">End</dt>
+                  <dt class="text-fg-subtle">{{ t('productionSchedule.columns.end') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg">{{ formatDateTime(order.end_date) }}</dd>
                 </div>
               </dl>
@@ -272,7 +309,7 @@
                   block
                   @click="openReschedulePopup(order)"
                 >
-                  Reschedule
+                  {{ t('productionSchedule.reschedule') }}
                 </Button>
               </div>
             </li>
@@ -283,7 +320,7 @@
 
     <!-- Reschedule dialog -->
     <Popup
-      title="Reschedule order"
+      :title="t('productionSchedule.rescheduleTitle')"
       size="sm"
       :visible="showReschedulePopup"
       @update:visible="showReschedulePopup = $event"
@@ -291,15 +328,27 @@
       <form id="reschedule-form" class="space-y-4" novalidate @submit.prevent="submitReschedule">
         <div class="rounded-card border border-line bg-surface-muted p-3 text-sm">
           <p class="font-medium text-fg">
-            Order #{{ currentOrder?.id }} · {{ currentOrder?.order_name }}
+            {{ t('productionSchedule.orderLabel', { id: currentOrder?.id }) }} ·
+            {{ pickLocalized(currentOrder?.order_name, currentOrder?.order_name_ar) }}
           </p>
           <p class="mt-1 text-fg-muted">
-            Current schedule: {{ formatDateTime(currentOrder?.end_date ?? '') }}
+            {{
+              t('productionSchedule.currentSchedule', {
+                date: formatDateTime(currentOrder?.end_date ?? ''),
+              })
+            }}
           </p>
-          <p class="mt-0.5 text-fg-muted">Line {{ currentOrder?.production_line }}</p>
+          <p class="mt-0.5 text-fg-muted">
+            {{ t('productionSchedule.lineOption', { line: currentOrder?.production_line }) }}
+          </p>
         </div>
 
-        <Field label="New start time" html-for="reschedule-start" required :error="formErrors.start">
+        <Field
+          :label="t('productionSchedule.fields.start')"
+          html-for="reschedule-start"
+          required
+          :error="formErrors.start"
+        >
           <input
             id="reschedule-start"
             v-model="newStartTime"
@@ -311,7 +360,7 @@
         </Field>
 
         <Field
-          label="New end time"
+          :label="t('productionSchedule.fields.end')"
           html-for="reschedule-end"
           required
           :error="formErrors.end"
@@ -327,23 +376,25 @@
         </Field>
 
         <Field
-          label="Reason for reschedule"
+          :label="t('productionSchedule.fields.reason')"
           html-for="reschedule-reason"
-          hint="Recorded with the order for traceability."
+          :hint="t('productionSchedule.fields.reasonHint')"
         >
           <select id="reschedule-reason" v-model="reason" :class="controlClasses">
-            <option value="">Select a reason</option>
-            <option v-for="item in reasons" :key="item" :value="item">{{ item }}</option>
+            <option value="">{{ t('productionSchedule.placeholders.selectReason') }}</option>
+            <option v-for="item in reasons" :key="item" :value="item">
+              {{ enumLabel('rescheduleReason', item) }}
+            </option>
           </select>
         </Field>
 
-        <Field label="Additional notes" html-for="reschedule-note">
+        <Field :label="t('productionSchedule.fields.notes')" html-for="reschedule-note">
           <input
             id="reschedule-note"
             v-model="note"
             type="text"
             maxlength="255"
-            placeholder="Optional context for the change"
+            :placeholder="t('productionSchedule.placeholders.notes')"
             :class="controlClasses"
           />
         </Field>
@@ -352,16 +403,18 @@
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" :disabled="isLoading" @click="showReschedulePopup = false">
-            Cancel
+            {{ t('productionSchedule.cancel') }}
           </Button>
-          <Button type="submit" form="reschedule-form" :loading="isLoading">Reschedule</Button>
+          <Button type="submit" form="reschedule-form" :loading="isLoading">
+            {{ t('productionSchedule.rescheduleSubmit') }}
+          </Button>
         </div>
       </template>
     </Popup>
 
     <!-- Order detail dialog -->
     <Popup
-      :title="`Order #${selectedProductInfo?.orderId ?? ''}`"
+      :title="t('productionSchedule.orderLabel', { id: selectedProductInfo?.orderId ?? '' })"
       size="md"
       :visible="showProductInfoPopup"
       @update:visible="showProductInfoPopup = $event"
@@ -371,17 +424,24 @@
           <div class="min-w-0">
             <p class="truncate text-lg font-semibold text-fg">{{ selectedProductInfo.productName }}</p>
             <p class="mt-0.5 text-sm text-fg-muted">
-              {{ selectedProductInfo.line }} · {{ selectedProductInfo.quantity }} units
+              {{ selectedProductInfo.line }} ·
+              {{
+                t(
+                  'productionSchedule.units',
+                  { count: selectedProductInfo.quantity },
+                  selectedProductInfo.quantity,
+                )
+              }}
             </p>
           </div>
           <Badge :tone="statusTone(selectedProductInfo.status)" dot>
-            {{ selectedProductInfo.status }}
+            {{ enumLabel('orderStatus', selectedProductInfo.status) }}
           </Badge>
         </div>
 
         <div>
           <div class="flex items-center justify-between text-xs text-fg-muted">
-            <span>Stage progress</span>
+            <span>{{ t('productionSchedule.stageProgress') }}</span>
             <span class="font-medium tabular-nums">{{ selectedProductInfo.progress }}%</span>
           </div>
           <div
@@ -405,10 +465,12 @@
             class="rounded-card border border-line bg-surface-muted/60 p-3"
           >
             <p class="text-sm font-medium text-fg">{{ stage.name }}</p>
-            <p class="mt-0.5 text-xs text-fg-muted">Assigned to {{ stage.team }}</p>
+            <p class="mt-0.5 text-xs text-fg-muted">
+              {{ t('productionSchedule.assignedTo', { team: stage.team }) }}
+            </p>
             <p class="mt-2">
               <Badge :tone="stage.status === 'Completed' ? 'success' : 'info'">
-                {{ stage.status }}
+                {{ enumLabel('orderStatus', stage.status) }}
               </Badge>
             </p>
           </li>
@@ -417,7 +479,9 @@
 
       <template #footer>
         <div class="flex justify-end">
-          <Button variant="secondary" @click="showProductInfoPopup = false">Close</Button>
+          <Button variant="secondary" @click="showProductInfoPopup = false">
+            {{ t('productionSchedule.close') }}
+          </Button>
         </div>
       </template>
     </Popup>
@@ -426,6 +490,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import {
   CalendarClock,
@@ -440,16 +505,23 @@ import Button from '@/ui/Button.vue'
 import Badge from '@/ui/Badge.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import Field from '@/ui/Field.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
+import { enumLabel, pickLocalized } from '@/i18n/helpers'
+import { useFormatters } from '@/composables/useFormatters'
+
+const { t } = useI18n()
+const { dateTime: formatDateTime } = useFormatters()
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
 interface ProductionOrder {
   id: number
   order_name: string
+  order_name_ar?: string
   product: number
   quantity: number
   status: string
@@ -462,6 +534,7 @@ interface ProductionOrder {
 interface Product {
   id: number
   name: string
+  name_ar?: string
   sku: string
   category: string
   specifications: string
@@ -519,7 +592,13 @@ const ordersLoading = ref(false)
 const listError = ref('')
 const formErrors = ref<Record<string, string>>({})
 
-const statusOptions = ['All Statuses', 'Pending', 'In Progress', 'Completed', 'Cancelled']
+const statusOptions = computed(() => [
+  { value: 'All Statuses', label: t('common.allStatuses') },
+  ...['Pending', 'In Progress', 'Completed', 'Cancelled'].map((value) => ({
+    value,
+    label: enumLabel('orderStatus', value),
+  })),
+])
 const selectedStatus = ref('All Statuses')
 const selectedLine = ref('All Lines')
 const searchQuery = ref('')
@@ -560,17 +639,6 @@ const totalUnits = computed(() =>
   filteredOrders.value.reduce((sum, order) => sum + (order.quantity || 0), 0),
 )
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
-const formatDateTime = (dateString: string) => {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date)
-}
-
 const formatDateForInput = (dateString: string) => {
   if (!dateString) return ''
   return dateString.slice(0, 16)
@@ -578,7 +646,9 @@ const formatDateForInput = (dateString: string) => {
 
 const getProductName = (productId: number) => {
   const product = products.value.find((item) => item.id === productId)
-  return product ? product.name : 'Unknown product'
+  return product
+    ? pickLocalized(product.name, product.name_ar)
+    : t('productionSchedule.unknownProduct')
 }
 
 const statusTone = (status: string): BadgeTone => {
@@ -622,15 +692,19 @@ const showProductInfo = (order: ProductionOrder) => {
     orderId: order.id,
     productName: getProductName(order.product),
     status: order.status,
-    line: `Line ${order.production_line}`,
+    line: t('productionSchedule.lineOption', { line: order.production_line }),
     quantity: order.quantity,
     progress: calculateProgress(order),
     stages: [
-      { name: 'Material Preparation', status: 'Completed', team: 'Team A' },
       {
-        name: 'Assembly Process',
+        name: t('productionSchedule.stages.material_preparation'),
+        status: 'Completed',
+        team: t('productionSchedule.teams.team_a'),
+      },
+      {
+        name: t('productionSchedule.stages.assembly_process'),
         status: order.status === 'Completed' ? 'Completed' : 'In Progress',
-        team: 'Team B',
+        team: t('productionSchedule.teams.team_b'),
       },
     ],
   }
@@ -655,10 +729,10 @@ const openReschedulePopup = (order: ProductionOrder) => {
 
 const validateReschedule = () => {
   const errors: Record<string, string> = {}
-  if (!newStartTime.value) errors.start = 'A new start time is required'
-  if (!newEndTime.value) errors.end = 'A new end time is required'
+  if (!newStartTime.value) errors.start = t('productionSchedule.validation.startRequired')
+  if (!newEndTime.value) errors.end = t('productionSchedule.validation.endRequired')
   if (newStartTime.value && newEndTime.value && newEndTime.value <= newStartTime.value) {
-    errors.end = 'The end time must be after the start time'
+    errors.end = t('productionSchedule.validation.endAfterStart')
   }
   return errors
 }
@@ -668,7 +742,10 @@ const submitReschedule = async () => {
 
   formErrors.value = validateReschedule()
   if (Object.keys(formErrors.value).length) {
-    toast.error('Check the highlighted fields', 'The new schedule is incomplete.')
+    toast.error(
+      t('productionSchedule.validation.checkFields'),
+      t('productionSchedule.validation.incomplete'),
+    )
     return
   }
 
@@ -700,12 +777,18 @@ const submitReschedule = async () => {
     // Use the stored values so the confirmation matches the list (timezone aware).
     const saved = orders.value.find((order) => order.id === updatedOrder.id)
     toast.success(
-      'Order rescheduled',
-      `Order #${updatedOrder.id} now ends ${formatDateTime(saved?.end_date ?? newEndTime.value)}.`,
+      t('productionSchedule.rescheduledTitle'),
+      t('productionSchedule.rescheduledMessage', {
+        id: updatedOrder.id,
+        date: formatDateTime(saved?.end_date ?? newEndTime.value),
+      }),
     )
   } catch (error) {
     console.error('Error rescheduling order:', error)
-    toast.error('Could not reschedule the order', 'Nothing was changed — please try again.')
+    toast.error(
+      t('productionSchedule.rescheduleFailed'),
+      t('productionSchedule.nothingChanged'),
+    )
   } finally {
     isLoading.value = false
   }
@@ -719,7 +802,7 @@ const fetchOrders = async () => {
     orders.value = response.data
   } catch (error) {
     console.error('Error fetching production orders:', error)
-    listError.value = 'Failed to load production orders.'
+    listError.value = t('productionSchedule.loadFailed')
   } finally {
     ordersLoading.value = false
   }

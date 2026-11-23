@@ -19,7 +19,7 @@
           tabindex="-1"
           role="dialog"
           aria-modal="true"
-          :aria-label="title || 'Dialog'"
+          :aria-label="title || t('common.dialog')"
           :class="[
             'flex max-h-[92dvh] w-full flex-col overflow-hidden border border-line bg-surface shadow-pop',
             'rounded-t-2xl sm:rounded-card',
@@ -33,13 +33,13 @@
             <slot name="header">
               <h2 class="text-base font-semibold text-fg">{{ title }}</h2>
             </slot>
-            <IconButton label="Close dialog" size="sm" @click="close">
+            <IconButton :label="t('actions.close')" size="sm" @click="close">
               <X class="size-4" aria-hidden="true" />
             </IconButton>
           </header>
 
           <div v-else class="flex justify-end px-3 pt-3">
-            <IconButton label="Close dialog" size="sm" @click="close">
+            <IconButton :label="t('actions.close')" size="sm" @click="close">
               <X class="size-4" aria-hidden="true" />
             </IconButton>
           </div>
@@ -59,8 +59,11 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { X } from '@lucide/vue'
 import IconButton from '@/ui/IconButton.vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -184,3 +187,4 @@ onBeforeUnmount(() => {
   }
 }
 </style>
+

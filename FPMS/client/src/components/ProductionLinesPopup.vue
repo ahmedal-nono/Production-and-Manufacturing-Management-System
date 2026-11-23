@@ -9,50 +9,57 @@
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div class="relative w-full sm:w-72">
-            <label for="line-search" class="sr-only">Search production lines</label>
+            <label for="line-search" class="sr-only">{{ t('productionLines.searchLabel') }}</label>
             <Search
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
               aria-hidden="true"
             />
             <input
               id="line-search"
               v-model="searchQuery"
               type="search"
-              placeholder="Search name, shift or work center"
+              :placeholder="t('productionLines.searchPlaceholder')"
               :class="searchControlClasses"
             />
           </div>
 
           <div class="w-full sm:w-44">
-            <label for="line-status-filter" class="sr-only">Filter by status</label>
+            <label for="line-status-filter" class="sr-only">{{ t('productionLines.filterStatus') }}</label>
             <select id="line-status-filter" v-model="statusFilter" :class="controlClasses">
-              <option value="all">All statuses</option>
-              <option value="Active">Active</option>
-              <option value="Maintenance">Maintenance</option>
-              <option value="Inactive">Inactive</option>
+              <option value="all">{{ t('common.allStatuses') }}</option>
+              <option value="Active">{{ t('enums.activeStatus.active') }}</option>
+              <option value="Maintenance">{{ t('enums.activeStatus.maintenance') }}</option>
+              <option value="Inactive">{{ t('enums.activeStatus.inactive') }}</option>
             </select>
           </div>
         </div>
 
         <Button v-if="canManage" class="w-full shrink-0 sm:w-auto" @click="openAddDialog">
           <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-          New line
+          {{ t('productionLines.new') }}
         </Button>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-fg-subtle" aria-live="polite">
-          <template v-if="loading">Loading production lines…</template>
+          <template v-if="loading">{{ t('productionLines.loading') }}</template>
           <template v-else>
-            Showing {{ filteredLines.length }} of {{ productionLines.length }}
-            {{ productionLines.length === 1 ? 'line' : 'lines' }}
-            <template v-if="productionLines.length"> · {{ activeCount }} active</template>
+            {{
+              t(
+                'productionLines.showing',
+                { shown: filteredLines.length, total: productionLines.length },
+                productionLines.length,
+              )
+            }}
+            <template v-if="productionLines.length">
+              {{ t('productionLines.activeSuffix', { count: activeCount }) }}
+            </template>
           </template>
         </p>
 
         <Button v-if="hasActiveFilters" variant="ghost" size="sm" @click="clearFilters">
           <template #icon><X class="size-4" aria-hidden="true" /></template>
-          Clear filters
+          {{ t('productionLines.clearFilters') }}
         </Button>
       </div>
 
@@ -65,32 +72,32 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ listError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchProductionLines">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchProductionLines">{{ t('productionLines.retry') }}</Button>
       </div>
 
       <!-- Desktop table -->
       <div v-else class="mt-3">
         <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Line</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Capacity</th>
-                <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">Shift</th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">OEE target</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('productionLines.columns.line') }}</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('productionLines.columns.status') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">{{ t('productionLines.columns.capacity') }}</th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">{{ t('productionLines.columns.shift') }}</th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">{{ t('productionLines.columns.oee') }}</th>
                 <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
-                  Maintenance
+                  {{ t('productionLines.columns.maintenance') }}
                 </th>
                 <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
-                  Work centers
+                  {{ t('productionLines.columns.workCenters') }}
                 </th>
                 <th
                   v-if="canManage"
                   scope="col"
-                  class="px-2 py-2.5 text-right font-semibold xl:px-3"
+                  class="px-2 py-2.5 text-end font-semibold xl:px-3"
                 >
-                  Actions
+                  {{ t('productionLines.columns.actions') }}
                 </th>
               </tr>
             </thead>
@@ -100,11 +107,15 @@
                 <td :colspan="canManage ? 8 : 7">
                   <EmptyState
                     :icon="Factory"
-                    :title="hasActiveFilters ? 'No matching production lines' : 'No production lines'"
+                    :title="
+                      hasActiveFilters
+                        ? t('productionLines.emptyMatchTitle')
+                        : t('productionLines.emptyTitle')
+                    "
                     :description="
                       hasActiveFilters
-                        ? 'Try a different search term or status.'
-                        : 'Production lines group the work centers and shifts that build each order.'
+                        ? t('productionLines.emptyMatchHint')
+                        : t('productionLines.emptyHint')
                     "
                   >
                     <Button
@@ -113,10 +124,10 @@
                       size="sm"
                       @click="clearFilters"
                     >
-                      Clear filters
+                      {{ t('productionLines.clearFilters') }}
                     </Button>
                     <Button v-else-if="canManage" size="sm" @click="openAddDialog">
-                      New line
+                      {{ t('productionLines.new') }}
                     </Button>
                   </EmptyState>
                 </td>
@@ -128,9 +139,11 @@
                   class="transition-colors hover:bg-surface-muted/60"
                 >
                   <td class="px-3 py-3">
-                    <p class="font-medium text-fg">{{ line.line_name }}</p>
+                    <p class="font-medium text-fg">
+                      <LocalizedText :en="line.line_name" :ar="line.line_name_ar" />
+                    </p>
                     <p class="mt-0.5 line-clamp-1 text-xs text-fg-subtle lg:hidden">
-                      {{ line.preferred_shift }} shift<template v-if="line.work_centers?.length">
+                      {{ shiftLabel(line) }}<template v-if="line.work_centers?.length">
                         · {{ formatWorkCenters(line.work_centers) }}</template
                       >
                     </p>
@@ -138,23 +151,23 @@
                       {{ formatWorkCenters(line.work_centers) }}
                     </p>
                     <p class="mt-0.5 text-xs text-fg-subtle xl:hidden">
-                      {{ line.maintenance_schedule }} maintenance
+                      {{ maintenanceLabel(line) }}
                     </p>
                   </td>
                   <td class="px-3 py-3">
-                    <Badge :tone="statusTone(line.status)" dot>{{ line.status }}</Badge>
+                    <Badge :tone="statusTone(line.status)" dot>{{ statusLabel(line.status) }}</Badge>
                   </td>
-                  <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                     {{ line.capacity_limit }}
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted lg:table-cell">
-                    {{ line.preferred_shift }}
+                    {{ shiftLabel(line) }}
                   </td>
-                  <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                  <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                     {{ line.oee_target }}%
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted xl:table-cell">
-                    {{ line.maintenance_schedule }}
+                    {{ maintenanceLabel(line) }}
                   </td>
                   <td class="hidden max-w-[16rem] px-3 py-3 xl:table-cell">
                     <p class="truncate text-fg-muted">{{ formatWorkCenters(line.work_centers) }}</p>
@@ -162,14 +175,14 @@
                   <td v-if="canManage" class="px-2 py-3 xl:px-3">
                     <div class="flex items-center justify-end gap-1">
                       <IconButton
-                        :label="`Edit ${line.line_name}`"
+                        :label="t('productionLines.editLabel', { name: pickLocalized(line.line_name, line.line_name_ar) })"
                         size="sm"
                         @click="openEditDialog(line)"
                       >
                         <Pencil class="size-4" aria-hidden="true" />
                       </IconButton>
                       <IconButton
-                        :label="`Delete ${line.line_name}`"
+                        :label="t('productionLines.deleteLabel', { name: pickLocalized(line.line_name, line.line_name_ar) })"
                         size="sm"
                         class="text-danger hover:bg-danger-soft hover:text-danger"
                         @click="deleteProductionLine(line)"
@@ -201,17 +214,23 @@
           <EmptyState
             v-else-if="filteredLines.length === 0"
             :icon="Factory"
-            :title="hasActiveFilters ? 'No matching production lines' : 'No production lines'"
+            :title="
+              hasActiveFilters
+                ? t('productionLines.emptyMatchTitle')
+                : t('productionLines.emptyTitle')
+            "
             :description="
               hasActiveFilters
-                ? 'Try a different search term or status.'
-                : 'Production lines group the work centers and shifts that build each order.'
+                ? t('productionLines.emptyMatchHint')
+                : t('productionLines.emptyHint')
             "
           >
             <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-              Clear filters
+              {{ t('productionLines.clearFilters') }}
             </Button>
-            <Button v-else-if="canManage" size="sm" @click="openAddDialog">New line</Button>
+            <Button v-else-if="canManage" size="sm" @click="openAddDialog">
+              {{ t('productionLines.new') }}
+            </Button>
           </EmptyState>
 
           <ul v-else class="grid gap-3">
@@ -222,36 +241,42 @@
             >
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="text-sm font-semibold text-fg">{{ line.line_name }}</p>
+                  <p class="text-sm font-semibold text-fg">
+                    <LocalizedText :en="line.line_name" :ar="line.line_name_ar" />
+                  </p>
                   <p class="mt-0.5 text-xs text-fg-subtle">
                     {{ formatWorkCenters(line.work_centers) }}
                   </p>
                 </div>
-                <Badge :tone="statusTone(line.status)" dot>{{ line.status }}</Badge>
+                <Badge :tone="statusTone(line.status)" dot>{{ statusLabel(line.status) }}</Badge>
               </div>
 
               <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <dt class="text-fg-subtle">Capacity</dt>
+                  <dt class="text-fg-subtle">{{ t('productionLines.columns.capacity') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ line.capacity_limit }}</dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">OEE target</dt>
+                  <dt class="text-fg-subtle">{{ t('productionLines.columns.oee') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ line.oee_target }}%</dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Shift</dt>
-                  <dd class="mt-0.5 font-medium text-fg">{{ line.preferred_shift }}</dd>
+                  <dt class="text-fg-subtle">{{ t('productionLines.columns.shift') }}</dt>
+                  <dd class="mt-0.5 font-medium text-fg">{{ shiftLabel(line) }}</dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Maintenance</dt>
-                  <dd class="mt-0.5 font-medium text-fg">{{ line.maintenance_schedule }}</dd>
+                  <dt class="text-fg-subtle">{{ t('productionLines.columns.maintenance') }}</dt>
+                  <dd class="mt-0.5 font-medium text-fg">{{ maintenanceLabel(line) }}</dd>
                 </div>
               </dl>
 
               <div v-if="canManage" class="mt-3 grid grid-cols-2 gap-2">
-                <Button variant="secondary" size="sm" @click="openEditDialog(line)">Edit</Button>
-                <Button variant="danger" size="sm" @click="deleteProductionLine(line)">Delete</Button>
+                <Button variant="secondary" size="sm" @click="openEditDialog(line)">
+                  {{ t('actions.edit') }}
+                </Button>
+                <Button variant="danger" size="sm" @click="deleteProductionLine(line)">
+                  {{ t('actions.delete') }}
+                </Button>
               </div>
             </li>
           </ul>
@@ -261,27 +286,52 @@
 
     <!-- Add / edit dialog -->
     <Popup
-      :title="editingLineId ? 'Edit production line' : 'New production line'"
+      :title="editingLineId ? t('productionLines.editTitle') : t('productionLines.createTitle')"
       size="lg"
       :visible="showFormDialog"
       @update:visible="closeFormDialog"
     >
       <form id="line-form" class="space-y-4" novalidate @submit.prevent="submitForm">
         <div class="grid gap-4 sm:grid-cols-2">
-          <Field label="Line name" html-for="line-name" required :error="formErrors.line_name">
+          <div class="min-w-0">
+            <Field
+              :label="t('productionLines.fields.name')"
+              html-for="line-name"
+              required
+              :error="formErrors.line_name"
+            >
+              <input
+                id="line-name"
+                v-model="form.line_name"
+                type="text"
+                maxlength="255"
+                dir="ltr"
+                :placeholder="t('productionLines.placeholders.name')"
+                :class="controlClasses"
+                :aria-invalid="formErrors.line_name ? true : undefined"
+                @input="clearFormError('line_name')"
+              />
+            </Field>
+            <label for="line-name-ar" class="mt-2 mb-1 block text-xs font-medium text-fg-subtle">
+              {{ t('common.arabic') }}
+            </label>
             <input
-              id="line-name"
-              v-model="form.line_name"
+              id="line-name-ar"
+              v-model="form.line_name_ar"
               type="text"
               maxlength="255"
-              placeholder="Electronics Assembly"
+              dir="rtl"
+              lang="ar"
               :class="controlClasses"
-              :aria-invalid="formErrors.line_name ? true : undefined"
-              @input="clearFormError('line_name')"
             />
-          </Field>
+          </div>
 
-          <Field label="Status" html-for="line-status" required :error="formErrors.status">
+          <Field
+            :label="t('productionLines.fields.status')"
+            html-for="line-status"
+            required
+            :error="formErrors.status"
+          >
             <select
               id="line-status"
               v-model="form.status"
@@ -289,16 +339,16 @@
               :aria-invalid="formErrors.status ? true : undefined"
               @change="clearFormError('status')"
             >
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
+              <option value="Active">{{ t('enums.activeStatus.active') }}</option>
+              <option value="Inactive">{{ t('enums.activeStatus.inactive') }}</option>
             </select>
           </Field>
 
           <Field
-            label="Capacity limit"
+            :label="t('productionLines.fields.capacity')"
             html-for="line-capacity"
             required
-            hint="Units this line can run per shift."
+            :hint="t('productionLines.fields.capacityHint')"
             :error="formErrors.capacity_limit"
           >
             <input
@@ -308,7 +358,7 @@
               inputmode="numeric"
               min="1"
               step="1"
-              placeholder="50"
+              :placeholder="t('productionLines.placeholders.capacity')"
               :class="controlClasses"
               :aria-invalid="formErrors.capacity_limit ? true : undefined"
               @input="clearFormError('capacity_limit')"
@@ -316,10 +366,10 @@
           </Field>
 
           <Field
-            label="OEE target"
+            :label="t('productionLines.fields.oee')"
             html-for="line-oee"
             required
-            hint="Overall equipment effectiveness, 0–100%."
+            :hint="t('productionLines.fields.oeeHint')"
             :error="formErrors.oee_target"
           >
             <input
@@ -330,7 +380,7 @@
               min="0"
               max="100"
               step="1"
-              placeholder="90"
+              :placeholder="t('productionLines.placeholders.oee')"
               :class="controlClasses"
               :aria-invalid="formErrors.oee_target ? true : undefined"
               @input="clearFormError('oee_target')"
@@ -338,7 +388,7 @@
           </Field>
 
           <Field
-            label="Maintenance schedule"
+            :label="t('productionLines.fields.maintenance')"
             html-for="line-maintenance"
             required
             :error="formErrors.maintenance_schedule"
@@ -351,13 +401,13 @@
               @change="clearFormError('maintenance_schedule')"
             >
               <option v-for="option in maintenanceOptions" :key="option" :value="option">
-                {{ option }}
+                {{ enumLabel('maintenance', option) }}
               </option>
             </select>
           </Field>
 
           <Field
-            label="Preferred shift"
+            :label="t('productionLines.fields.shift')"
             html-for="line-shift"
             required
             :error="formErrors.preferred_shift"
@@ -370,30 +420,34 @@
               @change="clearFormError('preferred_shift')"
             >
               <option v-for="shift in shiftOptions" :key="shift" :value="shift">
-                {{ shift }}
+                {{ enumLabel('shift', shift) }}
               </option>
             </select>
           </Field>
         </div>
 
         <fieldset class="min-w-0">
-          <legend class="text-sm font-medium text-fg">Work centers</legend>
+          <legend class="text-sm font-medium text-fg">
+            {{ t('productionLines.fields.workCenters') }}
+          </legend>
           <p class="mt-0.5 text-sm text-fg-muted">
-            Pick the work centers this line can route work to.
+            {{ t('productionLines.fields.workCentersHint') }}
           </p>
 
           <p v-if="workCentersLoading" class="mt-2 text-sm text-fg-muted">
-            Loading work centers…
+            {{ t('productionLines.fields.loadingWorkCenters') }}
           </p>
           <div
             v-else-if="workCentersError"
             class="mt-2 flex flex-wrap items-center gap-2 text-sm text-danger"
           >
             <span>{{ workCentersError }}</span>
-            <Button variant="secondary" size="sm" @click="fetchWorkCenters">Retry</Button>
+            <Button variant="secondary" size="sm" @click="fetchWorkCenters">
+              {{ t('productionLines.retry') }}
+            </Button>
           </div>
           <p v-else-if="!workCenters.length" class="mt-2 text-sm text-fg-muted">
-            No work centers available yet.
+            {{ t('productionLines.fields.noWorkCenters') }}
           </p>
           <div v-else class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <label
@@ -412,7 +466,9 @@
                 :value="center.id"
                 class="size-4 shrink-0 rounded border-line accent-accent"
               />
-              <span class="min-w-0 flex-1 truncate">{{ center.name }}</span>
+              <span class="min-w-0 flex-1 truncate">
+                <LocalizedText :en="center.name" :ar="center.name_ar" :show-missing="false" />
+              </span>
               <span v-if="center.code" class="text-xs text-fg-subtle">{{ center.code }}</span>
             </label>
           </div>
@@ -421,9 +477,11 @@
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" :disabled="saving" @click="closeFormDialog">Cancel</Button>
+          <Button variant="secondary" :disabled="saving" @click="closeFormDialog">
+            {{ t('actions.cancel') }}
+          </Button>
           <Button type="submit" form="line-form" :loading="saving">
-            {{ editingLineId ? 'Save changes' : 'Create line' }}
+            {{ editingLineId ? t('productionLines.saveChanges') : t('productionLines.create') }}
           </Button>
         </div>
       </template>
@@ -433,6 +491,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { CircleAlert, Factory, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 import Popup from '@/components/popup.vue'
@@ -442,20 +501,27 @@ import Badge from '@/ui/Badge.vue'
 import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import Field from '@/ui/Field.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
+import { enumLabel, pickLocalized } from '@/i18n/helpers'
+
+const { t } = useI18n()
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
 interface ProductionLine {
   id: number
   line_name: string
+  line_name_ar?: string
   capacity_limit: number
   maintenance_schedule: string
+  maintenance_schedule_ar?: string
   preferred_shift: string
+  preferred_shift_ar?: string
   status: string
   oee_target: number
   work_centers?: number[]
@@ -464,16 +530,20 @@ interface ProductionLine {
 interface WorkCenter {
   id: number
   name: string
+  name_ar?: string
   code?: string
 }
 
 interface LineForm {
   line_name: string
+  line_name_ar: string
   capacity_limit: string
   oee_target: string
   status: string
   maintenance_schedule: string
+  maintenance_schedule_ar: string
   preferred_shift: string
+  preferred_shift_ar: string
   work_centers: number[]
 }
 
@@ -509,11 +579,14 @@ const formErrors = ref<Record<string, string>>({})
 
 const emptyForm = (): LineForm => ({
   line_name: '',
+  line_name_ar: '',
   capacity_limit: '',
   oee_target: '',
   status: 'Active',
   maintenance_schedule: 'Weekly',
+  maintenance_schedule_ar: '',
   preferred_shift: 'Morning',
+  preferred_shift_ar: '',
   work_centers: [],
 })
 
@@ -543,10 +616,25 @@ const activeCount = computed(
 const workCenterName = (id: number) => workCenters.value.find((center) => center.id === id)?.name
 
 const formatWorkCenters = (ids?: number[]) => {
-  if (!ids?.length) return 'No work centers'
+  if (!ids?.length) return t('productionLines.noWorkCenters')
   const names = ids.map(workCenterName).filter(Boolean)
-  return names.length ? names.join(', ') : 'No work centers'
+  return names.length ? names.join(', ') : t('productionLines.noWorkCenters')
 }
+
+const shiftLabel = (line: ProductionLine) =>
+  pickLocalized(line.preferred_shift, line.preferred_shift_ar) || '—'
+
+const maintenanceLabel = (line: ProductionLine) =>
+  pickLocalized(line.maintenance_schedule, line.maintenance_schedule_ar) || '—'
+
+const statusLabel = (status: string) =>
+  status === 'Active'
+    ? t('enums.activeStatus.active')
+    : status === 'Inactive'
+      ? t('enums.activeStatus.inactive')
+      : status === 'Maintenance'
+        ? t('enums.activeStatus.maintenance')
+        : status
 
 const filteredLines = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
@@ -557,7 +645,13 @@ const filteredLines = computed(() => {
     if (!query) return true
 
     const centerNames = (line.work_centers ?? []).map(workCenterName).filter(Boolean)
-    return [line.line_name, line.preferred_shift, line.maintenance_schedule, ...centerNames].some(
+    return [
+      line.line_name,
+      line.line_name_ar,
+      line.preferred_shift,
+      line.maintenance_schedule,
+      ...centerNames,
+    ].some(
       (value) => (value ?? '').toLowerCase().includes(query),
     )
   })
@@ -589,7 +683,7 @@ const fetchProductionLines = async () => {
     productionLines.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to fetch production lines:', error)
-    listError.value = 'Failed to load production lines.'
+    listError.value = t('productionLines.loadFailed')
   } finally {
     loading.value = false
   }
@@ -603,7 +697,7 @@ const fetchWorkCenters = async () => {
     workCenters.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Failed to fetch work centers:', error)
-    workCentersError.value = 'Could not load work centers.'
+    workCentersError.value = t('productionLines.workCentersFailed')
   } finally {
     workCentersLoading.value = false
   }
@@ -615,11 +709,14 @@ const resetForm = (source?: ProductionLine) => {
     source
       ? {
           line_name: source.line_name ?? '',
+          line_name_ar: source.line_name_ar ?? '',
           capacity_limit: String(source.capacity_limit ?? ''),
           oee_target: String(source.oee_target ?? ''),
           status: source.status || 'Active',
           maintenance_schedule: source.maintenance_schedule || 'Weekly',
+          maintenance_schedule_ar: source.maintenance_schedule_ar ?? '',
           preferred_shift: source.preferred_shift || 'Morning',
+          preferred_shift_ar: source.preferred_shift_ar ?? '',
           work_centers: [...(source.work_centers ?? [])],
         }
       : emptyForm(),
@@ -652,18 +749,18 @@ const closeFormDialog = () => {
 const validateForm = () => {
   const errors: Record<string, string> = {}
   const name = form.line_name.trim()
-  if (!name) errors.line_name = 'Line name is required'
+  if (!name) errors.line_name = t('productionLines.errors.nameRequired')
 
   const capacity = Number(form.capacity_limit)
-  if (form.capacity_limit === '') errors.capacity_limit = 'Capacity limit is required'
+  if (form.capacity_limit === '') errors.capacity_limit = t('productionLines.errors.capacityRequired')
   else if (!Number.isInteger(capacity) || capacity < 1) {
-    errors.capacity_limit = 'Enter a whole number of at least 1'
+    errors.capacity_limit = t('productionLines.errors.capacityWhole')
   }
 
   const oee = Number(form.oee_target)
-  if (form.oee_target === '') errors.oee_target = 'OEE target is required'
+  if (form.oee_target === '') errors.oee_target = t('productionLines.errors.oeeRequired')
   else if (!Number.isInteger(oee) || oee < 0 || oee > 100) {
-    errors.oee_target = 'Enter a whole number between 0 and 100'
+    errors.oee_target = t('productionLines.errors.oeeRange')
   }
 
   return errors
@@ -681,18 +778,21 @@ const submitForm = async () => {
 
   formErrors.value = validateForm()
   if (Object.keys(formErrors.value).length) {
-    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    toast.error(t('productionLines.errors.checkFields'), t('productionLines.errors.checkFieldsHint'))
     return
   }
 
   saving.value = true
   const payload = {
     line_name: form.line_name.trim(),
+    line_name_ar: form.line_name_ar.trim(),
     capacity_limit: Number(form.capacity_limit),
     oee_target: Number(form.oee_target),
     status: form.status,
     maintenance_schedule: form.maintenance_schedule,
+    maintenance_schedule_ar: form.maintenance_schedule_ar.trim(),
     preferred_shift: form.preferred_shift,
+    preferred_shift_ar: form.preferred_shift_ar.trim(),
     work_centers: form.work_centers,
   }
 
@@ -701,17 +801,17 @@ const submitForm = async () => {
       const { data } = await axios.put(`${LINES_URL}${editingLineId.value}/`, payload)
       const index = productionLines.value.findIndex((line) => line.id === editingLineId.value)
       if (index !== -1) productionLines.value[index] = data
-      toast.success('Production line updated', payload.line_name)
+      toast.success(t('productionLines.updated'), pickLocalized(payload.line_name, payload.line_name_ar))
     } else {
       const { data } = await axios.post(LINES_URL, payload)
       productionLines.value.push(data)
-      toast.success('Production line created', payload.line_name)
+      toast.success(t('productionLines.created'), pickLocalized(payload.line_name, payload.line_name_ar))
     }
     showFormDialog.value = false
   } catch (error: any) {
     console.error('Failed to save production line:', error)
     applyApiErrors(error?.response?.data)
-    toast.error('Could not save the production line', 'Please check the highlighted fields.')
+    toast.error(t('productionLines.saveFailed'), t('validation.fixErrors'))
   } finally {
     saving.value = false
   }
@@ -719,9 +819,11 @@ const submitForm = async () => {
 
 const deleteProductionLine = async (line: ProductionLine) => {
   const confirmed = await confirmAction({
-    title: 'Delete production line?',
-    message: `“${line.line_name}” will be removed permanently.`,
-    confirmLabel: 'Delete line',
+    title: t('productionLines.deleteTitle'),
+    message: t('productionLines.deleteMessage', {
+      name: pickLocalized(line.line_name, line.line_name_ar),
+    }),
+    confirmLabel: t('productionLines.deleteConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -733,11 +835,11 @@ const deleteProductionLine = async (line: ProductionLine) => {
 
   try {
     await axios.delete(`${LINES_URL}${line.id}/`)
-    toast.success('Production line deleted', line.line_name)
+    toast.success(t('productionLines.deleted'), pickLocalized(line.line_name, line.line_name_ar))
   } catch (error) {
     console.error('Failed to delete production line:', error)
     if (removed) productionLines.value.splice(index, 0, removed)
-    toast.error('Could not delete the production line', 'It was restored — please try again.')
+    toast.error(t('productionLines.deleteFailed'), t('productionLines.deleteRestored'))
   }
 }
 

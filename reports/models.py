@@ -11,9 +11,12 @@ class Issue(models.Model):
     ]
 
     category = models.CharField(max_length=100)
+    category_ar = models.CharField(max_length=255, blank=True, default='')
     affected_item = models.CharField(max_length=100)
+    affected_item_ar = models.CharField(max_length=255, blank=True, default='')
     priority = models.CharField(max_length=10, choices=PRIORITY_CHOICES)
     description = models.TextField()
+    description_ar = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -57,7 +60,9 @@ class Report(models.Model):
 
 class ReportTemplate(models.Model):
     name = models.CharField(max_length=100)
+    name_ar = models.CharField(max_length=255, blank=True, default='')
     description = models.TextField()
+    description_ar = models.TextField(blank=True, default='')
     template_type = models.CharField(max_length=50, choices=[
         ('production', 'Production'),
         ('quality', 'Quality'),

@@ -1,0 +1,76 @@
+{
+  "qualityInspection": {
+    "searchLabel": "Search work orders",
+    "searchPlaceholder": "Search by name, ID or line",
+    "allStatuses": "All Statuses",
+    "loading": "Loading work orders…",
+    "showing": "Showing {shown} of {total} work order | Showing {shown} of {total} work orders",
+    "retry": "Retry",
+    "loadFailed": "Failed to load work orders",
+    "columns": {
+      "workOrder": "Work order",
+      "name": "Name",
+      "line": "Line",
+      "dueDate": "Due date",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching work orders",
+    "emptyMatchHint": "Try a different search term or status.",
+    "emptyTitle": "No work orders to inspect",
+    "emptyHint": "Work orders appear here as soon as production schedules them.",
+    "clearFilters": "Clear filters",
+    "startInspection": "Start inspection",
+    "productionLine": "Production line",
+    "due": "Due {date}",
+    "checklist": "Checklist",
+    "answered": "{done} of {total} answered",
+    "answeredItems": "{done} of {total} checklist items answered",
+    "resultFor": "Result for {name}",
+    "notesFor": "Notes for {name}",
+    "notesPlaceholder": "Add notes (optional)",
+    "pass": "Pass",
+    "fail": "Fail",
+    "addPhoto": "Add photo",
+    "changePhoto": "Change photo",
+    "noJobCards": "This work order has no job cards yet. You can still record a defect and a decision.",
+    "defectLogging": "Defect logging",
+    "fields": {
+      "defectType": "Defect type",
+      "severity": "Severity",
+      "affectedComponent": "Affected component",
+      "description": "Description"
+    },
+    "placeholders": {
+      "selectType": "Select type",
+      "component": "Enter component",
+      "description": "Enter defect details"
+    },
+    "severityLabel": "Defect severity",
+    "finalDecision": "Final decision",
+    "decisions": {
+      "approve": "Approve",
+      "approveHint": "Output meets the spec",
+      "rework": "Rework",
+      "reworkHint": "Fix it and inspect again",
+      "reject": "Reject",
+      "rejectHint": "Scrap this output"
+    },
+    "cancel": "Cancel",
+    "submit": "Submit inspection",
+    "submitted": "Inspection submitted",
+    "submittedNotification": "Inspection submitted for WO-{id}",
+    "submitFailed": "Failed to submit inspection",
+    "jobCardsFailed": "Could not load the job cards for this work order",
+    "noSelectedWorkOrder": "No work order selected",
+    "decisionRequired": "Please select a final decision (Approve / Rework / Reject)",
+    "unknownLine": "Unknown"
+  },
+  "enums": {
+    "defectCategory": {
+      "material_flaw": "Material Flaw",
+      "dimension_error": "Dimension Error",
+      "assembly_fault": "Assembly Fault"
+    }
+  }
+}

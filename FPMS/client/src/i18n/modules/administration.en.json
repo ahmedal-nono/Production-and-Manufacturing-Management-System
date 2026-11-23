@@ -1,0 +1,209 @@
+{
+  "administration": {
+    "title": "Administration",
+    "description": "Monitor system health, audit user activity, manage accounts and back up data.",
+    "refreshHealth": "Refresh health",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "clearFilters": "Clear filters",
+    "close": "Close",
+    "tabs": {
+      "system": "System health",
+      "activity": "Activity log",
+      "users": "Users",
+      "backup": "Backup"
+    },
+    "health": {
+      "title": "System performance",
+      "subtitle": "Live metrics from the application host",
+      "loadFailed": "Failed to load host metrics.",
+      "lastUpdated": "Last updated: {value}",
+      "meterLabel": "{label}: {value} percent",
+      "labels": {
+        "cpu": "CPU usage",
+        "memory": "Memory usage",
+        "diskUsage": "Disk usage",
+        "diskSpace": "Disk space",
+        "responseTime": "Response time"
+      },
+      "values": {
+        "percent": "{value}%",
+        "diskSpace": "{value} GB available",
+        "milliseconds": "{value} ms"
+      },
+      "status": {
+        "refreshing": "Refreshing",
+        "attention": "Needs attention",
+        "healthy": "Healthy",
+        "noData": "No data"
+      }
+    },
+    "rum": {
+      "title": "Web vitals",
+      "subtitle": "Browser samples · last {days} days",
+      "empty": "No browser samples yet.",
+      "samples": "Samples",
+      "topPages": "Top pages (p75)",
+      "columns": {
+        "page": "Page",
+        "count": "Count"
+      },
+      "milliseconds": "{value} ms",
+      "loadFailed": "Could not load web vitals",
+      "loadFailedHint": "The browser sample summary is unavailable."
+    },
+    "activity": {
+      "searchLabel": "Search activity log",
+      "searchPlaceholder": "Search user, email or action",
+      "filterLabel": "Filter by action",
+      "allActions": "All actions",
+      "loading": "Loading activity…",
+      "unavailable": "Activity log unavailable",
+      "showing": "Showing {shown} of {total} records",
+      "pageOf": "page {page} of {pages}",
+      "loadFailed": "Failed to load the activity log.",
+      "columns": {
+        "user": "User",
+        "action": "Action",
+        "email": "Email",
+        "ip": "IP address",
+        "when": "When"
+      },
+      "unknownUser": "Unknown user",
+      "noEmail": "No email",
+      "record": "Record",
+      "model": "Model",
+      "system": "System",
+      "emptyMatchTitle": "No matching activity",
+      "emptyTitle": "No activity recorded",
+      "emptyMatchHint": "Try a different search term or action.",
+      "emptyHint": "User actions appear here as soon as they are logged.",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "users": {
+      "searchLabel": "Search users",
+      "searchPlaceholder": "Search name, email or department",
+      "roleFilterLabel": "Filter by role",
+      "allRoles": "All roles",
+      "create": "Create user",
+      "loading": "Loading users…",
+      "unavailable": "User accounts unavailable",
+      "showing": "Showing {shown} of {total} user | Showing {shown} of {total} users",
+      "loadFailed": "Failed to load user accounts.",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "contact": "Contact",
+        "department": "Department",
+        "role": "Role",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "noContact": "No contact",
+      "noDepartment": "No department",
+      "editAria": "Edit {name}",
+      "deleteAria": "Delete {name}",
+      "emptyMatchTitle": "No matching users",
+      "emptyTitle": "No user accounts",
+      "emptyMatchHint": "Try a different search term or role.",
+      "emptyHint": "Create an account to give a teammate access."
+    },
+    "userForm": {
+      "titleEdit": "Edit user",
+      "titleCreate": "Create user",
+      "fields": {
+        "fullName": "Full name",
+        "email": "Email",
+        "contact": "Contact number",
+        "department": "Department",
+        "role": "Role",
+        "status": "Status",
+        "password": "Password",
+        "newPassword": "New password"
+      },
+      "placeholders": {
+        "fullName": "Jane Cooper",
+        "email": "jane{'@'}company.com",
+        "contact": "+1 555 0100",
+        "department": "Production",
+        "password": "At least 8 characters"
+      },
+      "passwordHint": "Leave blank to keep the current password.",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "save": "Save changes",
+      "create": "Create user",
+      "errors": {
+        "fullName": "A full name is required",
+        "email": "An email is required",
+        "emailInvalid": "Enter a valid email address",
+        "role": "A role is required",
+        "password": "A password is required",
+        "passwordLength": "Use at least 8 characters",
+        "saveFailed": "Could not save the user"
+      },
+      "toasts": {
+        "created": "User created",
+        "updated": "User updated",
+        "deleteTitle": "Delete user?",
+        "deleteMessage": "{name} will lose access immediately. This cannot be undone.",
+        "deleteConfirm": "Delete user",
+        "deleted": "User deleted",
+        "deleteFailed": "Could not delete the user",
+        "nothingChanged": "Nothing was changed — please try again."
+      }
+    },
+    "backup": {
+      "working": "Working on backups…",
+      "unavailable": "Backups unavailable",
+      "available": "{count} backup available | {count} backups available",
+      "create": "Create backup",
+      "loadFailed": "Failed to load backups.",
+      "columns": {
+        "backup": "Backup",
+        "created": "Created",
+        "file": "File",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "emptyTitle": "No backups yet",
+      "emptyHint": "Create a snapshot of the database before risky changes.",
+      "downloadAria": "Download backup {id}",
+      "restoreAria": "Restore backup {id}",
+      "download": "Download",
+      "restore": "Restore",
+      "downloadStarted": "Download started",
+      "downloadFailed": "Could not download the backup",
+      "toasts": {
+        "created": "Backup created",
+        "createdHint": "The snapshot is ready to download.",
+        "failed": "Backup failed",
+        "failedHint": "The backup job did not complete.",
+        "createFailed": "Could not create the backup",
+        "createFailedHint": "Please check the server logs and retry.",
+        "stillRunning": "Backup is still running. Start `manage.py run_worker` and try again.",
+        "noJobId": "The server did not return a job id.",
+        "restoreTitle": "Restore this backup?",
+        "restoreMessage": "Current data will be overwritten with the contents of the selected snapshot. This cannot be undone.",
+        "restoreConfirm": "Restore database",
+        "restored": "Database restored",
+        "restoredHint": "Backup #{id} has been applied.",
+        "restoreIncomplete": "Restore did not complete",
+        "restoreIncompleteHint": "Check the server logs for details.",
+        "restoreFailed": "Could not restore the backup",
+        "restoreFailedHint": "Please check the server logs and retry.",
+        "tryAgain": "Please try again."
+      }
+    }
+  },
+  "enums": {
+    "backupStatus": {
+      "ready": "Ready",
+      "pending": "Pending",
+      "running": "Running",
+      "failed": "Failed",
+      "completed": "Completed"
+    }
+  }
+}

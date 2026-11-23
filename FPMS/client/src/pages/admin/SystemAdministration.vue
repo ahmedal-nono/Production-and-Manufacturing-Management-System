@@ -1,13 +1,13 @@
 <template>
   <div>
     <PageHeader
-      title="Administration"
-      description="Monitor system health, audit user activity, manage accounts and back up data."
+      :title="t('administration.title')"
+      :description="t('administration.description')"
     >
       <template #actions>
         <Button variant="secondary" size="sm" :loading="healthLoading" @click="fetchHealthMetrics">
           <template #icon><RefreshCw class="size-4" aria-hidden="true" /></template>
-          Refresh health
+          {{ t('administration.refreshHealth') }}
         </Button>
       </template>
     </PageHeader>
@@ -17,7 +17,10 @@
     <div class="mt-4">
       <!-- ─── System health ───────────────────────────────────────────── -->
       <div v-if="current === 'system'" class="grid gap-4 lg:grid-cols-2">
-        <Card title="System performance" subtitle="Live metrics from the application host">
+        <Card
+          :title="t('administration.health.title')"
+          :subtitle="t('administration.health.subtitle')"
+        >
           <template #actions>
             <Badge :tone="healthTone" dot>{{ healthLabel }}</Badge>
           </template>
@@ -41,9 +44,11 @@
           >
             <p class="flex items-start gap-2">
               <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>Failed to load host metrics.</span>
+              <span>{{ t('administration.health.loadFailed') }}</span>
             </p>
-            <Button variant="secondary" size="sm" @click="fetchHealthMetrics">Retry</Button>
+            <Button variant="secondary" size="sm" @click="fetchHealthMetrics">
+              {{ t('administration.retry') }}
+            </Button>
           </div>
 
           <template v-else>
@@ -74,7 +79,12 @@
                   :aria-valuenow="metric.percent"
                   aria-valuemin="0"
                   aria-valuemax="100"
-                  :aria-label="`${metric.label}: ${metric.percent} percent`"
+                  :aria-label="
+                    t('administration.health.meterLabel', {
+                      label: metric.label,
+                      value: metric.percent,
+                    })
+                  "
                 >
                   <div
                     class="h-full rounded-full transition-[width] duration-300"
@@ -86,20 +96,27 @@
             </dl>
 
             <p class="mt-3 text-xs text-fg-subtle" aria-live="polite">
-              Last updated: {{ formatDateTime(healthMetrics.timestamp) }}
+              {{
+                t('administration.health.lastUpdated', {
+                  value: formatDateTime(healthMetrics.timestamp),
+                })
+              }}
             </p>
           </template>
         </Card>
 
-        <Card title="Web vitals" :subtitle="`Browser samples · last ${rumSummary.window_days} days`">
+        <Card
+          :title="t('administration.rum.title')"
+          :subtitle="t('administration.rum.subtitle', { days: rumSummary.window_days })"
+        >
           <template #actions>
             <Button variant="ghost" size="sm" :loading="rumLoading" @click="fetchRumSummary">
-              Refresh
+              {{ t('administration.refresh') }}
             </Button>
           </template>
 
           <p v-if="!rumSummary.sample_count" class="py-6 text-center text-sm text-fg-muted">
-            No browser samples yet.
+            {{ t('administration.rum.empty') }}
           </p>
 
           <template v-else>
@@ -115,7 +132,7 @@
                 </p>
               </div>
               <div class="rounded-card border border-line bg-surface-muted/60 p-3">
-                <p class="text-xs text-fg-subtle">Samples</p>
+                <p class="text-xs text-fg-subtle">{{ t('administration.rum.samples') }}</p>
                 <p class="tabular mt-1 text-sm font-semibold text-fg">
                   {{ rumSummary.sample_count }}
                 </p>
@@ -126,17 +143,21 @@
               <summary
                 class="cursor-pointer rounded-control text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                Top pages (p75)
+                {{ t('administration.rum.topPages') }}
               </summary>
               <div class="mt-2 hidden overflow-x-auto rounded-card border border-line 2xl:block">
-                <table class="w-full text-left text-sm">
+                <table class="w-full text-start text-sm">
                   <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
                     <tr>
-                      <th scope="col" class="px-3 py-2 font-semibold">Page</th>
+                      <th scope="col" class="px-3 py-2 font-semibold">
+                        {{ t('administration.rum.columns.page') }}
+                      </th>
                       <th scope="col" class="px-3 py-2 font-semibold">LCP</th>
                       <th scope="col" class="px-3 py-2 font-semibold">CLS</th>
                       <th scope="col" class="px-3 py-2 font-semibold">INP</th>
-                      <th scope="col" class="px-3 py-2 text-right font-semibold">Count</th>
+                      <th scope="col" class="px-3 py-2 text-end font-semibold">
+                        {{ t('administration.rum.columns.count') }}
+                      </th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-line">
@@ -151,7 +172,7 @@
                       <td class="px-3 py-2 text-fg-muted tabular-nums">
                         {{ formatVital('INP', page.inp_p75) }}
                       </td>
-                      <td class="px-3 py-2 text-right text-fg-muted tabular-nums">
+                      <td class="px-3 py-2 text-end text-fg-muted tabular-nums">
                         {{ page.count }}
                       </td>
                     </tr>
@@ -185,8 +206,8 @@
                         {{ formatVital('INP', page.inp_p75) }}
                       </dd>
                     </div>
-                    <div class="text-right">
-                      <dt class="text-fg-subtle">Count</dt>
+                    <div class="text-end">
+                      <dt class="text-fg-subtle">{{ t('administration.rum.columns.count') }}</dt>
                       <dd class="tabular-nums text-fg">{{ page.count }}</dd>
                     </div>
                   </dl>
@@ -205,31 +226,35 @@
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div class="relative w-full sm:w-64">
-              <label for="activity-search" class="sr-only">Search activity log</label>
+              <label for="activity-search" class="sr-only">
+                {{ t('administration.activity.searchLabel') }}
+              </label>
               <Search
-                class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+                class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
                 aria-hidden="true"
               />
               <input
                 id="activity-search"
                 v-model="logSearch"
                 type="search"
-                placeholder="Search user, email or action"
+                :placeholder="t('administration.activity.searchPlaceholder')"
                 :class="searchControlClasses"
                 @input="onSearchInput"
               />
             </div>
 
             <div class="w-full sm:w-40">
-              <label for="activity-action" class="sr-only">Filter by action</label>
+              <label for="activity-action" class="sr-only">
+                {{ t('administration.activity.filterLabel') }}
+              </label>
               <select
                 id="activity-action"
                 v-model="logFilter"
                 :class="controlClasses"
                 @change="fetchActivityLogs(1)"
               >
-                <option value="all">All actions</option>
-                <option value="login">Login</option>
+                <option value="all">{{ t('administration.activity.allActions') }}</option>
+                <option value="login">{{ enumLabel('activityAction', 'login') }}</option>
               </select>
             </div>
           </div>
@@ -241,17 +266,32 @@
             @click="fetchActivityLogs(currentPage)"
           >
             <template #icon><RefreshCw class="size-4" aria-hidden="true" /></template>
-            Refresh
+            {{ t('administration.refresh') }}
           </Button>
         </div>
 
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p class="text-xs text-fg-subtle" aria-live="polite">
-            <template v-if="logsLoading">Loading activity…</template>
-            <template v-else-if="logsError">Activity log unavailable</template>
+            <template v-if="logsLoading">{{ t('administration.activity.loading') }}</template>
+            <template v-else-if="logsError">
+              {{ t('administration.activity.unavailable') }}
+            </template>
             <template v-else>
-              Showing {{ activityLogs.length }} of {{ logsTotal }} records
-              <template v-if="totalPages > 1"> · page {{ currentPage }} of {{ totalPages }}</template>
+              {{
+                t('administration.activity.showing', {
+                  shown: activityLogs.length,
+                  total: logsTotal,
+                })
+              }}
+              <template v-if="totalPages > 1">
+                ·
+                {{
+                  t('administration.activity.pageOf', {
+                    page: currentPage,
+                    pages: totalPages,
+                  })
+                }}
+              </template>
             </template>
           </p>
 
@@ -262,7 +302,7 @@
             @click="clearLogFilters"
           >
             <template #icon><X class="size-4" aria-hidden="true" /></template>
-            Clear filters
+            {{ t('administration.clearFilters') }}
           </Button>
         </div>
 
@@ -273,23 +313,33 @@
         >
           <p class="flex items-start gap-2">
             <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>Failed to load the activity log.</span>
+            <span>{{ t('administration.activity.loadFailed') }}</span>
           </p>
-          <Button variant="secondary" size="sm" @click="fetchActivityLogs(currentPage)">Retry</Button>
+          <Button variant="secondary" size="sm" @click="fetchActivityLogs(currentPage)">
+            {{ t('administration.retry') }}
+          </Button>
         </div>
 
         <div v-else class="mt-3">
           <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-            <table class="w-full text-left text-sm">
+            <table class="w-full text-start text-sm">
               <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
                 <tr>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">User</th>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">Action</th>
-                  <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">Email</th>
-                  <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
-                    IP address
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.activity.columns.user') }}
                   </th>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">When</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.activity.columns.action') }}
+                  </th>
+                  <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                    {{ t('administration.activity.columns.email') }}
+                  </th>
+                  <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                    {{ t('administration.activity.columns.ip') }}
+                  </th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.activity.columns.when') }}
+                  </th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-line">
@@ -298,11 +348,15 @@
                   <td colspan="5">
                     <EmptyState
                       :icon="Activity"
-                      :title="hasLogFilters ? 'No matching activity' : 'No activity recorded'"
+                      :title="
+                        hasLogFilters
+                          ? t('administration.activity.emptyMatchTitle')
+                          : t('administration.activity.emptyTitle')
+                      "
                       :description="
                         hasLogFilters
-                          ? 'Try a different search term or action.'
-                          : 'User actions appear here as soon as they are logged.'
+                          ? t('administration.activity.emptyMatchHint')
+                          : t('administration.activity.emptyHint')
                       "
                     >
                       <Button
@@ -311,7 +365,7 @@
                         size="sm"
                         @click="clearLogFilters"
                       >
-                        Clear filters
+                        {{ t('administration.clearFilters') }}
                       </Button>
                     </EmptyState>
                   </td>
@@ -323,17 +377,20 @@
                   class="transition-colors hover:bg-surface-muted/60"
                 >
                   <td class="px-3 py-3">
-                    <p class="font-medium text-fg">{{ activity.user || 'Unknown user' }}</p>
+                    <p class="font-medium text-fg">
+                      {{ activity.user || t('administration.activity.unknownUser') }}
+                    </p>
                     <p class="mt-0.5 text-xs text-fg-subtle tabular-nums">
-                      #{{ activity.id }} · {{ activity.model || 'system' }}
+                      #{{ activity.id }} ·
+                      {{ activity.model || t('administration.activity.system') }}
                     </p>
                     <p class="mt-0.5 line-clamp-1 text-xs text-fg-subtle lg:hidden">
-                      {{ activity.details?.email || 'No email' }}
+                      {{ activity.details?.email || t('administration.activity.noEmail') }}
                     </p>
                   </td>
                   <td class="px-3 py-3">
-                    <Badge :tone="actionTone(activity.action)" dot class="capitalize">
-                      {{ activity.action }}
+                    <Badge :tone="actionTone(activity.action)" dot>
+                      {{ enumLabel('activityAction', activity.action) }}
                     </Badge>
                   </td>
                   <td class="hidden max-w-[16rem] px-3 py-3 lg:table-cell">
@@ -368,15 +425,19 @@
             <EmptyState
               v-else-if="!activityLogs.length"
               :icon="Activity"
-              :title="hasLogFilters ? 'No matching activity' : 'No activity recorded'"
+              :title="
+                hasLogFilters
+                  ? t('administration.activity.emptyMatchTitle')
+                  : t('administration.activity.emptyTitle')
+              "
               :description="
                 hasLogFilters
-                  ? 'Try a different search term or action.'
-                  : 'User actions appear here as soon as they are logged.'
+                  ? t('administration.activity.emptyMatchHint')
+                  : t('administration.activity.emptyHint')
               "
             >
               <Button v-if="hasLogFilters" variant="secondary" size="sm" @click="clearLogFilters">
-                Clear filters
+                {{ t('administration.clearFilters') }}
               </Button>
             </EmptyState>
 
@@ -389,33 +450,35 @@
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <p class="truncate text-sm font-semibold text-fg">
-                      {{ activity.user || 'Unknown user' }}
+                      {{ activity.user || t('administration.activity.unknownUser') }}
                     </p>
                     <p class="mt-0.5 truncate text-xs text-fg-subtle">
-                      {{ activity.details?.email || 'No email' }}
+                      {{ activity.details?.email || t('administration.activity.noEmail') }}
                     </p>
                   </div>
-                  <Badge :tone="actionTone(activity.action)" dot class="capitalize">
-                    {{ activity.action }}
+                  <Badge :tone="actionTone(activity.action)" dot>
+                    {{ enumLabel('activityAction', activity.action) }}
                   </Badge>
                 </div>
                 <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <dt class="text-fg-subtle">Record</dt>
+                    <dt class="text-fg-subtle">{{ t('administration.activity.record') }}</dt>
                     <dd class="mt-0.5 font-medium text-fg tabular-nums">#{{ activity.id }}</dd>
                   </div>
                   <div>
-                    <dt class="text-fg-subtle">Model</dt>
-                    <dd class="mt-0.5 font-medium text-fg">{{ activity.model || 'System' }}</dd>
+                    <dt class="text-fg-subtle">{{ t('administration.activity.model') }}</dt>
+                    <dd class="mt-0.5 font-medium text-fg">
+                      {{ activity.model || t('administration.activity.system') }}
+                    </dd>
                   </div>
                   <div class="col-span-2">
-                    <dt class="text-fg-subtle">IP address</dt>
+                    <dt class="text-fg-subtle">{{ t('administration.activity.columns.ip') }}</dt>
                     <dd class="mt-0.5 font-mono font-medium text-fg">
                       {{ activity.ip_address || '—' }}
                     </dd>
                   </div>
                   <div class="col-span-2">
-                    <dt class="text-fg-subtle">When</dt>
+                    <dt class="text-fg-subtle">{{ t('administration.activity.columns.when') }}</dt>
                     <dd class="mt-0.5 font-medium text-fg">
                       {{ formatDateTime(activity.timestamp) }}
                     </dd>
@@ -430,7 +493,7 @@
             class="mt-4 flex flex-col-reverse items-stretch gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <p class="text-xs text-fg-subtle tabular-nums">
-              Page {{ currentPage }} of {{ totalPages }}
+              {{ t('administration.activity.pageOf', { page: currentPage, pages: totalPages }) }}
             </p>
             <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <Button
@@ -439,7 +502,7 @@
                 :disabled="currentPage === 1 || logsLoading"
                 @click="fetchActivityLogs(currentPage - 1)"
               >
-                Previous
+                {{ t('administration.activity.previous') }}
               </Button>
               <Button
                 variant="secondary"
@@ -447,7 +510,7 @@
                 :disabled="currentPage >= totalPages || logsLoading"
                 @click="fetchActivityLogs(currentPage + 1)"
               >
-                Next
+                {{ t('administration.activity.next') }}
               </Button>
             </div>
           </div>
@@ -462,48 +525,61 @@
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div class="relative w-full sm:w-64">
-              <label for="user-search" class="sr-only">Search users</label>
+              <label for="user-search" class="sr-only">
+                {{ t('administration.users.searchLabel') }}
+              </label>
               <Search
-                class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+                class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
                 aria-hidden="true"
               />
               <input
                 id="user-search"
                 v-model="userSearch"
                 type="search"
-                placeholder="Search name, email or department"
+                :placeholder="t('administration.users.searchPlaceholder')"
                 :class="searchControlClasses"
               />
             </div>
 
             <div class="w-full sm:w-52">
-              <label for="user-role" class="sr-only">Filter by role</label>
+              <label for="user-role" class="sr-only">
+                {{ t('administration.users.roleFilterLabel') }}
+              </label>
               <select id="user-role" v-model="userRoleFilter" :class="controlClasses">
-                <option value="all">All roles</option>
-                <option v-for="role in userRoles" :key="role" :value="role">{{ role }}</option>
+                <option value="all">{{ t('administration.users.allRoles') }}</option>
+                <option v-for="role in userRoles" :key="role" :value="role">
+                  {{ roleLabel(role) }}
+                </option>
               </select>
             </div>
           </div>
 
           <Button class="w-full shrink-0 sm:w-auto" @click="openCreateUserPopup">
             <template #icon><UserPlus class="size-4" aria-hidden="true" /></template>
-            Create user
+            {{ t('administration.users.create') }}
           </Button>
         </div>
 
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p class="text-xs text-fg-subtle" aria-live="polite">
-            <template v-if="usersLoading">Loading users…</template>
-            <template v-else-if="usersError">User accounts unavailable</template>
+            <template v-if="usersLoading">{{ t('administration.users.loading') }}</template>
+            <template v-else-if="usersError">
+              {{ t('administration.users.unavailable') }}
+            </template>
             <template v-else>
-              Showing {{ filteredUsers.length }} of {{ users.length }}
-              {{ users.length === 1 ? 'user' : 'users' }}
+              {{
+                t(
+                  'administration.users.showing',
+                  { shown: filteredUsers.length, total: users.length },
+                  users.length,
+                )
+              }}
             </template>
           </p>
 
           <Button v-if="hasUserFilters" variant="ghost" size="sm" @click="clearUserFilters">
             <template #icon><X class="size-4" aria-hidden="true" /></template>
-            Clear filters
+            {{ t('administration.clearFilters') }}
           </Button>
         </div>
 
@@ -514,28 +590,38 @@
         >
           <p class="flex items-start gap-2">
             <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>Failed to load user accounts.</span>
+            <span>{{ t('administration.users.loadFailed') }}</span>
           </p>
-          <Button variant="secondary" size="sm" @click="fetchUsers">Retry</Button>
+          <Button variant="secondary" size="sm" @click="fetchUsers">
+            {{ t('administration.retry') }}
+          </Button>
         </div>
 
         <div v-else class="mt-3">
           <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-            <table class="w-full text-left text-sm">
+            <table class="w-full text-start text-sm">
               <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
                 <tr>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">Name</th>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">Email</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.users.columns.name') }}
+                  </th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.users.columns.email') }}
+                  </th>
                   <th scope="col" class="hidden px-3 py-2.5 font-semibold 2xl:table-cell">
-                    Contact
+                    {{ t('administration.users.columns.contact') }}
                   </th>
                   <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
-                    Department
+                    {{ t('administration.users.columns.department') }}
                   </th>
-                  <th scope="col" class="hidden px-3 py-2.5 font-semibold sm:table-cell">Role</th>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-                  <th scope="col" class="px-2 py-2.5 text-right font-semibold xl:px-3">
-                    <span class="sr-only">Actions</span>
+                  <th scope="col" class="hidden px-3 py-2.5 font-semibold sm:table-cell">
+                    {{ t('administration.users.columns.role') }}
+                  </th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.users.columns.status') }}
+                  </th>
+                  <th scope="col" class="px-2 py-2.5 text-end font-semibold xl:px-3">
+                    <span class="sr-only">{{ t('administration.users.columns.actions') }}</span>
                   </th>
                 </tr>
               </thead>
@@ -545,11 +631,15 @@
                   <td colspan="7">
                     <EmptyState
                       :icon="Users"
-                      :title="hasUserFilters ? 'No matching users' : 'No user accounts'"
+                      :title="
+                        hasUserFilters
+                          ? t('administration.users.emptyMatchTitle')
+                          : t('administration.users.emptyTitle')
+                      "
                       :description="
                         hasUserFilters
-                          ? 'Try a different search term or role.'
-                          : 'Create an account to give a teammate access.'
+                          ? t('administration.users.emptyMatchHint')
+                          : t('administration.users.emptyHint')
                       "
                     >
                       <Button
@@ -558,9 +648,11 @@
                         size="sm"
                         @click="clearUserFilters"
                       >
-                        Clear filters
+                        {{ t('administration.clearFilters') }}
                       </Button>
-                      <Button v-else size="sm" @click="openCreateUserPopup">Create user</Button>
+                      <Button v-else size="sm" @click="openCreateUserPopup">
+                        {{ t('administration.users.create') }}
+                      </Button>
                     </EmptyState>
                   </td>
                 </tr>
@@ -573,13 +665,13 @@
                   <td class="px-3 py-3">
                     <p class="font-medium text-fg">{{ user.full_name }}</p>
                     <p class="mt-0.5 text-xs text-fg-subtle 2xl:hidden">
-                      {{ user.contact_number || 'No contact' }}
+                      {{ user.contact_number || t('administration.users.noContact') }}
                     </p>
                   </td>
                   <td class="max-w-[16rem] px-3 py-3">
                     <p class="truncate text-fg-muted">{{ user.email }}</p>
                     <p class="mt-0.5 text-xs text-fg-subtle xl:hidden">
-                      {{ user.department || 'No department' }}
+                      {{ user.department || t('administration.users.noDepartment') }}
                     </p>
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted 2xl:table-cell">
@@ -589,24 +681,28 @@
                     {{ user.department || '—' }}
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap sm:table-cell">
-                    <Badge tone="neutral">{{ user.role }}</Badge>
+                    <Badge tone="neutral">{{ roleLabel(user.role_key || user.role) }}</Badge>
                   </td>
                   <td class="px-3 py-3">
                     <Badge :tone="user.account_status ? 'success' : 'neutral'" dot>
-                      {{ user.account_status ? 'Active' : 'Inactive' }}
+                      {{
+                        user.account_status
+                          ? t('enums.activeStatus.active')
+                          : t('enums.activeStatus.inactive')
+                      }}
                     </Badge>
                   </td>
                   <td class="px-2 py-3 xl:px-3">
                     <div class="flex items-center justify-end gap-1">
                       <IconButton
-                        :label="`Edit ${user.full_name}`"
+                        :label="t('administration.users.editAria', { name: user.full_name })"
                         size="sm"
                         @click="openEditUserPopup(user)"
                       >
                         <Pencil class="size-4" aria-hidden="true" />
                       </IconButton>
                       <IconButton
-                        :label="`Delete ${user.full_name}`"
+                        :label="t('administration.users.deleteAria', { name: user.full_name })"
                         size="sm"
                         class="text-danger hover:bg-danger-soft hover:text-danger"
                         @click="deleteUser(user)"
@@ -636,17 +732,23 @@
             <EmptyState
               v-else-if="!filteredUsers.length"
               :icon="Users"
-              :title="hasUserFilters ? 'No matching users' : 'No user accounts'"
+              :title="
+                hasUserFilters
+                  ? t('administration.users.emptyMatchTitle')
+                  : t('administration.users.emptyTitle')
+              "
               :description="
                 hasUserFilters
-                  ? 'Try a different search term or role.'
-                  : 'Create an account to give a teammate access.'
+                  ? t('administration.users.emptyMatchHint')
+                  : t('administration.users.emptyHint')
               "
             >
               <Button v-if="hasUserFilters" variant="secondary" size="sm" @click="clearUserFilters">
-                Clear filters
+                {{ t('administration.clearFilters') }}
               </Button>
-              <Button v-else size="sm" @click="openCreateUserPopup">Create user</Button>
+              <Button v-else size="sm" @click="openCreateUserPopup">
+                {{ t('administration.users.create') }}
+              </Button>
             </EmptyState>
 
             <ul v-else class="grid gap-3">
@@ -661,21 +763,29 @@
                     <p class="mt-0.5 truncate text-xs text-fg-subtle">{{ user.email }}</p>
                   </div>
                   <Badge :tone="user.account_status ? 'success' : 'neutral'" dot>
-                    {{ user.account_status ? 'Active' : 'Inactive' }}
+                    {{
+                      user.account_status
+                        ? t('enums.activeStatus.active')
+                        : t('enums.activeStatus.inactive')
+                    }}
                   </Badge>
                 </div>
 
                 <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <dt class="text-fg-subtle">Role</dt>
-                    <dd class="mt-0.5 font-medium text-fg">{{ user.role }}</dd>
+                    <dt class="text-fg-subtle">{{ t('administration.users.columns.role') }}</dt>
+                    <dd class="mt-0.5 font-medium text-fg">
+                      {{ roleLabel(user.role_key || user.role) }}
+                    </dd>
                   </div>
                   <div>
-                    <dt class="text-fg-subtle">Department</dt>
+                    <dt class="text-fg-subtle">
+                      {{ t('administration.users.columns.department') }}
+                    </dt>
                     <dd class="mt-0.5 font-medium text-fg">{{ user.department || '—' }}</dd>
                   </div>
                   <div class="col-span-2">
-                    <dt class="text-fg-subtle">Contact</dt>
+                    <dt class="text-fg-subtle">{{ t('administration.users.columns.contact') }}</dt>
                     <dd class="mt-0.5 font-medium text-fg tabular-nums">
                       {{ user.contact_number || '—' }}
                     </dd>
@@ -683,8 +793,12 @@
                 </dl>
 
                 <div class="mt-3 grid grid-cols-2 gap-2">
-                  <Button variant="secondary" @click="openEditUserPopup(user)">Edit</Button>
-                  <Button variant="danger" @click="deleteUser(user)">Delete</Button>
+                  <Button variant="secondary" @click="openEditUserPopup(user)">
+                    {{ t('actions.edit') }}
+                  </Button>
+                  <Button variant="danger" @click="deleteUser(user)">
+                    {{ t('actions.delete') }}
+                  </Button>
                 </div>
               </li>
             </ul>
@@ -696,16 +810,24 @@
       <div v-else class="rounded-card border border-line bg-surface p-3 shadow-card sm:p-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-xs text-fg-subtle" aria-live="polite">
-            <template v-if="backupLoading">Working on backups…</template>
-            <template v-else-if="backupError">Backups unavailable</template>
+            <template v-if="backupLoading">{{ t('administration.backup.working') }}</template>
+            <template v-else-if="backupError">
+              {{ t('administration.backup.unavailable') }}
+            </template>
             <template v-else>
-              {{ backups.length }} {{ backups.length === 1 ? 'backup' : 'backups' }} available
+              {{
+                t(
+                  'administration.backup.available',
+                  { count: backups.length },
+                  backups.length,
+                )
+              }}
             </template>
           </p>
 
           <Button class="w-full shrink-0 sm:w-auto" :loading="backupLoading" @click="createBackup">
             <template #icon><Database class="size-4" aria-hidden="true" /></template>
-            Create backup
+            {{ t('administration.backup.create') }}
           </Button>
         </div>
 
@@ -718,20 +840,30 @@
             <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span>{{ backupError }}</span>
           </p>
-          <Button variant="secondary" size="sm" @click="fetchBackups">Retry</Button>
+          <Button variant="secondary" size="sm" @click="fetchBackups">
+            {{ t('administration.retry') }}
+          </Button>
         </div>
 
         <div v-else class="mt-3">
           <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-            <table class="w-full text-left text-sm">
+            <table class="w-full text-start text-sm">
               <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
                 <tr>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">Backup</th>
-                  <th scope="col" class="px-3 py-2.5 font-semibold">Created</th>
-                  <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">File</th>
-                  <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">Status</th>
-                  <th scope="col" class="px-3 py-2.5 text-right font-semibold">
-                    <span class="sr-only">Actions</span>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.backup.columns.backup') }}
+                  </th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">
+                    {{ t('administration.backup.columns.created') }}
+                  </th>
+                  <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                    {{ t('administration.backup.columns.file') }}
+                  </th>
+                  <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                    {{ t('administration.backup.columns.status') }}
+                  </th>
+                  <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                    <span class="sr-only">{{ t('administration.backup.columns.actions') }}</span>
                   </th>
                 </tr>
               </thead>
@@ -741,11 +873,11 @@
                   <td colspan="5">
                     <EmptyState
                       :icon="DatabaseBackup"
-                      title="No backups yet"
-                      description="Create a snapshot of the database before risky changes."
+                      :title="t('administration.backup.emptyTitle')"
+                      :description="t('administration.backup.emptyHint')"
                     >
                       <Button size="sm" :loading="backupLoading" @click="createBackup">
-                        Create backup
+                        {{ t('administration.backup.create') }}
                       </Button>
                     </EmptyState>
                   </td>
@@ -772,20 +904,20 @@
                   </td>
                   <td class="hidden px-3 py-3 xl:table-cell">
                     <Badge :tone="backup.status === 'failed' ? 'danger' : 'success'" dot>
-                      {{ backup.status || 'Ready' }}
+                      {{ enumLabel('backupStatus', backup.status || 'Ready') }}
                     </Badge>
                   </td>
                   <td class="px-3 py-3">
                     <div class="flex items-center justify-end gap-1">
                       <IconButton
-                        :label="`Download backup ${backup.id}`"
+                        :label="t('administration.backup.downloadAria', { id: backup.id })"
                         size="sm"
                         @click="downloadBackup(backup.id)"
                       >
                         <Download class="size-4" aria-hidden="true" />
                       </IconButton>
                       <IconButton
-                        :label="`Restore backup ${backup.id}`"
+                        :label="t('administration.backup.restoreAria', { id: backup.id })"
                         size="sm"
                         class="text-warning hover:bg-warning-soft"
                         @click="restoreBackup(backup.id)"
@@ -803,11 +935,11 @@
             <EmptyState
               v-if="!backups.length && !backupLoading"
               :icon="DatabaseBackup"
-              title="No backups yet"
-              description="Create a snapshot of the database before risky changes."
+              :title="t('administration.backup.emptyTitle')"
+              :description="t('administration.backup.emptyHint')"
             >
               <Button size="sm" :loading="backupLoading" @click="createBackup">
-                Create backup
+                {{ t('administration.backup.create') }}
               </Button>
             </EmptyState>
 
@@ -825,15 +957,19 @@
                     </p>
                   </div>
                   <Badge :tone="backup.status === 'failed' ? 'danger' : 'success'" dot>
-                    {{ backup.status || 'Ready' }}
+                    {{ enumLabel('backupStatus', backup.status || 'Ready') }}
                   </Badge>
                 </div>
                 <p class="mt-2 truncate font-mono text-xs text-fg-muted">
                   fpms_backup_{{ backup.id }}.sql
                 </p>
                 <div class="mt-3 grid grid-cols-2 gap-2">
-                  <Button variant="secondary" @click="downloadBackup(backup.id)">Download</Button>
-                  <Button variant="secondary" @click="restoreBackup(backup.id)">Restore</Button>
+                  <Button variant="secondary" @click="downloadBackup(backup.id)">
+                    {{ t('administration.backup.download') }}
+                  </Button>
+                  <Button variant="secondary" @click="restoreBackup(backup.id)">
+                    {{ t('administration.backup.restore') }}
+                  </Button>
                 </div>
               </li>
             </ul>
@@ -844,67 +980,94 @@
 
     <!-- Create / edit user -->
     <Popup
-      :title="editingUserId ? 'Edit user' : 'Create user'"
+      :title="
+        editingUserId
+          ? t('administration.userForm.titleEdit')
+          : t('administration.userForm.titleCreate')
+      "
       size="md"
       :visible="showUserCrtPopup"
       @update:visible="closeUserForm"
     >
       <form id="user-form" class="space-y-4" novalidate @submit.prevent="submitUserForm">
         <div class="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name" html-for="user-full-name" required :error="userErrors.full_name">
+          <Field
+            :label="t('administration.userForm.fields.fullName')"
+            html-for="user-full-name"
+            required
+            :error="userErrors.full_name"
+          >
             <input
               id="user-full-name"
               v-model="userForm.full_name"
               type="text"
               maxlength="150"
-              placeholder="Jane Cooper"
+              :placeholder="t('administration.userForm.placeholders.fullName')"
               :class="controlClasses"
               :aria-invalid="userErrors.full_name ? true : undefined"
               @input="clearUserError('full_name')"
             />
           </Field>
 
-          <Field label="Email" html-for="user-email" required :error="userErrors.email">
+          <Field
+            :label="t('administration.userForm.fields.email')"
+            html-for="user-email"
+            required
+            :error="userErrors.email"
+          >
             <input
               id="user-email"
               v-model="userForm.email"
               type="email"
               maxlength="254"
-              placeholder="jane@company.com"
+              :placeholder="t('administration.userForm.placeholders.email')"
               :class="controlClasses"
               :aria-invalid="userErrors.email ? true : undefined"
               @input="clearUserError('email')"
             />
           </Field>
 
-          <Field label="Contact number" html-for="user-contact" :error="userErrors.contact_number">
+          <Field
+            :label="t('administration.userForm.fields.contact')"
+            html-for="user-contact"
+            :error="userErrors.contact_number"
+          >
             <input
               id="user-contact"
               v-model="userForm.contact_number"
               type="tel"
               inputmode="tel"
               maxlength="32"
-              placeholder="+1 555 0100"
+              :placeholder="t('administration.userForm.placeholders.contact')"
               :class="controlClasses"
               :aria-invalid="userErrors.contact_number ? true : undefined"
               @input="clearUserError('contact_number')"
             />
           </Field>
 
-          <Field label="Department" html-for="user-department" :error="userErrors.department">
+          <Field
+            :label="t('administration.userForm.fields.department')"
+            html-for="user-department"
+            :error="userErrors.department"
+          >
             <input
               id="user-department"
               v-model="userForm.department"
               type="text"
               maxlength="120"
-              placeholder="Production"
+              :placeholder="t('administration.userForm.placeholders.department')"
               :class="controlClasses"
               :aria-invalid="userErrors.department ? true : undefined"
               @input="clearUserError('department')"
             />
           </Field>
 
-          <Field label="Role" html-for="user-role-field" required :error="userErrors.role">
+          <Field
+            :label="t('administration.userForm.fields.role')"
+            html-for="user-role-field"
+            required
+            :error="userErrors.role"
+          >
             <select
               id="user-role-field"
               v-model="userForm.role"
@@ -918,19 +1081,27 @@
             </select>
           </Field>
 
-          <Field label="Status" html-for="user-status" required>
+          <Field
+            :label="t('administration.userForm.fields.status')"
+            html-for="user-status"
+            required
+          >
             <select id="user-status" v-model="userForm.account_status" :class="controlClasses">
-              <option :value="true">Active</option>
-              <option :value="false">Inactive</option>
+              <option :value="true">{{ t('enums.activeStatus.active') }}</option>
+              <option :value="false">{{ t('enums.activeStatus.inactive') }}</option>
             </select>
           </Field>
         </div>
 
         <Field
-          :label="editingUserId ? 'New password' : 'Password'"
+          :label="
+            editingUserId
+              ? t('administration.userForm.fields.newPassword')
+              : t('administration.userForm.fields.password')
+          "
           html-for="user-password"
           :required="!editingUserId"
-          :hint="editingUserId ? 'Leave blank to keep the current password.' : undefined"
+          :hint="editingUserId ? t('administration.userForm.passwordHint') : undefined"
           :error="userErrors.password"
         >
           <div class="relative">
@@ -939,14 +1110,18 @@
               v-model="userForm.password"
               :type="showPassword ? 'text' : 'password'"
               autocomplete="new-password"
-              placeholder="At least 8 characters"
-              :class="[controlClasses, 'pr-12']"
+              :placeholder="t('administration.userForm.placeholders.password')"
+              :class="[controlClasses, 'pe-12']"
               :aria-invalid="userErrors.password ? true : undefined"
               @input="clearUserError('password')"
             />
             <IconButton
-              :label="showPassword ? 'Hide password' : 'Show password'"
-              class="absolute top-1/2 right-1 -translate-y-1/2"
+              :label="
+                showPassword
+                  ? t('administration.userForm.hidePassword')
+                  : t('administration.userForm.showPassword')
+              "
+              class="absolute top-1/2 end-1 -translate-y-1/2"
               @click="showPassword = !showPassword"
             >
               <EyeOff v-if="showPassword" class="size-4" aria-hidden="true" />
@@ -958,9 +1133,15 @@
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" :disabled="savingUser" @click="closeUserForm">Cancel</Button>
+          <Button variant="secondary" :disabled="savingUser" @click="closeUserForm">
+            {{ t('actions.cancel') }}
+          </Button>
           <Button type="submit" form="user-form" :loading="savingUser">
-            {{ editingUserId ? 'Save changes' : 'Create user' }}
+            {{
+              editingUserId
+                ? t('administration.userForm.save')
+                : t('administration.userForm.create')
+            }}
           </Button>
         </div>
       </template>
@@ -970,6 +1151,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import {
   Activity,
@@ -1007,7 +1189,12 @@ import { useTabQuery } from '@/composables/useTabQuery'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
 import { adminApiUrl } from '@/api'
+import { enumLabel, roleLabel } from '@/i18n/helpers'
+import { useFormatters } from '@/composables/useFormatters'
 import type { TabItem } from '@/ui/tabs'
+
+const { t } = useI18n()
+const { dateTime: formatDateTime } = useFormatters()
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -1016,8 +1203,9 @@ interface User {
   full_name: string
   email: string
   contact_number: string
-  department: string
+  department: string | null
   role: string
+  role_key?: string | null
   account_status: boolean
 }
 
@@ -1075,17 +1263,14 @@ interface RumSummary {
   pages: RumPageSummary[]
 }
 
-const tabs: TabItem[] = [
-  { label: 'System health', value: 'system' },
-  { label: 'Activity log', value: 'activity' },
-  { label: 'Users', value: 'users' },
-  { label: 'Backup', value: 'backup' },
-]
+const tabs = computed<TabItem[]>(() => [
+  { label: t('administration.tabs.system'), value: 'system' },
+  { label: t('administration.tabs.activity'), value: 'activity' },
+  { label: t('administration.tabs.users'), value: 'users' },
+  { label: t('administration.tabs.backup'), value: 'backup' },
+])
 
-const { current, setTab } = useTabQuery(
-  tabs.map((tab) => tab.value!),
-  'system',
-)
+const { current, setTab } = useTabQuery(['system', 'activity', 'users', 'backup'], 'system')
 
 const baseURL = adminApiUrl
 const ACTIVITY_LOG_PAGE_SIZE = 3
@@ -1103,39 +1288,46 @@ const healthMetrics = ref<HealthMetrics>({
 const healthLoading = ref(false)
 const healthError = ref(false)
 
+const percentValue = (value: number) =>
+  t('administration.health.values.percent', { value: value ?? 0 })
+
 const healthRows = computed(() => [
   {
-    label: 'CPU usage',
+    label: t('administration.health.labels.cpu'),
     icon: Cpu,
-    value: `${healthMetrics.value.cpu_usage ?? 0}%`,
+    value: percentValue(healthMetrics.value.cpu_usage),
     percent: healthMetrics.value.cpu_usage ?? 0,
     danger: healthMetrics.value.cpu_usage > 80,
   },
   {
-    label: 'Memory usage',
+    label: t('administration.health.labels.memory'),
     icon: MemoryStick,
-    value: `${healthMetrics.value.memory_usage ?? 0}%`,
+    value: percentValue(healthMetrics.value.memory_usage),
     percent: healthMetrics.value.memory_usage ?? 0,
     danger: healthMetrics.value.memory_usage > 85,
   },
   {
-    label: 'Disk usage',
+    label: t('administration.health.labels.diskUsage'),
     icon: HardDrive,
-    value: `${healthMetrics.value.disk_usage ?? 0}%`,
+    value: percentValue(healthMetrics.value.disk_usage),
     percent: healthMetrics.value.disk_usage ?? 0,
     danger: healthMetrics.value.disk_usage > 90,
   },
   {
-    label: 'Disk space',
+    label: t('administration.health.labels.diskSpace'),
     icon: Database,
-    value: `${healthMetrics.value.disk_space ?? 0} GB available`,
+    value: t('administration.health.values.diskSpace', {
+      value: healthMetrics.value.disk_space ?? 0,
+    }),
     percent: undefined,
     danger: false,
   },
   {
-    label: 'Response time',
+    label: t('administration.health.labels.responseTime'),
     icon: Timer,
-    value: `${healthMetrics.value.response_time ?? 0} ms`,
+    value: t('administration.health.values.milliseconds', {
+      value: healthMetrics.value.response_time ?? 0,
+    }),
     percent: undefined,
     danger: healthMetrics.value.response_time > 100,
   },
@@ -1148,9 +1340,11 @@ const healthTone = computed<BadgeTone>(() => {
 })
 
 const healthLabel = computed(() => {
-  if (healthLoading.value) return 'Refreshing'
-  if (healthRows.value.some((row) => row.danger)) return 'Needs attention'
-  return healthMetrics.value.timestamp ? 'Healthy' : 'No data'
+  if (healthLoading.value) return t('administration.health.status.refreshing')
+  if (healthRows.value.some((row) => row.danger)) return t('administration.health.status.attention')
+  return healthMetrics.value.timestamp
+    ? t('administration.health.status.healthy')
+    : t('administration.health.status.noData')
 })
 
 const fetchHealthMetrics = async () => {
@@ -1188,7 +1382,9 @@ const rumLoading = ref(false)
 
 const formatVital = (name: string, value: number | null | undefined) => {
   if (value === null || value === undefined) return '—'
-  return name === 'CLS' ? value.toFixed(3) : `${Math.round(value)} ms`
+  return name === 'CLS'
+    ? value.toFixed(3)
+    : t('administration.rum.milliseconds', { value: Math.round(value) })
 }
 
 const rumRating = (name: string, value: number) => {
@@ -1216,7 +1412,10 @@ const fetchRumSummary = async () => {
     if (data) rumSummary.value = data
   } catch (error) {
     console.error('Failed to load RUM summary:', error)
-    toast.error('Could not load web vitals', 'The browser sample summary is unavailable.')
+    toast.error(
+      t('administration.rum.loadFailed'),
+      t('administration.rum.loadFailedHint'),
+    )
   } finally {
     rumLoading.value = false
   }
@@ -1344,19 +1543,27 @@ const fetchUsers = async () => {
 
 /* ── User form ────────────────────────────────────────────────────────── */
 
-const roleOptions = [
-  { value: 'admin', label: 'Admin' },
-  { value: 'production_planner', label: 'Production Planner' },
-  { value: 'production_manager', label: 'Production Manager' },
-  { value: 'quality_control_manager', label: 'Quality Control Manager' },
-  { value: 'quality_control_inspector', label: 'Quality Control Inspector' },
-  { value: 'supervisor', label: 'Supervisor' },
-  { value: 'operator', label: 'Operator' },
-]
-
-const ROLE_KEY_BY_LABEL: Record<string, string> = Object.fromEntries(
-  roleOptions.map((option) => [option.label, option.value]),
+const roleOptions = computed(() =>
+  [
+    'admin',
+    'production_planner',
+    'production_manager',
+    'quality_control_manager',
+    'quality_control_inspector',
+    'supervisor',
+    'operator',
+  ].map((value) => ({ value, label: roleLabel(value) })),
 )
+
+const ROLE_KEY_BY_LABEL: Record<string, string> = {
+  Admin: 'admin',
+  'Production Planner': 'production_planner',
+  'Production Manager': 'production_manager',
+  'Quality Control Manager': 'quality_control_manager',
+  'Quality Control Inspector': 'quality_control_inspector',
+  Supervisor: 'supervisor',
+  Operator: 'operator',
+}
 
 const showUserCrtPopup = ref(false)
 const editingUserId = ref<number | null>(null)
@@ -1417,15 +1624,19 @@ const clearUserError = (field: string) => {
 
 const validateUserForm = () => {
   const errors: Record<string, string> = {}
-  if (!userForm.full_name.trim()) errors.full_name = 'A full name is required'
-  if (!userForm.email.trim()) errors.email = 'An email is required'
-  else if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(userForm.email.trim())) {
-    errors.email = 'Enter a valid email address'
+  if (!userForm.full_name.trim()) {
+    errors.full_name = t('administration.userForm.errors.fullName')
   }
-  if (!userForm.role) errors.role = 'A role is required'
-  if (!editingUserId.value && !userForm.password) errors.password = 'A password is required'
-  else if (userForm.password && userForm.password.length < 8) {
-    errors.password = 'Use at least 8 characters'
+  if (!userForm.email.trim()) {
+    errors.email = t('administration.userForm.errors.email')
+  } else if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(userForm.email.trim())) {
+    errors.email = t('administration.userForm.errors.emailInvalid')
+  }
+  if (!userForm.role) errors.role = t('administration.userForm.errors.role')
+  if (!editingUserId.value && !userForm.password) {
+    errors.password = t('administration.userForm.errors.password')
+  } else if (userForm.password && userForm.password.length < 8) {
+    errors.password = t('administration.userForm.errors.passwordLength')
   }
   return errors
 }
@@ -1436,7 +1647,7 @@ const submitUserForm = async () => {
   const errors = validateUserForm()
   userErrors.value = errors
   if (Object.keys(errors).length) {
-    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    toast.error(t('validation.fixErrors'), t('validation.required'))
     return
   }
 
@@ -1462,7 +1673,9 @@ const submitUserForm = async () => {
     }
     await fetchUsers()
     toast.success(
-      editingUserId.value ? 'User updated' : 'User created',
+      editingUserId.value
+        ? t('administration.userForm.toasts.updated')
+        : t('administration.userForm.toasts.created'),
       userForm.full_name.trim() || userForm.email.trim(),
     )
     showUserCrtPopup.value = false
@@ -1477,7 +1690,10 @@ const submitUserForm = async () => {
       }
       userErrors.value = mapped
     }
-    toast.error('Could not save the user', 'Please check the highlighted fields.')
+    toast.error(
+      t('administration.userForm.errors.saveFailed'),
+      t('validation.fixErrors'),
+    )
   } finally {
     savingUser.value = false
   }
@@ -1485,9 +1701,11 @@ const submitUserForm = async () => {
 
 const deleteUser = async (user: User) => {
   const confirmed = await confirmAction({
-    title: 'Delete user?',
-    message: `${user.full_name || user.email} will lose access immediately. This cannot be undone.`,
-    confirmLabel: 'Delete user',
+    title: t('administration.userForm.toasts.deleteTitle'),
+    message: t('administration.userForm.toasts.deleteMessage', {
+      name: user.full_name || user.email,
+    }),
+    confirmLabel: t('administration.userForm.toasts.deleteConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -1495,10 +1713,16 @@ const deleteUser = async (user: User) => {
   try {
     await axios.delete(`${baseURL}/users/${user.id}/`)
     await fetchUsers()
-    toast.success('User deleted', user.full_name || user.email)
+    toast.success(
+      t('administration.userForm.toasts.deleted'),
+      user.full_name || user.email,
+    )
   } catch (error) {
     console.error('Failed to delete user:', error)
-    toast.error('Could not delete the user', 'Nothing was changed — please try again.')
+    toast.error(
+      t('administration.userForm.toasts.deleteFailed'),
+      t('administration.userForm.toasts.nothingChanged'),
+    )
   }
 }
 
@@ -1516,7 +1740,7 @@ const fetchBackups = async () => {
     backups.value = Array.isArray(data) ? data : data?.results || []
   } catch (error) {
     console.error('Failed to fetch backups:', error)
-    backupError.value = 'Failed to load backups.'
+    backupError.value = t('administration.backup.loadFailed')
   } finally {
     backupLoading.value = false
   }
@@ -1528,7 +1752,7 @@ const waitForJob = async (jobId: number, attempts = 40) => {
     const { data } = await axios.get(`${baseURL}/jobs/${jobId}/`)
     if (data?.status === 'succeeded' || data?.status === 'failed') return data
   }
-  throw new Error('Backup is still running. Start `manage.py run_worker` and try again.')
+  throw new Error(t('administration.backup.toasts.stillRunning'))
 }
 
 const createBackup = async () => {
@@ -1537,7 +1761,7 @@ const createBackup = async () => {
   backupError.value = ''
   try {
     const { data } = await axios.post(`${baseURL}/backups/enqueue_backup/`)
-    if (!data?.id) throw new Error('The server did not return a job id.')
+    if (!data?.id) throw new Error(t('administration.backup.toasts.noJobId'))
 
     let job = data
     if (job.status !== 'succeeded' && job.status !== 'failed') {
@@ -1547,16 +1771,24 @@ const createBackup = async () => {
     if (job.status === 'succeeded') {
       await fetchBackups()
       toast.success(
-        'Backup created',
-        job.result?.file_path || job.result?.filename || 'The snapshot is ready to download.',
+        t('administration.backup.toasts.created'),
+        job.result?.file_path ||
+          job.result?.filename ||
+          t('administration.backup.toasts.createdHint'),
       )
     } else {
-      toast.error('Backup failed', job.error || 'The backup job did not complete.')
+      toast.error(
+        t('administration.backup.toasts.failed'),
+        job.error || t('administration.backup.toasts.failedHint'),
+      )
     }
   } catch (error) {
     console.error('Backup creation failed:', error)
-    backupError.value = 'Failed to create the backup. Please try again.'
-    toast.error('Could not create the backup', 'Please check the server logs and retry.')
+    backupError.value = t('administration.backup.loadFailed')
+    toast.error(
+      t('administration.backup.toasts.createFailed'),
+      t('administration.backup.toasts.createFailedHint'),
+    )
   } finally {
     backupLoading.value = false
   }
@@ -1578,11 +1810,17 @@ const downloadBackup = async (backupId: number) => {
       link.click()
       document.body.removeChild(link)
       window.URL.revokeObjectURL(url)
-      toast.success('Download started', `fpms_backup_${backupId}.sql`)
+      toast.success(
+        t('administration.backup.downloadStarted'),
+        `fpms_backup_${backupId}.sql`,
+      )
     }
   } catch (error) {
     console.error('Download failed:', error)
-    toast.error('Could not download the backup', 'Please try again.')
+    toast.error(
+      t('administration.backup.downloadFailed'),
+      t('administration.backup.toasts.tryAgain'),
+    )
   } finally {
     backupLoading.value = false
   }
@@ -1590,10 +1828,9 @@ const downloadBackup = async (backupId: number) => {
 
 const restoreBackup = async (backupId: number) => {
   const confirmed = await confirmAction({
-    title: 'Restore this backup?',
-    message:
-      'Current data will be overwritten with the contents of the selected snapshot. This cannot be undone.',
-    confirmLabel: 'Restore database',
+    title: t('administration.backup.toasts.restoreTitle'),
+    message: t('administration.backup.toasts.restoreMessage'),
+    confirmLabel: t('administration.backup.toasts.restoreConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -1602,30 +1839,28 @@ const restoreBackup = async (backupId: number) => {
   try {
     const { data } = await axios.post(`${baseURL}/backups/${backupId}/restore/`)
     if (data?.status === 'success') {
-      toast.success('Database restored', `Backup #${backupId} has been applied.`)
+      toast.success(
+        t('administration.backup.toasts.restored'),
+        t('administration.backup.toasts.restoredHint', { id: backupId }),
+      )
     } else {
-      toast.error('Restore did not complete', 'Check the server logs for details.')
+      toast.error(
+        t('administration.backup.toasts.restoreIncomplete'),
+        t('administration.backup.toasts.restoreIncompleteHint'),
+      )
     }
   } catch (error) {
     console.error('Restore failed:', error)
-    toast.error('Could not restore the backup', 'Please check the server logs and retry.')
+    toast.error(
+      t('administration.backup.toasts.restoreFailed'),
+      t('administration.backup.toasts.restoreFailedHint'),
+    )
   } finally {
     backupLoading.value = false
   }
 }
 
 /* ── Formatting ───────────────────────────────────────────────────────── */
-
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
-const formatDateTime = (value: string) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : dateTimeFormatter.format(date)
-}
 
 onMounted(() => {
   fetchUsers()

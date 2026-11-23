@@ -17,9 +17,16 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '@/layouts/AppShell.vue'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import { useLocale } from '@/composables/useLocale'
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const isAuthLayout = computed(() => route.meta.layout === 'auth')
+
+// A returning session should use the language saved on the profile, not whatever
+// the previous user of this browser picked.
+const { applyUserPreference } = useLocale()
+if (useUserStore().isAuthenticated) applyUserPreference()
 </script>
 
 <style>

@@ -2,14 +2,14 @@
   <div class="min-h-dvh bg-canvas">
     <a
       href="#main-content"
-      class="fixed top-2 left-2 z-[110] -translate-y-24 rounded-control bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg shadow-raised transition-transform duration-150 focus:translate-y-0"
+      class="fixed top-2 start-2 z-[110] -translate-y-24 rounded-control bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg shadow-raised transition-transform duration-150 focus:translate-y-0"
     >
-      Skip to content
+      {{ t('app.skipToContent') }}
     </a>
 
     <Sidebar :open="sidebarOpen" @close="sidebarOpen = false" />
 
-    <div class="flex min-h-dvh flex-col lg:pl-[264px]">
+    <div class="flex min-h-dvh flex-col lg:ps-[264px]">
       <Topbar @toggle-sidebar="sidebarOpen = true" />
 
       <main
@@ -28,10 +28,13 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Sidebar from './Sidebar.vue'
 import Topbar from './Topbar.vue'
 import ToastHost from '@/ui/ToastHost.vue'
 import ConfirmHost from '@/ui/ConfirmHost.vue'
 
+const { t } = useI18n()
 const sidebarOpen = ref(false)
 </script>
+

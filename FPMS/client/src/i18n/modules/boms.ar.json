@@ -1,0 +1,106 @@
+{
+  "boms": {
+    "title": "قوائم المواد",
+    "searchLabel": "البحث في قوائم المواد",
+    "searchPlaceholder": "ابحث بالاسم أو رمز المنتج",
+    "filterStatus": "التصفية حسب الحالة",
+    "new": "قائمة مواد جديدة",
+    "loading": "جارٍ تحميل قوائم المواد…",
+    "showing": "عرض {shown} من {total} قائمة | عرض {shown} من {total} قوائم",
+    "clearFilters": "مسح عوامل التصفية",
+    "retry": "إعادة المحاولة",
+    "version": "الإصدار {version}",
+    "columns": {
+      "bom": "قائمة المواد",
+      "productCode": "رمز المنتج",
+      "components": "المكوّنات",
+      "status": "الحالة",
+      "updated": "آخر تحديث",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد قوائم مواد مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث أو حالة مختلفة.",
+    "emptyTitle": "لا توجد قوائم مواد بعد",
+    "emptyHint": "تسرد قائمة المواد كل مكوّن وخامة لازمة لتصنيع منتج.",
+    "view": "عرض قائمة المواد",
+    "edit": "تعديل قائمة المواد",
+    "delete": "حذف قائمة المواد",
+    "createTitle": "قائمة مواد جديدة",
+    "editTitle": "تعديل قائمة المواد",
+    "detailsTitle": "تفاصيل قائمة المواد",
+    "fields": {
+      "name": "اسم قائمة المواد",
+      "nameAr": "اسم قائمة المواد (بالعربية)",
+      "productCode": "رمز المنتج",
+      "product": "المنتج",
+      "status": "الحالة",
+      "componentName": "اسم المكوّن",
+      "partNumber": "رقم القطعة",
+      "quantity": "الكمية",
+      "unit": "الوحدة",
+      "unitCost": "تكلفة الوحدة"
+    },
+    "placeholders": {
+      "name": "مثال: كرسي طعام — تجميع الهيكل",
+      "nameAr": "اسم قائمة المواد بالعربية",
+      "componentName": "اسم المكوّن",
+      "partNumber": "رقم القطعة",
+      "partNo": "رقم القطعة",
+      "product": "اختر منتجًا"
+    },
+    "hints": {
+      "loadingProducts": "جارٍ تحميل المنتجات…",
+      "noProducts": "لا توجد منتجات بعد — أنشئ منتجًا أولًا."
+    },
+    "summary": {
+      "version": "الإصدار",
+      "components": "{count} مكوّن | {count} مكوّنات"
+    },
+    "componentsSection": {
+      "title": "المكوّنات والخامات",
+      "hint": "تُستخدم الكميات وتكاليف الوحدات لحساب الإجمالي التقديري.",
+      "add": "إضافة مكوّن",
+      "emptyTitle": "لا توجد مكوّنات بعد",
+      "emptyHint": "أضف القطع والخامات التي تتكوّن منها قائمة المواد.",
+      "item": "المكوّن {index}",
+      "remove": "حذف المكوّن {index}",
+      "lineTotal": "إجمالي السطر",
+      "estimatedTotal": "إجمالي التكلفة التقديري",
+      "qty": "الكمية",
+      "total": "الإجمالي"
+    },
+    "save": "إنشاء قائمة المواد",
+    "saveChanges": "حفظ التغييرات",
+    "close": "إغلاق",
+    "estimates": {
+      "components": "المكوّنات",
+      "estimatedCost": "التكلفة التقديرية",
+      "lastUpdated": "آخر تحديث"
+    },
+    "noComponents": "لا تحتوي قائمة المواد هذه على مكوّنات.",
+    "errors": {
+      "nameRequired": "اسم قائمة المواد مطلوب",
+      "productCodeRequired": "رمز المنتج مطلوب",
+      "selectProduct": "اختر منتجًا",
+      "noComponents": "أضف مكوّنًا واحدًا على الأقل إلى قائمة المواد.",
+      "componentNameRequired": "الاسم مطلوب",
+      "partNumberRequired": "رقم القطعة مطلوب",
+      "minQuantity": "الكمية 1 على الأقل",
+      "costRequired": "أدخل التكلفة",
+      "checkFields": "راجع الحقول المميّزة",
+      "checkFieldsHint": "هناك تفاصيل مطلوبة ناقصة."
+    },
+    "created": "تم إنشاء قائمة المواد",
+    "updated": "تم تحديث قائمة المواد",
+    "deleted": "تم حذف قائمة المواد",
+    "loadFailed": "تعذّر تحميل قوائم المواد.",
+    "loadOneFailed": "تعذّر تحميل قائمة المواد",
+    "saveFailed": "تعذّر حفظ قائمة المواد",
+    "deleteTitle": "حذف قائمة المواد؟",
+    "deleteMessage": "ستُحذف {name} ({code}) نهائيًا.",
+    "deleteConfirm": "حذف قائمة المواد",
+    "deleteFailed": "تعذّر حذف قائمة المواد",
+    "deleteRestored": "تمت استعادة قائمة المواد — يرجى المحاولة مرة أخرى.",
+    "retryHint": "يرجى المحاولة مرة أخرى."
+  }
+}

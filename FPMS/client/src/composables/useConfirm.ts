@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 
+import { translate } from '@/i18n'
+
 export interface ConfirmOptions {
   title: string
   message?: string
@@ -33,8 +35,8 @@ export function confirmAction(options: ConfirmOptions): Promise<boolean> {
   state.value = {
     title: options.title,
     message: options.message ?? '',
-    confirmLabel: options.confirmLabel ?? 'Confirm',
-    cancelLabel: options.cancelLabel ?? 'Cancel',
+    confirmLabel: options.confirmLabel ?? translate('actions.confirm'),
+    cancelLabel: options.cancelLabel ?? translate('actions.cancel'),
     tone: options.tone ?? 'default',
   }
 

@@ -1,0 +1,69 @@
+{
+  "productionOrders": {
+    "searchLabel": "البحث في أوامر الإنتاج",
+    "searchPlaceholder": "ابحث في الأوامر أو المنتجات",
+    "create": "إنشاء أمر",
+    "loading": "جارٍ تحميل الأوامر…",
+    "showing": "عرض {shown} من {total} أمر | عرض {shown} من {total} أوامر",
+    "columns": {
+      "order": "الأمر",
+      "product": "المنتج",
+      "qty": "الكمية",
+      "schedule": "الجدول",
+      "status": "الحالة",
+      "workOrders": "أوامر العمل",
+      "actions": "الإجراءات"
+    },
+    "workOrderCount": "{count} أمر عمل | {count} أوامر عمل",
+    "emptyMatchTitle": "لا توجد أوامر مطابقة",
+    "emptyMatchHint": "جرّب اسم أمر أو منتجًا مختلفًا.",
+    "emptyTitle": "لا توجد أوامر إنتاج بعد",
+    "emptyHint": "أنشئ أمرًا لجدولة العمل على خط الإنتاج.",
+    "clearSearch": "مسح البحث",
+    "edit": "تعديل الأمر",
+    "delete": "حذف الأمر",
+    "createTitle": "إنشاء أمر إنتاج",
+    "editTitle": "تعديل أمر الإنتاج",
+    "sections": {
+      "details": "تفاصيل الأمر",
+      "product": "المنتج",
+      "parameters": "معايير الإنتاج"
+    },
+    "fields": {
+      "orderName": "اسم الأمر",
+      "priority": "الأولوية",
+      "product": "المنتج",
+      "quantity": "الكمية",
+      "startDate": "تاريخ البدء",
+      "endDate": "تاريخ الانتهاء",
+      "productionLine": "خط الإنتاج",
+      "status": "الحالة"
+    },
+    "placeholders": {
+      "orderName": "اسم الأمر",
+      "selectLine": "اختر خط الإنتاج",
+      "capacity": "الطاقة: {capacity}",
+      "noProducts": "لا توجد منتجات متاحة بعد."
+    },
+    "actions": {
+      "decreaseQuantity": "تقليل الكمية",
+      "increaseQuantity": "زيادة الكمية"
+    },
+    "cancel": "إلغاء",
+    "submit": "إنشاء أمر",
+    "saveChanges": "حفظ التغييرات",
+    "unknownProduct": "منتج غير معروف",
+    "created": "تم إنشاء أمر الإنتاج",
+    "updated": "تم تحديث أمر الإنتاج",
+    "deleted": "تم حذف أمر الإنتاج",
+    "loadFailed": "تعذّر تحميل أوامر الإنتاج",
+    "linesFailed": "تعذّر تحميل خطوط الإنتاج",
+    "createFailed": "تعذّر إنشاء أمر الإنتاج",
+    "updateFailed": "تعذّر تحديث أمر الإنتاج",
+    "deleteTitle": "حذف أمر الإنتاج؟",
+    "deleteMessage": "ستُحذف أوامر العمل والجدول المرتبطان به. لا يمكن التراجع عن ذلك.",
+    "deleteConfirm": "حذف الأمر",
+    "deleteFailed": "تعذّر حذف أمر الإنتاج",
+    "retryHint": "يرجى المحاولة مرة أخرى."
+  }
+}

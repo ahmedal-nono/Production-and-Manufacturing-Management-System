@@ -1,0 +1,69 @@
+{
+  "productionOrders": {
+    "searchLabel": "Search production orders",
+    "searchPlaceholder": "Search orders or products",
+    "create": "Create order",
+    "loading": "Loading orders…",
+    "showing": "Showing {shown} of {total} order | Showing {shown} of {total} orders",
+    "columns": {
+      "order": "Order",
+      "product": "Product",
+      "qty": "Qty",
+      "schedule": "Schedule",
+      "status": "Status",
+      "workOrders": "Work orders",
+      "actions": "Actions"
+    },
+    "workOrderCount": "{count} work order | {count} work orders",
+    "emptyMatchTitle": "No matching orders",
+    "emptyMatchHint": "Try a different order name or product.",
+    "emptyTitle": "No production orders yet",
+    "emptyHint": "Create an order to schedule work on the production line.",
+    "clearSearch": "Clear search",
+    "edit": "Edit order",
+    "delete": "Delete order",
+    "createTitle": "Create production order",
+    "editTitle": "Edit production order",
+    "sections": {
+      "details": "Order details",
+      "product": "Product",
+      "parameters": "Production parameters"
+    },
+    "fields": {
+      "orderName": "Order name",
+      "priority": "Priority",
+      "product": "Product",
+      "quantity": "Quantity",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "productionLine": "Production line",
+      "status": "Status"
+    },
+    "placeholders": {
+      "orderName": "Order name",
+      "selectLine": "Select production line",
+      "capacity": "Capacity: {capacity}",
+      "noProducts": "No products available yet."
+    },
+    "actions": {
+      "decreaseQuantity": "Decrease quantity",
+      "increaseQuantity": "Increase quantity"
+    },
+    "cancel": "Cancel",
+    "submit": "Create order",
+    "saveChanges": "Save changes",
+    "unknownProduct": "Unknown product",
+    "created": "Production order created",
+    "updated": "Production order updated",
+    "deleted": "Production order deleted",
+    "loadFailed": "Could not load production orders",
+    "linesFailed": "Could not load production lines",
+    "createFailed": "Could not create the production order",
+    "updateFailed": "Could not update the production order",
+    "deleteTitle": "Delete this production order?",
+    "deleteMessage": "Its work orders and schedule will be removed. This cannot be undone.",
+    "deleteConfirm": "Delete order",
+    "deleteFailed": "Could not delete the production order",
+    "retryHint": "Please try again."
+  }
+}

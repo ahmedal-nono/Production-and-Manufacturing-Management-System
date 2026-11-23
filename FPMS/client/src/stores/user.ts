@@ -9,6 +9,9 @@ export interface UserType {
   account_status: boolean
   department: string
   role: string
+  /** Machine-readable role key returned by the API (e.g. production_manager). */
+  role_key?: string | null
+  preferred_language?: 'ar' | 'en'
 }
 
 interface UserState {
@@ -32,7 +35,6 @@ export const useUserStore = defineStore('user', {
       this.access = access
       this.refresh = refresh
       this.profilePic = null
-      localStorage.setItem('user', JSON.stringify(user))
     },
     setProfilePic(path: string | null) {
       this.profilePic = path

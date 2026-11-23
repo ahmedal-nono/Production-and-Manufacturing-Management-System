@@ -1,9 +1,6 @@
 <template>
   <div>
-    <PageHeader
-      title="Production"
-      description="Schedule orders and maintain the products, lines, workflows and BOMs behind them."
-    />
+    <PageHeader :title="t('productionPage.title')" :description="t('productionPage.description')" />
 
     <Tabs :items="tabs" :model-value="current" @update:model-value="setTab" />
 
@@ -31,25 +28,27 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import PageHeader from '@/layouts/PageHeader.vue'
 import Tabs from '@/ui/Tabs.vue'
 import { useTabQuery } from '@/composables/useTabQuery'
 import type { TabItem } from '@/ui/tabs'
 
-const tabs: TabItem[] = [
-  { label: 'Schedule', value: 'schedule' },
-  { label: 'Orders', value: 'orders' },
-  { label: 'Products', value: 'products' },
-  { label: 'Lines', value: 'lines' },
-  { label: 'Workflows', value: 'workflows' },
-  { label: 'BOMs', value: 'boms' },
-]
+const { t } = useI18n()
 
-const { current, setTab } = useTabQuery(
-  tabs.map((tab) => tab.value!),
-  'schedule',
-)
+const TAB_VALUES = ['schedule', 'orders', 'products', 'lines', 'workflows', 'boms'] as const
+
+const tabs = computed<TabItem[]>(() => [
+  { label: t('productionPage.tabs.schedule'), value: 'schedule' },
+  { label: t('productionPage.tabs.orders'), value: 'orders' },
+  { label: t('productionPage.tabs.products'), value: 'products' },
+  { label: t('productionPage.tabs.lines'), value: 'lines' },
+  { label: t('productionPage.tabs.workflows'), value: 'workflows' },
+  { label: t('productionPage.tabs.boms'), value: 'boms' },
+])
+
+const { current, setTab } = useTabQuery([...TAB_VALUES], 'schedule')
 
 const ProductionSchedulePopup = defineAsyncComponent(
   () => import('@/components/ProductionSchedulePopup.vue'),

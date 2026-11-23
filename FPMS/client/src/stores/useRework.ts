@@ -2,15 +2,20 @@ import { defineStore } from 'pinia'
 import axios from 'axios'
 import notificationStore from '@/stores/notificationStore'
 import { baseApiUrl } from '@/api'
+import { translate } from '@/i18n'
 
 export interface Rework {
   id: string
   workOrder: string
   product: string
+  productAr: string
   defectLevel: 'Critical' | 'Major' | 'Minor'
   defectType: string
+  defectTypeAr: string
   affectedComponent: string
+  affectedComponentAr: string
   description: string
+  descriptionAr: string
   assignedTo: string | null
   dueDate: string
   status: 'Open' | 'Completed'
@@ -34,10 +39,14 @@ const fromApi = (item: any): Rework => ({
   id: String(item.id),
   workOrder: item.workorder_id != null ? `WO-${item.workorder_id}` : '',
   product: item.product_name || '',
+  productAr: item.product_name_ar || '',
   defectLevel: SEVERITY_LABELS[String(item.severity).toLowerCase()] || 'Minor',
   defectType: item.defect_type || '',
+  defectTypeAr: item.defect_type_ar || '',
   affectedComponent: item.affected_component || '',
+  affectedComponentAr: item.affected_component_ar || '',
   description: item.description || '',
+  descriptionAr: item.description_ar || '',
   assignedTo: null,
   dueDate: String(item.updated_at || item.created_at || '').split('T')[0],
   status: item.status === 'pending' ? 'Open' : 'Completed',
@@ -60,7 +69,7 @@ export const useReworkStore = defineStore('rework', {
         const { data } = await axios.get(API_URL)
         this.reworks = (Array.isArray(data) ? data : []).map(fromApi)
       } catch (error) {
-        this.error = 'Failed to load rework requests'
+        this.error = translate('rework.loadFailed')
         console.error('Failed to fetch reworks:', error)
         throw error
       } finally {
@@ -86,12 +95,20 @@ export const useReworkStore = defineStore('rework', {
         } catch (error) {
           // Roll back to the previous state when the server rejects the change.
           this.reworks[index] = previous
-          notificationStore.addNotification('Failed to update rework.', 'error', 'manager')
+          notificationStore.addNotification(
+            translate('notifications.reworkUpdateFailed'),
+            'error',
+            'manager',
+          )
           console.error('Failed to update rework status:', error)
           throw error
         }
       }
-      notificationStore.addNotification('Rework updated successfully!', 'success', 'manager')
+      notificationStore.addNotification(
+        translate('notifications.reworkUpdated'),
+        'success',
+        'manager',
+      )
     },
     async saveFromQualityInspection() {
       // Rework requests are created server-side when an inspection decision is
@@ -99,13 +116,13 @@ export const useReworkStore = defineStore('rework', {
       try {
         await this.fetchReworks()
         notificationStore.addNotification(
-          'Rework saved from Quality Inspection successfully!',
+          translate('notifications.reworkSaved'),
           'success',
           'manager',
         )
       } catch (error) {
         notificationStore.addNotification(
-          'Failed to save rework from Quality Inspection.',
+          translate('notifications.reworkSaveFailed'),
           'error',
           'manager',
         )

@@ -2,7 +2,11 @@
   <header
     class="sticky top-0 z-30 flex h-16 items-center gap-1 border-b border-line bg-surface/85 px-2.5 backdrop-blur-md sm:gap-2 sm:px-4 lg:px-6"
   >
-    <IconButton label="Open navigation" class="lg:hidden" @click="$emit('toggle-sidebar')">
+    <IconButton
+      :label="t('nav.openNavigation')"
+      class="lg:hidden"
+      @click="$emit('toggle-sidebar')"
+    >
       <Menu class="size-5" aria-hidden="true" />
     </IconButton>
 
@@ -15,8 +19,10 @@
       </h1>
     </div>
 
+    <LanguageSwitcher />
+
     <IconButton
-      :label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+      :label="isDark ? t('topbar.switchToLight') : t('topbar.switchToDark')"
       @click="toggleTheme"
     >
       <Sun v-if="isDark" class="size-5" aria-hidden="true" />
@@ -29,17 +35,20 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { Menu, Moon, Sun } from '@lucide/vue'
 import IconButton from '@/ui/IconButton.vue'
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import UserActions from '@/components/UserActions.vue'
 import { useTheme } from '@/composables/useTheme'
 
 defineEmits<{ 'toggle-sidebar': [] }>()
 
+const { t } = useI18n()
 const route = useRoute()
 const { isDark, toggleTheme } = useTheme()
 
-const pageTitle = computed(() => route.meta.title || 'FPMS')
-const groupLabel = computed(() => route.meta.nav?.group ?? '')
+const pageTitle = computed(() => (route.meta.title ? t(route.meta.title) : 'FPMS'))
+const groupLabel = computed(() => (route.meta.nav?.group ? t(route.meta.nav.group) : ''))
 </script>

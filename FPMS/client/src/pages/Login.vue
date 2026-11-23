@@ -1,8 +1,9 @@
 <template>
   <div class="relative grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-    <div class="absolute top-3 right-3 z-10">
+    <div class="absolute top-3 end-3 z-10 flex items-center gap-2">
+      <LanguageSwitcher />
       <IconButton
-        :label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+        :label="isDark ? t('topbar.switchToLight') : t('topbar.switchToDark')"
         variant="outline"
         @click="toggleTheme"
       >
@@ -15,7 +16,7 @@
     <aside class="relative hidden overflow-hidden bg-rail px-10 py-12 lg:flex lg:flex-col">
       <div class="surface-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
       <div
-        class="pointer-events-none absolute -top-32 -right-24 size-96 rounded-full bg-accent/10 blur-3xl"
+        class="pointer-events-none absolute -top-32 -end-24 size-96 rounded-full bg-accent/10 blur-3xl"
         aria-hidden="true"
       />
 
@@ -27,20 +28,19 @@
         />
         <div>
           <p class="text-lg leading-tight font-semibold text-white">FPMS</p>
-          <p class="text-xs text-rail-muted">Production &amp; Manufacturing</p>
+          <p class="text-xs text-rail-muted">{{ t('auth.brandLine') }}</p>
         </div>
       </div>
 
       <div class="relative my-auto max-w-md py-12">
         <p class="text-xs font-semibold tracking-[0.18em] text-rail-accent uppercase">
-          Operations control
+          {{ t('auth.eyebrow') }}
         </p>
         <h1 class="mt-3 text-3xl leading-tight font-semibold text-white xl:text-4xl">
-          Run production, quality and reporting from one workspace.
+          {{ t('auth.headline') }}
         </h1>
         <p class="mt-4 text-sm leading-relaxed text-rail-fg/70">
-          Track workcenters, schedule orders, inspect quality and read the numbers without
-          switching tools.
+          {{ t('auth.description') }}
         </p>
 
         <ul class="mt-8 space-y-3">
@@ -58,7 +58,7 @@
       </div>
 
       <p class="relative text-xs text-rail-muted">
-        © {{ new Date().getFullYear() }} FPMS · Internal manufacturing platform
+        {{ t('auth.footer', { year: new Date().getFullYear() }) }}
       </p>
     </aside>
 
@@ -73,22 +73,23 @@
           />
           <div>
             <p class="text-lg leading-tight font-semibold text-fg">FPMS</p>
-            <p class="text-xs text-fg-subtle">Production &amp; Manufacturing</p>
+            <p class="text-xs text-fg-subtle">{{ t('auth.brandLine') }}</p>
           </div>
         </div>
 
-        <h1 class="text-2xl font-semibold tracking-tight text-fg">Sign in</h1>
-        <p class="mt-1 text-sm text-fg-muted">Use your company account to continue.</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-fg">{{ t('auth.title') }}</h1>
+        <p class="mt-1 text-sm text-fg-muted">{{ t('auth.continueHint') }}</p>
 
         <form class="mt-7 space-y-4" @submit.prevent="handleLogin">
           <Input
             id="email"
             v-model="loginForm.email"
             type="email"
-            label="Email"
-            placeholder="you@company.com"
+            :label="t('auth.email')"
+            :placeholder="t('auth.emailPlaceholder')"
             autocomplete="username"
             inputmode="email"
+            dir="ltr"
             required
           >
             <template #prefix><Mail class="size-4" aria-hidden="true" /></template>
@@ -98,9 +99,10 @@
             id="password"
             v-model="loginForm.password"
             :type="showPassword ? 'text' : 'password'"
-            label="Password"
-            placeholder="Enter your password"
+            :label="t('auth.password')"
+            :placeholder="t('auth.passwordPlaceholder')"
             autocomplete="current-password"
+            dir="ltr"
             required
           >
             <template #prefix><Lock class="size-4" aria-hidden="true" /></template>
@@ -108,7 +110,7 @@
               <button
                 type="button"
                 class="grid size-11 place-items-center rounded-control text-fg-subtle transition-colors hover:text-fg"
-                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-label="showPassword ? t('auth.hidePassword') : t('auth.showPassword')"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="size-4" aria-hidden="true" />
@@ -126,12 +128,13 @@
             <span>{{ errorMessage }}</span>
           </div>
 
-          <Button type="submit" size="lg" block :loading="loading">Sign in</Button>
+          <Button type="submit" size="lg" block :loading="loading">
+            {{ loading ? t('auth.signingIn') : t('auth.signIn') }}
+          </Button>
         </form>
 
         <p class="mt-6 text-xs leading-relaxed text-fg-subtle">
-          Access is managed by your administrator. Contact your system admin if you cannot sign
-          in.
+          {{ t('auth.adminNote') }}
         </p>
       </div>
     </main>
@@ -139,7 +142,8 @@
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import {
@@ -159,16 +163,22 @@ import { baseApiUrl } from '@/api'
 import { useUserStore, type UserType } from '@/stores/user'
 import { homeRouteName } from '@/router/access'
 import { useTheme } from '@/composables/useTheme'
+import { applyLocale, useLocale } from '@/composables/useLocale'
+import { isLocale } from '@/i18n'
 import Button from '@/ui/Button.vue'
 import IconButton from '@/ui/IconButton.vue'
 import Input from '@/ui/Input.vue'
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
-const features = [
-  { label: 'Workcenters & workstations', icon: Factory },
-  { label: 'Production scheduling & workflows', icon: Workflow },
-  { label: 'Quality inspections & rework', icon: ShieldCheck },
-  { label: 'Reports and performance analytics', icon: ChartColumn },
-]
+const { t } = useI18n()
+const { applyUserPreference } = useLocale()
+
+const features = computed(() => [
+  { label: t('auth.features.workcenters'), icon: Factory },
+  { label: t('auth.features.production'), icon: Workflow },
+  { label: t('auth.features.quality'), icon: ShieldCheck },
+  { label: t('auth.features.reports'), icon: ChartColumn },
+])
 
 const loginForm = reactive({
   email: '',
@@ -195,6 +205,11 @@ const handleLogin = async () => {
     }>(`${baseApiUrl}/admin/users/login/`, loginForm)
 
     userStore.setUser(data.user, data.access, data.refresh)
+    if (isLocale(data.user.preferred_language)) {
+      applyLocale(data.user.preferred_language)
+    } else {
+      applyUserPreference()
+    }
 
     const redirect = route.query.redirect
     if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
@@ -203,11 +218,14 @@ const handleLogin = async () => {
     }
     await router.push({ name: homeRouteName(data.user.role) })
   } catch (error: any) {
-    errorMessage.value =
-      error?.response?.data?.error ||
-      error?.response?.data?.detail ||
-      (typeof error?.response?.data === 'string' ? error.response.data : '') ||
-      'Login failed. Please check your credentials and try again.'
+    const status = error?.response?.status
+    if (status === 401 || status === 400) {
+      errorMessage.value = t('auth.invalidCredentials')
+    } else if (status === 403) {
+      errorMessage.value = t('auth.accountDisabled')
+    } else {
+      errorMessage.value = t('auth.loginFailedDetail')
+    }
   } finally {
     loading.value = false
   }

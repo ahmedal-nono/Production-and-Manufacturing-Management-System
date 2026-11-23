@@ -10,6 +10,9 @@ class InspectionCheckpoint(models.Model):
     checkpoint_name = models.CharField(max_length=255)
     inspection_criteria = models.TextField()
     tools_equipment_required = models.TextField()
+    checkpoint_name_ar = models.TextField(blank=True, default='')
+    inspection_criteria_ar = models.TextField(blank=True, default='')
+    tools_equipment_required_ar = models.TextField(blank=True, default='')
 
     def __str__(self):
         return self.checkpoint_name
@@ -22,6 +25,8 @@ class InspectionCheckpoint(models.Model):
 class Stage(models.Model):
     name = models.CharField(max_length=255)
     description = models.TextField()
+    name_ar = models.TextField(blank=True, default='')
+    description_ar = models.TextField(blank=True, default='')
     assigned_work_center = models.ForeignKey(WorkCenter, on_delete=models.SET_NULL, null=True, blank=True)
     work_order = models.CharField(max_length=255, blank=True)
     duration = models.IntegerField(help_text="Duration in minutes")
@@ -40,6 +45,8 @@ class Stage(models.Model):
 class Workflow(models.Model):
     name = models.CharField(max_length=255)
     description = models.TextField()
+    name_ar = models.TextField(blank=True, default='')
+    description_ar = models.TextField(blank=True, default='')
     product = models.ForeignKey('Product', on_delete=models.CASCADE ,related_name='workflows')  # Linking Workflow to Product
     assigned_work_center = models.ForeignKey(WorkCenter, on_delete=models.SET_NULL, null=True, blank=True)  # Link to WorkCenter
     # stages = models.ManyToManyField('Stage', related_name='workflows', blank=True)
@@ -49,9 +56,11 @@ class Workflow(models.Model):
 # Product Model
 class Product(models.Model):
     name = models.CharField(max_length=255)
+    name_ar = models.TextField(blank=True, default='')
     sku = models.CharField(max_length=50, blank=True)
     category = models.CharField(max_length=100, choices=[('Electronics', 'Electronics'), ('Furniture', 'Furniture'), ('Automotive', 'Automotive'), ('Clothing', 'Clothing'), ('Food', 'Food'), ('Other', 'Other')], default='Other')
     specifications = models.TextField()
+    specifications_ar = models.TextField(blank=True, default='')
     bom = models.ForeignKey('BOM', on_delete=models.CASCADE, null=True)  # Link to BOM
     workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True ,related_name='products')  # Link Workflow
     
@@ -61,6 +70,7 @@ class Product(models.Model):
 # BOM Model
 class BOM(models.Model):
     name = models.CharField(max_length=255)
+    name_ar = models.TextField(blank=True, default='')
     product_code = models.CharField(max_length=50)
     version = models.CharField(max_length=50)
     status = models.CharField(max_length=20, choices=[('Approved', 'Approved'), ('Draft', 'Draft')], default='Draft')
@@ -78,6 +88,7 @@ class BOM(models.Model):
 class Component(models.Model):
     bom = models.ForeignKey(BOM, related_name='components', on_delete=models.CASCADE)
     name = models.CharField(max_length=255)
+    name_ar = models.TextField(blank=True, default='')
     part_number = models.CharField(max_length=50)
     quantity = models.PositiveIntegerField()
     unit = models.CharField(max_length=20)
@@ -92,12 +103,15 @@ class Component(models.Model):
 
 class ProductionLine(models.Model):
     line_name = models.CharField(max_length=255)
+    line_name_ar = models.TextField(blank=True, default='')
     
     capacity_limit = models.PositiveIntegerField()
     oee_target = models.IntegerField()
     status = models.CharField(max_length=20, choices=[('Active', 'Active'), ('Inactive', 'Inactive')])
     maintenance_schedule = models.CharField(max_length=50)
+    maintenance_schedule_ar = models.CharField(max_length=255, blank=True, default='')
     preferred_shift = models.CharField(max_length=50)
+    preferred_shift_ar = models.CharField(max_length=255, blank=True, default='')
     work_centers = models.ManyToManyField(WorkCenter)
 
     def __str__(self):
@@ -117,6 +131,7 @@ class ProductionOrder(models.Model):
         ('Cancelled', 'Cancelled')
     ]
     order_name = models.CharField(max_length=255)
+    order_name_ar = models.TextField(blank=True, default='')
     priority = models.CharField(max_length=20, choices=[('High', 'High'), ('Low', 'Low')])
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField()
@@ -139,7 +154,9 @@ class Rescheduling(models.Model):
     new_start_time = models.DateTimeField()
     new_end_time = models.DateTimeField()
     reason_for_rescheduling = models.CharField(max_length=255)
+    reason_for_rescheduling_ar = models.TextField(blank=True, default='')
     notes = models.TextField()
+    notes_ar = models.TextField(blank=True, default='')
 
     def __str__(self):
         return f"Rescheduling for {self.production_order.order_name}"

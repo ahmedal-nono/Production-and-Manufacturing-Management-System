@@ -1,0 +1,211 @@
+{
+  "workcenters": {
+    "title": "مراكز العمل",
+    "description": "إدارة مراكز العمل ومحطات العمل، ومتابعة الأداء المباشر وجدولة الصيانة.",
+    "tabs": {
+      "workcenters": "مراكز العمل",
+      "performance": "الأداء",
+      "maintenance": "الصيانة"
+    },
+    "retry": "إعادة المحاولة",
+    "clearFilters": "مسح عوامل التصفية",
+    "close": "إغلاق",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "unassigned": "غير مُسند",
+    "none": "لا شيء",
+    "noDescription": "لا يوجد وصف",
+    "noStaffNotes": "لا توجد ملاحظات للفريق",
+    "searchWorkcentersLabel": "البحث في مراكز العمل",
+    "searchWorkcentersPlaceholder": "ابحث بالاسم أو الرمز أو الموقع",
+    "filterStatus": "التصفية حسب الحالة",
+    "allStatuses": "كل الحالات",
+    "newWorkcenter": "مركز عمل جديد",
+    "loadingWorkcenters": "جارٍ تحميل مراكز العمل…",
+    "showingWorkcenters": "عرض {shown} من {total} مركز عمل | عرض {shown} من {total} مراكز عمل",
+    "workstationCount": "{count} محطة عمل | {count} محطات عمل",
+    "loadWorkcentersFailed": "تعذّر تحميل مراكز العمل.",
+    "emptyMatchTitle": "لا توجد مراكز عمل مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث أو حالة مختلفة.",
+    "emptyTitle": "لا توجد مراكز عمل بعد",
+    "emptyHint": "تجمع مراكز العمل المحطات التي تشترك في موقع ودور إنتاجي.",
+    "noLocation": "لا يوجد موقع",
+    "noRemarks": "لا توجد ملاحظات مسجّلة.",
+    "open": "فتح",
+    "details": {
+      "code": "الرمز",
+      "location": "الموقع",
+      "status": "الحالة",
+      "workstations": "محطات العمل",
+      "remarks": "الملاحظات",
+      "workstationsTitle": "محطات العمل في هذا المركز",
+      "addWorkstation": "إضافة محطة عمل",
+      "loadingWorkstations": "جارٍ تحميل محطات العمل…",
+      "emptyTitle": "لا توجد محطات عمل بعد",
+      "emptyHint": "أضف محطة عمل إلى هذا المركز لبدء تتبع الطاقة.",
+      "viewAria": "عرض {name}",
+      "editAria": "تعديل {name}",
+      "deleteAria": "حذف {name}",
+      "capacityLine": "الطاقة {capacity} · {description}"
+    },
+    "columns": {
+      "workstation": "محطة العمل",
+      "status": "الحالة",
+      "capacity": "الطاقة",
+      "workcenter": "مركز العمل",
+      "description": "الوصف",
+      "actions": "الإجراءات",
+      "date": "التاريخ",
+      "time": "الوقت",
+      "recurrence": "التكرار",
+      "staffNotes": "ملاحظات الفريق"
+    },
+    "performance": {
+      "workcenterLabel": "مركز العمل",
+      "allWorkcenters": "كل مراكز العمل",
+      "snapshot": "لقطة مباشرة · تُحدَّث عند التحميل",
+      "efficiency": "الكفاءة",
+      "efficiencyHint": "المستهدف 80%",
+      "downtime": "التوقف",
+      "downtimeValue": "1 س 15 د",
+      "downtimeHint": "اليوم",
+      "taskProgress": "تقدّم المهام",
+      "taskProgressHint": "الوردية الحالية",
+      "stationSearchLabel": "تصفية توافر محطات العمل",
+      "stationSearchPlaceholder": "التصفية حسب المحطة أو الموقع",
+      "showingStations": "عرض {shown} من {total} محطة عمل",
+      "loadStationsFailed": "تعذّر تحميل محطات العمل.",
+      "stationsEmptyMatchTitle": "لا توجد محطات مطابقة",
+      "stationsEmptyTitle": "لا توجد محطات عمل",
+      "stationsEmptyMatchHint": "جرّب اسم محطة أو مركز عمل مختلفًا.",
+      "stationsEmptyHint": "تُضاف محطات العمل من داخل مركز العمل."
+    },
+    "maintenance": {
+      "loading": "جارٍ تحميل الصيانة…",
+      "scheduledCount": "{count} مهمة مجدولة | {count} مهام مجدولة",
+      "newMaintenance": "صيانة جديدة",
+      "loadFailed": "تعذّر تحميل مهام الصيانة.",
+      "emptyTitle": "لا توجد صيانة مجدولة",
+      "emptyHint": "خطّط للصيانة الدورية لتبقى محطات العمل متاحة.",
+      "staffLabel": "الفريق: {name}",
+      "formTitle": "جدولة صيانة",
+      "fields": {
+        "workstation": "محطة العمل",
+        "date": "التاريخ",
+        "time": "الوقت",
+        "recurrence": "التكرار",
+        "description": "الوصف",
+        "staff": "فريق الصيانة"
+      },
+      "staffHint": "أسماء أو أدوار مسندة إلى المهمة.",
+      "placeholders": {
+        "selectWorkstation": "اختر محطة عمل",
+        "description": "صِف مهمة الصيانة",
+        "staff": "مثال: الفريق الكهربائي"
+      },
+      "schedule": "جدولة الصيانة",
+      "toasts": {
+        "scheduled": "تمت جدولة الصيانة",
+        "scheduleFailed": "تعذّر جدولة الصيانة",
+        "tryAgain": "يرجى المحاولة مرة أخرى."
+      },
+      "errors": {
+        "workstation": "اختر محطة عمل",
+        "date": "التاريخ مطلوب",
+        "time": "الوقت مطلوب",
+        "description": "الوصف مطلوب",
+        "stationRequired": "محطة العمل مطلوبة"
+      }
+    },
+    "workcenterForm": {
+      "title": "مركز عمل جديد",
+      "fields": {
+        "name": "الاسم",
+        "nameAr": "الاسم (بالعربية)",
+        "code": "الرمز",
+        "location": "الموقع",
+        "locationAr": "الموقع (بالعربية)",
+        "status": "الحالة",
+        "remarks": "الملاحظات"
+      },
+      "placeholders": {
+        "name": "تجميع الإلكترونيات",
+        "code": "WC-ELEC",
+        "location": "القاعة ب",
+        "remarks": "ملاحظات اختيارية حول مركز العمل"
+      },
+      "create": "إنشاء مركز العمل",
+      "errors": {
+        "name": "الاسم مطلوب",
+        "code": "الرمز مطلوب",
+        "location": "الموقع مطلوب",
+        "status": "الحالة مطلوبة",
+        "createFailed": "تعذّر إنشاء مركز العمل"
+      },
+      "toasts": {
+        "created": "تم إنشاء مركز العمل"
+      }
+    },
+    "stationForm": {
+      "titleEdit": "تعديل محطة العمل",
+      "titleNew": "محطة عمل جديدة",
+      "fields": {
+        "name": "الاسم",
+        "nameAr": "الاسم (بالعربية)",
+        "status": "الحالة",
+        "capacity": "الطاقة",
+        "workcenter": "مركز العمل",
+        "description": "الوصف"
+      },
+      "capacityHint": "الوحدات التي يمكن للمحطة معالجتها في الساعة.",
+      "placeholders": {
+        "name": "طاولة تجميع 1",
+        "capacity": "50",
+        "description": "الغرض من محطة العمل"
+      },
+      "machines": "الآلة",
+      "machinesHint": "إسناد معدات اختياري.",
+      "tools": "الأداة",
+      "toolsHint": "إسناد أداة اختياري.",
+      "save": "حفظ التغييرات",
+      "create": "إنشاء محطة العمل",
+      "errors": {
+        "name": "الاسم مطلوب",
+        "capacityRequired": "الطاقة مطلوبة",
+        "capacityInvalid": "أدخل عددًا صحيحًا يساوي 0 أو أكثر",
+        "status": "الحالة مطلوبة",
+        "saveFailed": "تعذّر حفظ محطة العمل"
+      },
+      "toasts": {
+        "created": "تم إنشاء محطة العمل",
+        "updated": "تم تحديث محطة العمل"
+      },
+      "deleteTitle": "حذف محطة العمل؟",
+      "deleteMessage": "ستُحذف «{name}» نهائيًا.",
+      "deleteConfirm": "حذف محطة العمل",
+      "deleteFailed": "تعذّر حذف محطة العمل",
+      "deleted": "تم حذف محطة العمل"
+    },
+    "viewStation": {
+      "title": "محطة العمل"
+    }
+  },
+  "enums": {
+    "workcenterStatus": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "workstationStatus": {
+      "active": "نشطة",
+      "idle": "متوقفة",
+      "under_maintenance": "تحت الصيانة",
+      "inactive": "غير نشطة"
+    },
+    "recurrence": {
+      "none": "لا شيء",
+      "daily": "يومي",
+      "weekly": "أسبوعي",
+      "monthly": "شهري"
+    }
+  }
+}

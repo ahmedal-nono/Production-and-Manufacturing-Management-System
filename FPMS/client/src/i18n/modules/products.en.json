@@ -1,0 +1,71 @@
+{
+  "products": {
+    "title": "Products",
+    "searchLabel": "Search products",
+    "searchPlaceholder": "Search products or SKU",
+    "filterCategory": "Filter by category",
+    "add": "Add product",
+    "loading": "Loading products…",
+    "showing": "Showing {shown} of {total} product | Showing {shown} of {total} products",
+    "emptyTitle": "No products yet",
+    "emptyHint": "Products define what the plant builds; add the first one to get started.",
+    "emptyMatchTitle": "No matching products",
+    "emptyMatchHint": "Try a different search term or category.",
+    "clearFilters": "Clear filters",
+    "noSku": "No SKU",
+    "notAssigned": "Not assigned",
+    "columns": {
+      "product": "Product",
+      "category": "Category",
+      "bom": "BOM",
+      "workflow": "Workflow",
+      "actions": "Actions"
+    },
+    "edit": "Edit product",
+    "delete": "Delete product",
+    "createTitle": "Create product",
+    "editTitle": "Edit product",
+    "fields": {
+      "name": "Product name",
+      "sku": "SKU",
+      "category": "Category",
+      "specifications": "Specifications",
+      "workflow": "Workflow",
+      "bom": "BOM"
+    },
+    "placeholders": {
+      "name": "Enter product name",
+      "sku": "Auto-generated if left blank",
+      "skuEdit": "Leave blank for auto generation",
+      "specifications": "Weight, dimensions, etc.",
+      "workflow": "Select workflow",
+      "bom": "Select BOM"
+    },
+    "links": {
+      "title": "Workflow & BOM",
+      "hint": "Optional links that connect this product to its routing and bill of materials.",
+      "loadingWorkflows": "Loading workflows…",
+      "loadingBoms": "Loading BOMs…",
+      "leaveEmpty": "Leave empty to assign later.",
+      "leaveEmptyEdit": "Leave empty to unassign.",
+      "product": "Product: {name}"
+    },
+    "save": "Save product",
+    "saveChanges": "Save changes",
+    "created": "Product created",
+    "updated": "Product updated",
+    "deleted": "Product deleted",
+    "createFailed": "Could not create the product",
+    "updateFailed": "Could not update the product",
+    "deleteFailed": "Could not delete the product",
+    "deleteTitle": "Delete this product?",
+    "deleteMessage": "The product and its links to workflows and BOMs will be removed. This cannot be undone.",
+    "deleteConfirm": "Delete product",
+    "loadFailed": "Failed to load products",
+    "retryHint": "Please try again.",
+    "validation": {
+      "nameRequired": "Product name is required",
+      "categoryRequired": "Category is required"
+    }
+  }
+}

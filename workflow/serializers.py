@@ -19,8 +19,11 @@ class InspectionCheckpointSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'checkpoint_name',
+            'checkpoint_name_ar',
             'inspection_criteria',
-            'tools_equipment_required'
+            'inspection_criteria_ar',
+            'tools_equipment_required',
+            'tools_equipment_required_ar'
         ]
 
 
@@ -37,7 +40,9 @@ class StageSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'name',
+            'name_ar',
             'description',
+            'description_ar',
             'assigned_work_center',
             'work_order',
             'duration',
@@ -76,7 +81,9 @@ class WorkflowSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'name',
+            'name_ar',
             'description',
+            'description_ar',
             'product',
             'product_id',
             'assigned_work_center',
@@ -119,6 +126,7 @@ class ComponentSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'name',
+            'name_ar',
             'part_number',
             'quantity',
             'unit',
@@ -134,6 +142,7 @@ class BOMSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'name',
+            'name_ar',
             'product_code',
             'version',
             'status',
@@ -187,9 +196,11 @@ class ProductSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'name',
+            'name_ar',
             'sku',
             'category',
             'specifications',
+            'specifications_ar',
             'bom',
             'workflow',
             'bom_id',
@@ -207,11 +218,14 @@ class ProductionLineSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'line_name',
+            'line_name_ar',
             'capacity_limit',
             'oee_target',
             'status',
             'maintenance_schedule',
+            'maintenance_schedule_ar',
             'preferred_shift',
+            'preferred_shift_ar',
             'work_centers'
         ]
 
@@ -237,6 +251,7 @@ class ProductionOrderSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'order_name',
+            'order_name_ar',
             'priority',
             'product',
             'quantity',
@@ -262,5 +277,7 @@ class ReschedulingSerializer(serializers.ModelSerializer):
             'new_start_time',
             'new_end_time',
             'reason_for_rescheduling',
-            'notes'
+            'reason_for_rescheduling_ar',
+            'notes',
+            'notes_ar'
         ]

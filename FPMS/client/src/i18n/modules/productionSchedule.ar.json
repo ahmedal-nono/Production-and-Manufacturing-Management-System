@@ -1,0 +1,88 @@
+{
+  "productionSchedule": {
+    "searchLabel": "البحث في الأوامر",
+    "searchPlaceholder": "ابحث برقم الأمر أو المنتج",
+    "filterStatus": "التصفية حسب الحالة",
+    "filterLine": "التصفية حسب الخط",
+    "allLines": "كل الخطوط",
+    "lineOption": "الخط {line}",
+    "refresh": "تحديث",
+    "loading": "جارٍ تحميل الأوامر…",
+    "showing": "عرض {shown} من {total} أمر | عرض {shown} من {total} أوامر",
+    "units": "{count} وحدة | {count} وحدات",
+    "clearFilters": "مسح عوامل التصفية",
+    "retry": "إعادة المحاولة",
+    "columns": {
+      "order": "الأمر",
+      "product": "المنتج",
+      "qty": "الكمية",
+      "status": "الحالة",
+      "start": "البدء",
+      "end": "الانتهاء",
+      "line": "الخط",
+      "priority": "الأولوية",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد أوامر مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث أو حالة أو خطًا مختلفًا.",
+    "emptyTitle": "لا توجد أوامر مجدولة",
+    "emptyHint": "تظهر أوامر الإنتاج هنا بعد جدولتها على خط.",
+    "reschedule": "إعادة الجدولة",
+    "rescheduleTitle": "إعادة جدولة الأمر",
+    "currentSchedule": "الجدول الحالي: {date}",
+    "orderLabel": "الأمر #{id}",
+    "fields": {
+      "start": "وقت البدء الجديد",
+      "end": "وقت الانتهاء الجديد",
+      "reason": "سبب إعادة الجدولة",
+      "notes": "ملاحظات إضافية",
+      "reasonHint": "يُسجَّل مع الأمر لأغراض التتبّع."
+    },
+    "placeholders": {
+      "selectReason": "اختر سببًا",
+      "notes": "سياق اختياري للتغيير"
+    },
+    "reasons": {
+      "machine_breakdown": "عطل في الآلة",
+      "material_shortage": "نقص في المواد",
+      "staff_unavailable": "عدم توفر العمالة",
+      "power_outage": "انقطاع الكهرباء",
+      "other": "أخرى"
+    },
+    "cancel": "إلغاء",
+    "rescheduleSubmit": "إعادة الجدولة",
+    "stageProgress": "تقدّم المراحل",
+    "assignedTo": "مُسندة إلى {team}",
+    "stages": {
+      "material_preparation": "تحضير المواد",
+      "assembly_process": "عملية التجميع"
+    },
+    "teams": {
+      "team_a": "الفريق أ",
+      "team_b": "الفريق ب"
+    },
+    "close": "إغلاق",
+    "validation": {
+      "startRequired": "وقت البدء الجديد مطلوب",
+      "endRequired": "وقت الانتهاء الجديد مطلوب",
+      "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
+      "checkFields": "راجع الحقول المميّزة",
+      "incomplete": "الجدول الجديد غير مكتمل."
+    },
+    "rescheduledTitle": "تمت إعادة جدولة الأمر",
+    "rescheduledMessage": "سينتهي الأمر #{id} الآن في {date}.",
+    "rescheduleFailed": "تعذّرت إعادة جدولة الأمر",
+    "nothingChanged": "لم يتغيّر شيء — يرجى المحاولة مرة أخرى.",
+    "loadFailed": "تعذّر تحميل أوامر الإنتاج.",
+    "unknownProduct": "منتج غير معروف"
+  },
+  "enums": {
+    "rescheduleReason": {
+      "machine_breakdown": "عطل في الآلة",
+      "material_shortage": "نقص في المواد",
+      "staff_unavailable": "عدم توفر الموظفين",
+      "power_outage": "انقطاع الكهرباء",
+      "other": "أخرى"
+    }
+  }
+}

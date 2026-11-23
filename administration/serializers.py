@@ -32,7 +32,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'full_name', 'email', 'contact_number', 
-                 'department', 'role', 'account_status', 'password']
+                 'department', 'role', 'account_status', 'password', 'preferred_language']
         read_only_fields = ['id', 'account_status']
         extra_kwargs = {
             'password': {'write_only': True},
@@ -92,6 +92,8 @@ class UserSerializer(serializers.ModelSerializer):
         representation = super().to_representation(instance)
         representation['department'] = instance.department.name if instance.department else None
         representation['role'] = instance.role.get_name_display() if instance.role else None
+        # Machine-readable role key so the UI can translate the display label.
+        representation['role_key'] = instance.role.name if instance.role else None
         return representation
     
 
@@ -140,8 +142,8 @@ class PasswordChangeSerializer(serializers.Serializer):
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = ['id', 'user', 'message', 'is_read', 'created_at', 'url',
-                  'related_model', 'related_id']
+        fields = ['id', 'user', 'message', 'code', 'params', 'is_read', 'created_at',
+                  'url', 'related_model', 'related_id']
         read_only_fields = ['id', 'created_at']
 
 

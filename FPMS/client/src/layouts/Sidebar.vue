@@ -11,11 +11,11 @@
 
   <aside
     :class="[
-      'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col bg-rail text-rail-fg',
-      'transition-transform duration-200 lg:translate-x-0',
-      open ? 'translate-x-0 shadow-pop' : '-translate-x-full',
+      'fixed inset-y-0 start-0 z-50 flex w-[264px] flex-col bg-rail text-rail-fg',
+      'transition-transform duration-200 lg:translate-x-0 rtl:lg:translate-x-0',
+      open ? 'translate-x-0 shadow-pop' : '-translate-x-full rtl:translate-x-full',
     ]"
-    aria-label="Main navigation"
+    :aria-label="t('nav.mainNavigation')"
   >
     <!-- Brand -->
     <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
@@ -26,9 +26,9 @@
       />
       <div class="min-w-0 flex-1">
         <p class="text-[15px] leading-tight font-semibold text-white">FPMS</p>
-        <p class="truncate text-xs text-rail-muted">Production suite</p>
+        <p class="truncate text-xs text-rail-muted">{{ t('app.tagline') }}</p>
       </div>
-      <IconButton label="Close navigation" variant="rail" size="sm" class="lg:hidden" @click="close">
+      <IconButton :label="t('nav.closeNavigation')" variant="rail" size="sm" class="lg:hidden" @click="close">
         <X class="size-5" aria-hidden="true" />
       </IconButton>
     </div>
@@ -37,7 +37,7 @@
     <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-4">
       <div v-for="group in groups" :key="group.label" class="mb-5 last:mb-0">
         <p class="mb-1.5 px-3 text-xs font-semibold tracking-wider text-rail-muted uppercase">
-          {{ group.label }}
+          {{ t(group.label) }}
         </p>
         <ul class="space-y-1">
           <li v-for="item in group.items" :key="item.name">
@@ -48,7 +48,7 @@
               @click="close"
             >
               <component :is="navIcon(item.icon)" class="size-[18px] shrink-0" aria-hidden="true" />
-              <span class="truncate">{{ item.label }}</span>
+              <span class="truncate">{{ t(item.label) }}</span>
             </RouterLink>
           </li>
         </ul>
@@ -61,9 +61,9 @@
         <Avatar :name="displayName" :src="avatarUrl" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-medium text-white">{{ displayName }}</p>
-          <p class="truncate text-xs text-rail-muted">{{ user?.role || 'Member' }}</p>
+          <p class="truncate text-xs text-rail-muted">{{ user?.role ? roleLabel(user.role) : t('common.unknown') }}</p>
         </div>
-        <IconButton label="Sign out" variant="rail" size="sm" @click="logout">
+        <IconButton :label="t('nav.signOut')" variant="rail" size="sm" @click="logout">
           <LogOut class="size-[18px]" aria-hidden="true" />
         </IconButton>
       </div>
@@ -73,6 +73,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { LogOut, X } from '@lucide/vue'
 import Avatar from '@/ui/Avatar.vue'
@@ -80,6 +81,7 @@ import IconButton from '@/ui/IconButton.vue'
 import { navIcon } from '@/ui/icons'
 import { groupNavItems, navItemsForRole } from '@/router/navigation'
 import { useUserStore } from '@/stores/user'
+import { roleLabel } from '@/i18n/helpers'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -88,8 +90,9 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
+const { t } = useI18n()
 const user = computed(() => userStore.user)
-const displayName = computed(() => user.value?.full_name || user.value?.email || 'Signed in')
+const displayName = computed(() => user.value?.full_name || user.value?.email || t('nav.signedInAs'))
 const avatarUrl = computed(() => userStore.profilePicUrl)
 const groups = computed(() => groupNavItems(navItemsForRole(user.value?.role)))
 
@@ -167,12 +170,14 @@ onBeforeUnmount(() => {
   content: '';
   position: absolute;
   top: 50%;
-  left: 0;
+  inset-inline-start: 0;
   height: 20px;
   width: 3px;
   transform: translateY(-50%);
-  border-radius: 0 4px 4px 0;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
   background: var(--accent);
 }
 </style>
+
 

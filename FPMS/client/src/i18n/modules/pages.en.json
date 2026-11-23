@@ -1,0 +1,35 @@
+{
+  "productionPage": {
+    "title": "Production",
+    "description": "Schedule orders and maintain the products, lines, workflows and BOMs behind them.",
+    "tabs": {
+      "schedule": "Schedule",
+      "orders": "Orders",
+      "products": "Products",
+      "lines": "Lines",
+      "workflows": "Workflows",
+      "boms": "BOMs"
+    }
+  },
+  "workordersPage": {
+    "title": "Work orders",
+    "description": "Work orders, job cards and the instructions operators follow on the floor.",
+    "tabs": {
+      "workOrders": "Work orders",
+      "jobCards": "Job cards",
+      "instructions": "Instructions"
+    }
+  },
+  "qualityPage": {
+    "title": "Quality",
+    "description": "Inspect output, log defects and manage rework requests.",
+    "tabs": {
+      "inspections": "Inspections",
+      "rework": "Rework"
+    }
+  },
+  "reportsPage": {
+    "title": "Reports",
+    "description": "Review reported issues and the quality metrics raised from the shop floor."
+  }
+}

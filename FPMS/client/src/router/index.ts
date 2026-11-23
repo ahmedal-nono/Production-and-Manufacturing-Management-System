@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { canAccess, homeRouteName } from './access'
+import { i18n } from '@/i18n'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -22,16 +23,16 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     name: 'login',
     component: () => import('@/pages/Login.vue'),
-    meta: { title: 'Sign in', layout: 'auth', public: true },
+    meta: { title: 'nav.items.login', layout: 'auth', public: true },
   },
   {
     path: '/',
     name: 'dashboard',
     component: () => import('@/pages/Dashboard.vue'),
     meta: {
-      title: 'Dashboard',
+      title: 'nav.items.dashboard',
       layout: 'app',
-      nav: { group: 'Overview', order: 10, icon: 'LayoutDashboard' },
+      nav: { group: 'nav.groups.overview', order: 10, icon: 'LayoutDashboard' },
     },
   },
   {
@@ -39,10 +40,10 @@ const routes: RouteRecordRaw[] = [
     name: 'workcenters',
     component: () => import('@/pages/user/WorkcentersWorkstationsManagement.vue'),
     meta: {
-      title: 'Workcenters',
+      title: 'nav.items.workcenters',
       layout: 'app',
       roles: ['Production Manager'],
-      nav: { group: 'Operations', order: 20, icon: 'Factory' },
+      nav: { group: 'nav.groups.operations', order: 20, icon: 'Factory' },
     },
   },
   {
@@ -50,10 +51,10 @@ const routes: RouteRecordRaw[] = [
     name: 'production',
     component: () => import('@/pages/user/Production.vue'),
     meta: {
-      title: 'Production',
+      title: 'nav.items.production',
       layout: 'app',
       roles: ['Production Planner', 'Production Manager'],
-      nav: { group: 'Operations', order: 30, icon: 'Workflow' },
+      nav: { group: 'nav.groups.operations', order: 30, icon: 'Workflow' },
     },
   },
   {
@@ -61,10 +62,10 @@ const routes: RouteRecordRaw[] = [
     name: 'workorders',
     component: () => import('@/pages/user/Workorders.vue'),
     meta: {
-      title: 'Workorders',
+      title: 'nav.items.workorders',
       layout: 'app',
       roles: ['Production Manager'],
-      nav: { group: 'Operations', order: 40, icon: 'ClipboardList' },
+      nav: { group: 'nav.groups.operations', order: 40, icon: 'ClipboardList' },
     },
   },
   {
@@ -72,10 +73,10 @@ const routes: RouteRecordRaw[] = [
     name: 'quality',
     component: () => import('@/pages/user/QualityManagement.vue'),
     meta: {
-      title: 'Quality',
+      title: 'nav.items.quality',
       layout: 'app',
       roles: ['Quality Control Manager', 'Production Manager', 'Operator'],
-      nav: { group: 'Quality', order: 50, icon: 'ShieldCheck' },
+      nav: { group: 'nav.groups.quality', order: 50, icon: 'ShieldCheck' },
     },
   },
   {
@@ -83,10 +84,10 @@ const routes: RouteRecordRaw[] = [
     name: 'reports',
     component: () => import('@/pages/user/Reports.vue'),
     meta: {
-      title: 'Reports',
+      title: 'nav.items.reports',
       layout: 'app',
       roles: ['Quality Control Manager', 'Quality Control Inspector', 'Production Manager'],
-      nav: { group: 'Quality', order: 60, icon: 'ChartColumn' },
+      nav: { group: 'nav.groups.quality', order: 60, icon: 'ChartColumn' },
     },
   },
   {
@@ -94,10 +95,10 @@ const routes: RouteRecordRaw[] = [
     name: 'admin',
     component: () => import('@/pages/admin/SystemAdministration.vue'),
     meta: {
-      title: 'Administration',
+      title: 'nav.items.admin',
       layout: 'app',
       roles: ['Admin'],
-      nav: { group: 'System', order: 70, icon: 'Settings2' },
+      nav: { group: 'nav.groups.system', order: 70, icon: 'Settings2' },
     },
   },
 
@@ -109,7 +110,7 @@ const routes: RouteRecordRaw[] = [
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/pages/NotFound.vue'),
-    meta: { title: 'Page not found', layout: 'auth', public: true },
+    meta: { title: 'nav.items.notFound', layout: 'auth', public: true },
   },
 ]
 
@@ -143,9 +144,15 @@ router.beforeEach((to) => {
   return true
 })
 
+/** Keeps the browser tab title in sync with the active route and language. */
+export function syncDocumentTitle(to = router.currentRoute.value) {
+  const key = to.meta.title
+  document.title = key ? i18n.global.t('app.documentTitle', { page: i18n.global.t(key) }) : 'FPMS'
+}
+
 router.afterEach((to) => {
-  const base = 'FPMS'
-  document.title = to.meta.title ? `${to.meta.title} · ${base}` : base
+  syncDocumentTitle(to)
 })
 
 export default router
+

@@ -13,6 +13,11 @@ class WorkInstruction(models.Model):
     tools_required = models.TextField()  # Tools required for the task
     materials_required = models.TextField()  # Materials required for the task
     step_description = models.TextField()  # Descriptions for each step
+    title_ar = models.TextField(blank=True, default='')
+    task_steps_ar = models.TextField(blank=True, default='')
+    tools_required_ar = models.TextField(blank=True, default='')
+    materials_required_ar = models.TextField(blank=True, default='')
+    step_description_ar = models.TextField(blank=True, default='')
     status = models.CharField(
         max_length=50,
         choices=[('Not Started', 'Not Started'), ('In Progress',
@@ -30,6 +35,7 @@ class WorkInstruction(models.Model):
 # Work Order Model
 class WorkOrder(models.Model):
     name = models.CharField(max_length=255)  # Name of the work order
+    name_ar = models.TextField(blank=True, default='')
     # The quantity of items to be produced
     quantity_required = models.PositiveIntegerField()
     # Due date and time for completing the work order
@@ -72,6 +78,9 @@ class JobCard(models.Model):
     task_name = models.CharField(max_length=255)  # Name of the task
     required_tools = models.TextField()  # Tools required for the task
     required_materials = models.TextField()  # Materials required for the task
+    task_name_ar = models.TextField(blank=True, default='')
+    required_tools_ar = models.TextField(blank=True, default='')
+    required_materials_ar = models.TextField(blank=True, default='')
     status = models.CharField(
         max_length=50,
         choices=[('Not Started', 'Not Started'), ('In Progress',

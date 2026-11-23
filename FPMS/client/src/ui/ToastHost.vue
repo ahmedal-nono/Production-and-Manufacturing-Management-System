@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div
-      class="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex flex-col items-center gap-2 p-3 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:items-end sm:p-0"
+      class="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex flex-col items-center gap-2 p-3 sm:inset-x-auto sm:end-4 sm:bottom-4 sm:items-end sm:p-0"
       role="status"
       aria-live="polite"
     >
@@ -27,8 +27,8 @@
           </div>
           <button
             type="button"
-            class="-mr-1 grid size-8 shrink-0 place-items-center rounded-control opacity-70 transition-opacity hover:opacity-100"
-            aria-label="Dismiss notification"
+            class="-me-1 grid size-8 shrink-0 place-items-center rounded-control opacity-70 transition-opacity hover:opacity-100"
+            :aria-label="t('actions.dismiss')"
             @click="dismiss(item.id)"
           >
             <X class="size-4" aria-hidden="true" />
@@ -41,8 +41,10 @@
 
 <script setup lang="ts">
 import { CircleAlert, CircleCheck, Info, X } from '@lucide/vue'
+import { useI18n } from 'vue-i18n'
 import { useToast, type ToastTone } from '@/composables/useToast'
 
+const { t } = useI18n()
 const { items, dismiss } = useToast()
 
 const tones: Record<ToastTone, string> = {
@@ -72,3 +74,4 @@ const icons = {
   transform: translateY(8px);
 }
 </style>
+

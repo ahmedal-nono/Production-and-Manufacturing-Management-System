@@ -1,0 +1,73 @@
+{
+  "jobCards": {
+    "searchLabel": "Search job cards",
+    "searchPlaceholder": "Search by task, work order or center",
+    "synced": "Synced {time}",
+    "filters": {
+      "status": "Status",
+      "priority": "Priority",
+      "line": "Production line",
+      "dueFrom": "Due from",
+      "dueTo": "Due to"
+    },
+    "allStatuses": "All Statuses",
+    "allPriorities": "All Priorities",
+    "allLines": "All Production Lines",
+    "loading": "Loading job cards…",
+    "showing": "Showing {shown} of {total} job card | Showing {shown} of {total} job cards",
+    "clearFilters": "Clear filters",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loadFailed": "Failed to load job cards",
+    "columns": {
+      "jobCard": "Job card",
+      "task": "Task",
+      "workOrder": "Work order",
+      "assignedTo": "Assigned to",
+      "line": "Line",
+      "priority": "Priority",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching job cards",
+    "emptyMatchHint": "Try a different search term or clear the filters.",
+    "emptyTitle": "No job cards yet",
+    "emptyHint": "Job cards are generated automatically when a work order is created.",
+    "view": "View job card",
+    "updateStatus": "Update status",
+    "details": "Details",
+    "unassigned": "Unassigned",
+    "centerLabel": "Center #{id}",
+    "lineLabel": "Line #{id}",
+    "detailsLoadFailed": "Could not load the latest job card details",
+    "detailsTitle": "Job card details",
+    "noWorkOrder": "No work order",
+    "fields": {
+      "workOrder": "Work order",
+      "assignedTo": "Assigned to",
+      "priority": "Priority",
+      "dueDate": "Due date"
+    },
+    "requiredTools": "Required tools",
+    "requiredMaterials": "Required materials",
+    "noneSpecified": "None specified",
+    "close": "Close",
+    "updateTitle": "Update status",
+    "newStatus": "New status",
+    "newStatusHint": "The change is saved to the job card right away.",
+    "cancel": "Cancel",
+    "updated": "Job card updated",
+    "updatedMessage": "JC-{id} is now {status}",
+    "updateFailed": "Failed to update the job card status",
+    "updateFailedNotification": "Failed to update job card status."
+  },
+  "enums": {
+    "jobCardStatus": {
+      "not_started": "Not Started",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "on_hold": "On Hold",
+      "cancelled": "Cancelled"
+    }
+  }
+}

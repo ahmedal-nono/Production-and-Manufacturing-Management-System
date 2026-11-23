@@ -28,7 +28,7 @@ class BOMViewSet(viewsets.ModelViewSet):
     queryset = BOM.objects.prefetch_related('components').all()
     serializer_class = BOMSerializer
     filter_backends = (DjangoFilterBackend, SearchFilter)
-    search_fields = ['name', 'product_code', 'version']
+    search_fields = ['name', 'name_ar', 'product_code', 'version']
     permission_classes = [RoleWritePermission]
     required_roles = PRODUCTION_ROLES
 
@@ -43,7 +43,7 @@ class WorkflowViewSet(viewsets.ModelViewSet):
     ).all()
     serializer_class = WorkflowSerializer
     filter_backends = (DjangoFilterBackend, SearchFilter)
-    search_fields = ['name', 'description']
+    search_fields = ['name', 'name_ar', 'description', 'description_ar']
     permission_classes = [RoleWritePermission]
     required_roles = PRODUCTION_ROLES
 
@@ -104,7 +104,7 @@ class StageViewSet(viewsets.ModelViewSet):
     ).prefetch_related('inspection_checkpoints').all()
     serializer_class = StageSerializer
     filter_backends = (DjangoFilterBackend, SearchFilter)  # Enable filtering and searching
-    search_fields = ['name', 'assigned_work_center__name', 'work_order']
+    search_fields = ['name', 'name_ar', 'assigned_work_center__name', 'work_order']
     permission_classes = [RoleWritePermission]
     required_roles = PRODUCTION_ROLES
     def create(self, request, *args, **kwargs):

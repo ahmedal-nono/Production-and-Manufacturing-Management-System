@@ -67,6 +67,9 @@ MIDDLEWARE = [
     'FPMS.middleware.ApiRevalidateCacheMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'administration.middleware.JWTAutoRefreshMiddleware',
+    # Activates the request language from Accept-Language / ?lang= so API
+    # validation messages and error text match the UI language.
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -177,6 +180,14 @@ AUTH_PASSWORD_VALIDATORS = [
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
 
 LANGUAGE_CODE = 'en-us'
+
+# Arabic is the product default; English remains the technical fallback.
+LANGUAGES = [
+    ('ar', 'العربية'),
+    ('en', 'English'),
+]
+
+LOCALE_PATHS = [os.path.join(BASE_DIR, 'locale')]
 
 TIME_ZONE = 'UTC'
 

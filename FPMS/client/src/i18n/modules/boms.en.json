@@ -1,0 +1,106 @@
+{
+  "boms": {
+    "title": "Bills of materials",
+    "searchLabel": "Search bills of materials",
+    "searchPlaceholder": "Search by name or product code",
+    "filterStatus": "Filter by status",
+    "new": "New BOM",
+    "loading": "Loading bills of materials…",
+    "showing": "Showing {shown} of {total} BOM | Showing {shown} of {total} BOMs",
+    "clearFilters": "Clear filters",
+    "retry": "Retry",
+    "version": "Version {version}",
+    "columns": {
+      "bom": "BOM",
+      "productCode": "Product code",
+      "components": "Components",
+      "status": "Status",
+      "updated": "Updated",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching BOMs",
+    "emptyMatchHint": "Try a different search term or status.",
+    "emptyTitle": "No bills of materials yet",
+    "emptyHint": "A BOM lists every component and material needed to build a product.",
+    "view": "View BOM",
+    "edit": "Edit BOM",
+    "delete": "Delete BOM",
+    "createTitle": "New BOM",
+    "editTitle": "Edit BOM",
+    "detailsTitle": "BOM details",
+    "fields": {
+      "name": "BOM name",
+      "nameAr": "BOM name (Arabic)",
+      "productCode": "Product code",
+      "product": "Product",
+      "status": "Status",
+      "componentName": "Component name",
+      "partNumber": "Part number",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitCost": "Unit cost"
+    },
+    "placeholders": {
+      "name": "e.g. Dining chair — frame assembly",
+      "nameAr": "اسم قائمة المواد بالعربية",
+      "componentName": "Component name",
+      "partNumber": "Part number",
+      "partNo": "Part no.",
+      "product": "Select a product"
+    },
+    "hints": {
+      "loadingProducts": "Loading products…",
+      "noProducts": "No products yet — create a product first."
+    },
+    "summary": {
+      "version": "Version",
+      "components": "{count} component | {count} components"
+    },
+    "componentsSection": {
+      "title": "Components & materials",
+      "hint": "Quantities and unit costs feed the estimated total.",
+      "add": "Add component",
+      "emptyTitle": "No components yet",
+      "emptyHint": "Add the parts and materials that make up this bill of materials.",
+      "item": "Component {index}",
+      "remove": "Remove component {index}",
+      "lineTotal": "Line total",
+      "estimatedTotal": "Estimated total cost",
+      "qty": "Qty",
+      "total": "Total"
+    },
+    "save": "Create BOM",
+    "saveChanges": "Save changes",
+    "close": "Close",
+    "estimates": {
+      "components": "Components",
+      "estimatedCost": "Estimated cost",
+      "lastUpdated": "Last updated"
+    },
+    "noComponents": "This BOM has no components.",
+    "errors": {
+      "nameRequired": "BOM name is required",
+      "productCodeRequired": "Product code is required",
+      "selectProduct": "Select a product",
+      "noComponents": "Add at least one component to this BOM.",
+      "componentNameRequired": "Name is required",
+      "partNumberRequired": "Part number is required",
+      "minQuantity": "At least 1",
+      "costRequired": "Enter a cost",
+      "checkFields": "Check the highlighted fields",
+      "checkFieldsHint": "Some required details are missing."
+    },
+    "created": "BOM created",
+    "updated": "BOM updated",
+    "deleted": "BOM deleted",
+    "loadFailed": "Failed to load bills of materials.",
+    "loadOneFailed": "Could not load the BOM",
+    "saveFailed": "Could not save the BOM",
+    "deleteTitle": "Delete BOM?",
+    "deleteMessage": "{name} ({code}) will be removed permanently.",
+    "deleteConfirm": "Delete BOM",
+    "deleteFailed": "Could not delete the BOM",
+    "deleteRestored": "The BOM was restored — please try again.",
+    "retryHint": "Please try again."
+  }
+}

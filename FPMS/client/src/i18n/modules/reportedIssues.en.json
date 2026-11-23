@@ -1,0 +1,255 @@
+{
+  "reportedIssues": {
+    "tabs": {
+      "issues": "Issues",
+      "production": "Production",
+      "workflow": "Workflow",
+      "orders": "Orders",
+      "stages": "Stages",
+      "scheduled": "Scheduled"
+    },
+    "retry": "Retry",
+    "clearFilters": "Clear filters",
+    "clearFilter": "Clear filter",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "saveChanges": "Save changes",
+    "active": "Active",
+    "inactive": "Inactive",
+    "units": {
+      "days": "{value} d",
+      "hours": "{value} h",
+      "minutes": "{value} min",
+      "seconds": "{value} s"
+    },
+    "issues": {
+      "searchLabel": "Search issues",
+      "searchPlaceholder": "Search category, item or description",
+      "filterStatus": "Filter by status",
+      "allStatuses": "All statuses",
+      "newIssue": "New issue",
+      "loading": "Loading issues…",
+      "showing": "Showing {shown} of {total} issue | Showing {shown} of {total} issues",
+      "columns": {
+        "issue": "Issue",
+        "category": "Category",
+        "affectedItem": "Affected item",
+        "priority": "Priority",
+        "reported": "Reported",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "emptyMatchTitle": "No matching issues",
+      "emptyMatchHint": "Try a different search term or status.",
+      "emptyTitle": "No issues reported",
+      "emptyHint": "Issues raised from the shop floor appear here with their priority and affected item.",
+      "issueNumber": "Issue #{id}",
+      "editIssue": "Edit issue",
+      "deleteIssue": "Delete issue",
+      "loadFailed": "Failed to load issues."
+    },
+    "production": {
+      "orders": "Orders",
+      "ordersHint": "Across all lines",
+      "completed": "Completed",
+      "completedHint": "Orders finished",
+      "completionRate": "Completion rate",
+      "completionRateHint": "Completed ÷ total",
+      "delayed": "Delayed",
+      "delayedHint": "Past their due date",
+      "columns": {
+        "line": "Production line",
+        "orders": "Orders",
+        "completed": "Completed",
+        "completion": "Completion",
+        "avgDuration": "Avg duration",
+        "delayed": "Delayed"
+      },
+      "delayedCount": "{count} delayed",
+      "onSchedule": "On schedule",
+      "completion": "Completion",
+      "emptyTitle": "No production performance yet",
+      "emptyHint": "Performance appears here once production lines have orders.",
+      "loadFailed": "Failed to load production performance."
+    },
+    "workflow": {
+      "columns": {
+        "workflow": "Workflow",
+        "stages": "Stages",
+        "avgStage": "Avg stage",
+        "inspections": "Inspections",
+        "longestStage": "Longest stage"
+      },
+      "emptyTitle": "No workflows analysed",
+      "emptyHint": "Create a workflow with stages to see duration and inspection analysis.",
+      "longestStageLabel": "Longest stage:",
+      "loadFailed": "Failed to load workflow analysis."
+    },
+    "orders": {
+      "summary": "{statuses} statuses · {orders} orders · {quantity} units",
+      "columns": {
+        "status": "Status",
+        "orders": "Orders",
+        "totalQuantity": "Total quantity"
+      },
+      "emptyTitle": "No order status data",
+      "emptyHint": "Order status appears here once production orders exist.",
+      "ordersCount": "{count} orders",
+      "totalQuantity": "Total quantity:",
+      "loadFailed": "Failed to load order status."
+    },
+    "stages": {
+      "filterLabel": "Filter stages",
+      "filterPlaceholder": "Filter by workflow or stage",
+      "loading": "Loading stages…",
+      "showing": "Showing {shown} of {total} stages",
+      "columns": {
+        "workflow": "Workflow",
+        "stage": "Stage",
+        "average": "Average",
+        "fastest": "Fastest",
+        "slowest": "Slowest"
+      },
+      "emptyMatchTitle": "No matching stages",
+      "emptyMatchHint": "Try a different workflow or stage name.",
+      "emptyTitle": "No stage durations",
+      "emptyHint": "Stage durations appear once work has been recorded against workflow stages.",
+      "average": "Average",
+      "fastest": "Fastest",
+      "slowest": "Slowest",
+      "loadFailed": "Failed to load stage durations."
+    },
+    "scheduled": {
+      "loading": "Loading schedules…",
+      "showing": "Showing {count} schedule | Showing {count} schedules",
+      "newSchedule": "New schedule",
+      "columns": {
+        "report": "Report",
+        "frequency": "Frequency",
+        "recipients": "Recipients",
+        "nextRun": "Next run",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "emptyTitle": "No scheduled reports",
+      "emptyHint": "Schedule recurring reports so the right people get the numbers automatically.",
+      "editSchedule": "Edit schedule",
+      "deleteSchedule": "Delete schedule",
+      "recipients": "Recipients",
+      "nextRun": "Next run",
+      "deleteTitle": "Delete scheduled report?",
+      "deleteMessage": "{label} ({frequency}) will stop being sent. This cannot be undone.",
+      "deleteConfirm": "Delete schedule",
+      "loadFailed": "Failed to load scheduled reports.",
+      "toasts": {
+        "deleted": "Schedule deleted",
+        "deleteFailed": "Could not delete the schedule",
+        "restored": "It was restored — please try again."
+      }
+    },
+    "issueDialog": {
+      "editTitle": "Edit issue",
+      "createTitle": "Report an issue",
+      "fields": {
+        "category": "Category",
+        "affectedItem": "Affected item",
+        "priority": "Priority",
+        "description": "Description",
+        "categoryAr": "Category (Arabic)"
+      },
+      "placeholders": {
+        "selectCategory": "Select a category",
+        "affectedItem": "e.g. Assembly Line 1",
+        "description": "What happened, and what is affected?"
+      },
+      "errors": {
+        "category": "Select a category",
+        "affectedItem": "Affected item is required",
+        "priority": "Select a priority",
+        "description": "Description is required",
+        "checkFields": "Check the highlighted fields",
+        "missingDetails": "Some required details are missing."
+      },
+      "submit": "Submit issue",
+      "toasts": {
+        "loadFailed": "Could not open the issue",
+        "tryAgain": "Please try again.",
+        "updated": "Issue updated",
+        "reported": "Issue reported",
+        "saveFailed": "Could not save the issue",
+        "deleted": "Issue deleted",
+        "deleteFailed": "Could not delete the issue",
+        "restored": "The issue was restored — please try again."
+      },
+      "deleteTitle": "Delete issue?",
+      "deleteMessage": "Issue #{id} ({category} · {item}) will be removed permanently.",
+      "deleteConfirm": "Delete issue"
+    },
+    "scheduleDialog": {
+      "editTitle": "Edit scheduled report",
+      "createTitle": "New scheduled report",
+      "fields": {
+        "report": "Report",
+        "frequency": "Frequency",
+        "nextRun": "Next run",
+        "recipients": "Recipients"
+      },
+      "recipientsHint": "Comma-separated email addresses.",
+      "recipientsPlaceholder": "quality{'@'}example.com, ops{'@'}example.com",
+      "activeLabel": "Active — send this report on schedule",
+      "create": "Create schedule",
+      "errors": {
+        "report": "Select a report",
+        "frequency": "Select a frequency",
+        "recipients": "At least one recipient is required",
+        "nextRun": "Choose the next run date",
+        "checkFields": "Check the highlighted fields",
+        "missingDetails": "Some required details are missing."
+      },
+      "toasts": {
+        "updated": "Schedule updated",
+        "created": "Schedule created",
+        "saveFailed": "Could not save the schedule",
+        "deleted": "Schedule deleted",
+        "deleteFailed": "Could not delete the schedule",
+        "restored": "It was restored — please try again."
+      }
+    }
+  },
+  "enums": {
+    "issueCategory": {
+      "equipment": "Equipment",
+      "production": "Production",
+      "quality": "Quality",
+      "maintenance": "Maintenance"
+    },
+    "issueStatus": {
+      "active": "Active",
+      "resolved": "Resolved"
+    },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "reportType": {
+      "production_performance": "Production Performance",
+      "workflow_analysis": "Workflow Analysis",
+      "order_status": "Order Status",
+      "stage_durations": "Stage Durations"
+    },
+    "reportFrequency": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "productionOrderStatus": {
+      "pending": "Pending",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    }
+  }
+}

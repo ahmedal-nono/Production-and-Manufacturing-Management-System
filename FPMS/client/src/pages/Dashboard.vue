@@ -2,13 +2,13 @@
   <div>
     <PageHeader
       :eyebrow="today"
-      :title="`${greeting}, ${firstName}`"
-      description="Here is what is happening across production right now."
+      :title="greetingLine"
+      :description="t('dashboard.description')"
     >
       <template #actions>
         <Button variant="secondary" :loading="loading" @click="load">
           <template #icon><RefreshCw class="size-4" aria-hidden="true" /></template>
-          Refresh
+          {{ t('dashboard.refresh') }}
         </Button>
       </template>
     </PageHeader>
@@ -22,11 +22,11 @@
       <div class="flex items-start gap-3">
         <TriangleAlert class="mt-0.5 size-5 shrink-0 text-danger" aria-hidden="true" />
         <div>
-          <p class="text-sm font-semibold text-danger">Dashboard data unavailable</p>
+          <p class="text-sm font-semibold text-danger">{{ t('dashboard.dataUnavailable') }}</p>
           <p class="mt-0.5 text-sm text-danger/90">{{ error }}</p>
         </div>
       </div>
-      <Button variant="secondary" size="sm" @click="load">Try again</Button>
+      <Button variant="secondary" size="sm" @click="load">{{ t('dashboard.tryAgain') }}</Button>
     </div>
 
     <!-- KPIs -->
@@ -36,29 +36,31 @@
       </template>
       <template v-else>
         <StatCard
-          label="Total orders"
+          :label="t('dashboard.metrics.totalOrders')"
           :value="totalOrders"
-          :hint="`${lines.length} production ${lines.length === 1 ? 'line' : 'lines'}`"
+          :hint="t('dashboard.metrics.lines', { count: lines.length }, lines.length)"
           :icon="Package"
         />
         <StatCard
-          label="Completed"
+          :label="t('dashboard.metrics.completed')"
           :value="completedOrders"
-          :hint="`${completionRate}% completion rate`"
+          :hint="t('dashboard.metrics.completionRate', { rate: completionRate })"
           :icon="CircleCheck"
           tone="success"
         />
         <StatCard
-          label="In progress"
+          :label="t('dashboard.metrics.inProgress')"
           :value="inProgressOrders"
-          hint="Orders currently running"
+          :hint="t('dashboard.metrics.running')"
           :icon="Activity"
           tone="info"
         />
         <StatCard
-          label="Delayed"
+          :label="t('dashboard.metrics.delayed')"
           :value="delayedOrders"
-          :hint="delayedOrders ? 'Past the planned end date' : 'Nothing overdue'"
+          :hint="
+            delayedOrders ? t('dashboard.metrics.pastEnd') : t('dashboard.metrics.nothingOverdue')
+          "
           :icon="TriangleAlert"
           :tone="delayedOrders ? 'danger' : 'neutral'"
         />
@@ -67,29 +69,44 @@
 
     <div class="mt-4 grid items-start gap-4 xl:grid-cols-3">
       <!-- Production lines -->
-      <Card class="xl:col-span-2" padding="none" title="Production lines" subtitle="Orders, completion and delays per line">
+      <Card
+        class="xl:col-span-2"
+        padding="none"
+        :title="t('dashboard.lines.title')"
+        :subtitle="t('dashboard.lines.subtitle')"
+      >
         <div v-if="loading" class="p-4 sm:p-5">
           <Skeleton variant="table" :rows="4" />
         </div>
 
         <div v-else-if="!lines.length" class="px-4 py-12 text-center sm:px-5">
           <Factory class="mx-auto size-9 text-fg-subtle" aria-hidden="true" />
-          <p class="mt-3 text-sm font-medium text-fg">No production lines yet</p>
-          <p class="mt-1 text-sm text-fg-muted">Lines appear here once production is configured.</p>
+          <p class="mt-3 text-sm font-medium text-fg">{{ t('dashboard.lines.emptyTitle') }}</p>
+          <p class="mt-1 text-sm text-fg-muted">{{ t('dashboard.lines.emptyHint') }}</p>
         </div>
 
         <template v-else>
           <!-- Desktop table -->
           <div class="hidden overflow-x-auto md:block">
-            <table class="w-full min-w-[560px] text-left text-sm">
+            <table class="w-full min-w-[560px] text-start text-sm">
               <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
                 <tr>
-                  <th class="px-4 py-3 font-semibold sm:px-5">Line</th>
-                  <th class="px-3 py-3 font-semibold">Orders</th>
-                  <th class="px-3 py-3 font-semibold">Completed</th>
-                  <th class="px-3 py-3 font-semibold">Completion</th>
-                  <th class="px-3 py-3 font-semibold">Delayed</th>
-                  <th class="px-3 py-3 font-semibold sm:pr-5">Avg duration</th>
+                  <th class="px-4 py-3 text-start font-semibold sm:px-5">
+                    {{ t('dashboard.lines.line') }}
+                  </th>
+                  <th class="px-3 py-3 text-start font-semibold">{{ t('dashboard.lines.orders') }}</th>
+                  <th class="px-3 py-3 text-start font-semibold">
+                    {{ t('dashboard.lines.completed') }}
+                  </th>
+                  <th class="px-3 py-3 text-start font-semibold">
+                    {{ t('dashboard.lines.completion') }}
+                  </th>
+                  <th class="px-3 py-3 text-start font-semibold">
+                    {{ t('dashboard.lines.delayed') }}
+                  </th>
+                  <th class="px-3 py-3 text-start font-semibold sm:pe-5">
+                    {{ t('dashboard.lines.avgDuration') }}
+                  </th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-line">
@@ -114,10 +131,14 @@
                   </td>
                   <td class="px-3 py-3">
                     <Badge :tone="line.delayed_orders ? 'danger' : 'success'" dot>
-                      {{ line.delayed_orders ? `${line.delayed_orders} delayed` : 'On track' }}
+                      {{
+                        line.delayed_orders
+                          ? t('dashboard.lines.delayedCount', { count: line.delayed_orders })
+                          : t('dashboard.lines.onTrack')
+                      }}
                     </Badge>
                   </td>
-                  <td class="tabular px-3 py-3 text-fg-muted sm:pr-5">
+                  <td class="tabular px-3 py-3 text-fg-muted sm:pe-5">
                     {{ formatDuration(line.average_duration) }}
                   </td>
                 </tr>
@@ -133,20 +154,24 @@
                   {{ line.production_line }}
                 </p>
                 <Badge :tone="line.delayed_orders ? 'danger' : 'success'" dot>
-                  {{ line.delayed_orders ? `${line.delayed_orders} delayed` : 'On track' }}
+                  {{
+                    line.delayed_orders
+                      ? t('dashboard.lines.delayedCount', { count: line.delayed_orders })
+                      : t('dashboard.lines.onTrack')
+                  }}
                 </Badge>
               </div>
               <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
                 <div>
-                  <dt class="text-xs text-fg-subtle">Orders</dt>
+                  <dt class="text-xs text-fg-subtle">{{ t('dashboard.lines.orders') }}</dt>
                   <dd class="tabular mt-0.5 font-medium">{{ line.total_orders }}</dd>
                 </div>
                 <div>
-                  <dt class="text-xs text-fg-subtle">Completed</dt>
+                  <dt class="text-xs text-fg-subtle">{{ t('dashboard.lines.completed') }}</dt>
                   <dd class="tabular mt-0.5 font-medium">{{ line.completed_orders }}</dd>
                 </div>
                 <div>
-                  <dt class="text-xs text-fg-subtle">Completion</dt>
+                  <dt class="text-xs text-fg-subtle">{{ t('dashboard.lines.completion') }}</dt>
                   <dd class="tabular mt-0.5 font-medium">
                     {{ clampPercent(line.completion_rate) }}%
                   </dd>
@@ -165,7 +190,7 @@
 
       <div class="space-y-4">
         <!-- Order pipeline -->
-        <Card title="Order pipeline" subtitle="Orders by current status">
+        <Card :title="t('dashboard.pipeline.title')" :subtitle="t('dashboard.pipeline.subtitle')">
           <div v-if="loading" class="space-y-3">
             <Skeleton variant="text" :rows="2" />
             <Skeleton variant="text" :rows="2" />
@@ -173,7 +198,7 @@
           </div>
 
           <div v-else-if="!statusRows.length" class="py-6 text-center text-sm text-fg-muted">
-            No orders recorded yet.
+            {{ t('dashboard.pipeline.empty') }}
           </div>
 
           <template v-else>
@@ -182,7 +207,7 @@
               role="img"
               :aria-label="statusChartLabel"
             >
-              <Doughnut :data="statusChartData" :options="doughnutOptions" />
+              <Doughnut :key="`status-${locale}`" :data="statusChartData" :options="doughnutOptions" />
             </div>
 
             <ul class="space-y-4">
@@ -203,7 +228,7 @@
         </Card>
 
         <!-- Needs attention -->
-        <Card title="Needs attention" subtitle="Delayed orders by line">
+        <Card :title="t('dashboard.attention.title')" :subtitle="t('dashboard.attention.subtitle')">
           <div v-if="loading" class="space-y-3">
             <Skeleton variant="text" :rows="2" />
             <Skeleton variant="text" :rows="2" />
@@ -214,7 +239,7 @@
             class="flex items-start gap-3 rounded-control bg-success-soft p-3"
           >
             <CircleCheck class="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
-            <p class="text-sm text-success">No delayed orders on any production line.</p>
+            <p class="text-sm text-success">{{ t('dashboard.attention.none') }}</p>
           </div>
 
           <ul v-else class="space-y-2">
@@ -226,7 +251,9 @@
               <span class="min-w-0 flex-1 truncate text-sm font-medium text-fg">
                 {{ line.production_line }}
               </span>
-              <Badge tone="danger">{{ line.delayed_orders }} delayed</Badge>
+              <Badge tone="danger">
+                {{ t('dashboard.lines.delayedCount', { count: line.delayed_orders }) }}
+              </Badge>
             </li>
           </ul>
         </Card>
@@ -237,20 +264,22 @@
     <Card
       v-if="loading || lines.length"
       class="mt-4"
-      title="Completion by line"
-      subtitle="Completed orders against everything still open"
+      :title="t('dashboard.completion.title')"
+      :subtitle="t('dashboard.completion.subtitle')"
     >
       <div v-if="loading" class="py-4">
         <Skeleton variant="text" :rows="4" />
       </div>
       <div v-else class="relative h-64 sm:h-72" role="img" :aria-label="lineChartLabel">
-        <Bar :data="lineChartData" :options="lineChartOptions" />
+        <Bar :key="`lines-${locale}`" :data="lineChartData" :options="lineChartOptions" />
       </div>
     </Card>
 
     <!-- Quick actions -->
     <section v-if="quickActions.length" class="mt-6">
-      <h2 class="mb-3 text-sm font-semibold tracking-wide text-fg-muted uppercase">Quick actions</h2>
+      <h2 class="mb-3 text-sm font-semibold tracking-wide text-fg-muted uppercase">
+        {{ t('dashboard.quickActions') }}
+      </h2>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <RouterLink
           v-for="action in quickActions"
@@ -262,11 +291,11 @@
             <component :is="navIcon(action.icon)" class="size-5" aria-hidden="true" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-semibold text-fg">{{ action.label }}</span>
-            <span class="block text-xs text-fg-subtle">Open module</span>
+            <span class="block truncate text-sm font-semibold text-fg">{{ t(action.label) }}</span>
+            <span class="block text-xs text-fg-subtle">{{ t('dashboard.openModule') }}</span>
           </span>
           <ArrowRight
-            class="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5"
+            class="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100"
             aria-hidden="true"
           />
         </RouterLink>
@@ -276,7 +305,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watchEffect } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import {
   Activity,
@@ -307,9 +337,11 @@ import {
   type ChartOptions,
 } from 'chart.js'
 import { useTheme } from '@/composables/useTheme'
+import { formatDate } from '@/composables/useFormatters'
 import { baseApiUrl } from '@/api'
 import { useUserStore } from '@/stores/user'
 import { navItemsForRole } from '@/router/navigation'
+import { enumLabel } from '@/i18n/helpers'
 
 interface LinePerformance {
   production_line: string
@@ -326,6 +358,7 @@ interface OrderStatus {
   total_quantity: number | null
 }
 
+const { t, locale } = useI18n()
 const userStore = useUserStore()
 
 const loading = ref(true)
@@ -335,22 +368,24 @@ const statuses = ref<OrderStatus[]>([])
 
 const firstName = computed(() => {
   const name = userStore.user?.full_name?.trim()
-  if (!name) return 'there'
+  if (!name) return ''
   return name.split(/\s+/)[0] || name
 })
 
 const greeting = computed(() => {
   const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
+  if (hour < 12) return t('dashboard.greetingMorning')
+  if (hour < 18) return t('dashboard.greetingAfternoon')
+  return t('dashboard.greetingEvening')
 })
 
-const today = new Intl.DateTimeFormat(undefined, {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-}).format(new Date())
+const greetingLine = computed(() =>
+  firstName.value ? t('dashboard.greetingLine', { name: firstName.value }) : greeting.value,
+)
+
+const today = computed(() =>
+  formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }),
+)
 
 const totalOrders = computed(() =>
   lines.value.reduce((sum, line) => sum + (line.total_orders || 0), 0),
@@ -391,7 +426,7 @@ const statusRows = computed(() => {
       const key = normalizeStatus(row.status)
       return {
         status: row.status || 'Unknown',
-        label: row.status || 'Unknown',
+        label: row.status ? enumLabel('orderStatus', row.status) : t('common.unknown'),
         count: row.count || 0,
         percent: total ? Math.max(2, Math.round(((row.count || 0) / total) * 100)) : 0,
         ...statusStyle(key),
@@ -407,9 +442,15 @@ function normalizeStatus(status: string): string {
 /* ── Charts ───────────────────────────────────────────────────────────── */
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend)
-ChartJS.defaults.font.family = 'Inter Variable, Inter, system-ui, sans-serif'
 
 const { isDark } = useTheme()
+const isRtl = computed(() => locale.value === 'ar')
+
+watchEffect(() => {
+  ChartJS.defaults.font.family = isRtl.value
+    ? "'IBM Plex Sans Arabic', 'Inter Variable', Inter, system-ui, sans-serif"
+    : "'Inter Variable', Inter, system-ui, sans-serif"
+})
 
 function cssColor(name: string, fallback: string): string {
   if (typeof window === 'undefined') return fallback
@@ -448,6 +489,7 @@ const tooltipTheme = computed(() => ({
   borderWidth: 1,
   padding: 10,
   cornerRadius: 8,
+  rtl: isRtl.value,
 }))
 
 const statusChartData = computed<ChartData<'doughnut'>>(() => ({
@@ -467,9 +509,10 @@ const statusChartData = computed<ChartData<'doughnut'>>(() => ({
 const doughnutOptions = computed<ChartOptions<'doughnut'>>(() => ({
   responsive: true,
   maintainAspectRatio: false,
+  rtl: isRtl.value,
   cutout: '68%',
   plugins: {
-    legend: { display: false },
+    legend: { display: false, rtl: isRtl.value },
     tooltip: {
       ...tooltipTheme.value,
       displayColors: false,
@@ -483,20 +526,20 @@ const doughnutOptions = computed<ChartOptions<'doughnut'>>(() => ({
 const statusChartLabel = computed(() => {
   const total = statuses.value.reduce((sum, row) => sum + (row.count || 0), 0)
   const parts = statusRows.value.map((row) => `${row.label}: ${row.count}`)
-  return `Orders by status, ${total} in total. ${parts.join(', ')}.`
+  return t('dashboard.pipeline.aria', { count: total, details: parts.join('، ') })
 })
 
 const lineChartData = computed<ChartData<'bar'>>(() => ({
   labels: lines.value.map((line) => line.production_line),
   datasets: [
     {
-      label: 'Completed',
+      label: t('dashboard.chart.completed'),
       data: lines.value.map((line) => line.completed_orders || 0),
       backgroundColor: palette.value.success,
       borderRadius: 4,
     },
     {
-      label: 'Open',
+      label: t('dashboard.chart.open'),
       data: lines.value.map((line) =>
         Math.max(0, (line.total_orders || 0) - (line.completed_orders || 0)),
       ),
@@ -510,6 +553,7 @@ const lineChartOptions = computed<ChartOptions<'bar'>>(() => ({
   indexAxis: 'y',
   responsive: true,
   maintainAspectRatio: false,
+  rtl: isRtl.value,
   scales: {
     x: {
       stacked: true,
@@ -520,6 +564,7 @@ const lineChartOptions = computed<ChartOptions<'bar'>>(() => ({
     },
     y: {
       stacked: true,
+      reverse: isRtl.value,
       ticks: { color: palette.value.muted },
       grid: { display: false },
     },
@@ -527,6 +572,7 @@ const lineChartOptions = computed<ChartOptions<'bar'>>(() => ({
   plugins: {
     legend: {
       position: 'bottom',
+      rtl: isRtl.value,
       labels: {
         color: palette.value.muted,
         usePointStyle: true,
@@ -543,9 +589,9 @@ const lineChartOptions = computed<ChartOptions<'bar'>>(() => ({
 const lineChartLabel = computed(() => {
   const parts = lines.value.map(
     (line) =>
-      `${line.production_line}: ${line.completed_orders || 0} of ${line.total_orders || 0} completed`,
+      `${line.production_line}: ${line.completed_orders || 0} / ${line.total_orders || 0} ${t('dashboard.chart.completed')}`,
   )
-  return `Order completion by production line. ${parts.join('; ')}.`
+  return t('dashboard.completion.aria', { details: parts.join('، ') })
 })
 
 function statusStyle(status: string): { dot: string; bar: string } {
@@ -577,14 +623,15 @@ function formatDuration(value: string | number | null): string {
 }
 
 function humanMinutes(totalMinutes: number): string {
-  if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return '0m'
+  if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return t('dashboard.units.minutes', { count: 0 })
   const days = Math.floor(totalMinutes / 1440)
   const hours = Math.floor((totalMinutes % 1440) / 60)
   const minutes = totalMinutes % 60
 
-  if (days > 0) return `${days}d ${hours}h`
-  if (hours > 0) return `${hours}h ${minutes}m`
-  return `${minutes}m`
+  if (days > 0) return t('dashboard.units.days', { count: days }) + ' ' + t('dashboard.units.hours', { count: hours })
+  if (hours > 0)
+    return t('dashboard.units.hours', { count: hours }) + ' ' + t('dashboard.units.minutes', { count: minutes })
+  return t('dashboard.units.minutes', { count: minutes })
 }
 
 async function load() {
@@ -605,7 +652,7 @@ async function load() {
   }
 
   if (performanceResult.status === 'rejected' && statusResult.status === 'rejected') {
-    error.value = 'We could not reach the reporting service. Check your connection and retry.'
+    error.value = t('dashboard.chartError')
   }
 
   loading.value = false

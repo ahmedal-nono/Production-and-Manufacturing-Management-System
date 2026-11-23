@@ -11,48 +11,55 @@
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <div class="relative w-full sm:max-w-sm">
-            <label for="issue-search" class="sr-only">Search issues</label>
+            <label for="issue-search" class="sr-only">{{ t('reportedIssues.issues.searchLabel') }}</label>
             <Search
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
               aria-hidden="true"
             />
             <input
               id="issue-search"
               v-model="searchQuery"
               type="search"
-              placeholder="Search category, item or description"
+              :placeholder="t('reportedIssues.issues.searchPlaceholder')"
               :class="searchControlClasses"
             />
           </div>
 
           <div class="w-full sm:w-40">
-            <label for="issue-status-filter" class="sr-only">Filter by status</label>
+            <label for="issue-status-filter" class="sr-only">
+              {{ t('reportedIssues.issues.filterStatus') }}
+            </label>
             <select id="issue-status-filter" v-model="statusFilter" :class="controlClasses">
-              <option value="all">All statuses</option>
-              <option value="Active">Active</option>
-              <option value="Resolved">Resolved</option>
+              <option value="all">{{ t('reportedIssues.issues.allStatuses') }}</option>
+              <option value="Active">{{ enumLabel('issueStatus', 'Active') }}</option>
+              <option value="Resolved">{{ enumLabel('issueStatus', 'Resolved') }}</option>
             </select>
           </div>
         </div>
 
         <Button class="w-full shrink-0 sm:w-auto" @click="openNewIssue">
           <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-          New issue
+          {{ t('reportedIssues.issues.newIssue') }}
         </Button>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-fg-subtle" aria-live="polite">
-          <template v-if="issuesLoading">Loading issues…</template>
+          <template v-if="issuesLoading">{{ t('reportedIssues.issues.loading') }}</template>
           <template v-else>
-            Showing {{ filteredIssues.length }} of {{ issues.length }}
-            {{ issues.length === 1 ? 'issue' : 'issues' }}
+            {{
+              t(
+                'reportedIssues.issues.showing',
+                { shown: filteredIssues.length, total: issues.length },
+                issues.length,
+              )
+            }}
           </template>
         </p>
 
         <Button v-if="hasIssueFilters" variant="ghost" size="sm" @click="clearIssueFilters">
           <template #icon><X class="size-4" aria-hidden="true" /></template>
-          Clear filters
+          {{ t('reportedIssues.clearFilters') }}
         </Button>
       </div>
 
@@ -65,22 +72,38 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ issuesError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchIssues">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchIssues">
+          {{ t('reportedIssues.retry') }}
+        </Button>
       </div>
 
       <div v-else class="mt-3">
         <!-- Desktop table -->
         <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Issue</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Category</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Affected item</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Priority</th>
-                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">Reported</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-                <th scope="col" class="px-2 py-2.5 text-right font-semibold xl:px-3">Actions</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.issues.columns.issue') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.issues.columns.category') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.issues.columns.affectedItem') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.issues.columns.priority') }}
+                </th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                  {{ t('reportedIssues.issues.columns.reported') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.issues.columns.status') }}
+                </th>
+                <th scope="col" class="px-2 py-2.5 text-end font-semibold xl:px-3">
+                  {{ t('reportedIssues.issues.columns.actions') }}
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -89,11 +112,15 @@
                 <td colspan="7">
                   <EmptyState
                     :icon="CircleAlert"
-                    :title="hasIssueFilters ? 'No matching issues' : 'No issues reported'"
+                    :title="
+                      hasIssueFilters
+                        ? t('reportedIssues.issues.emptyMatchTitle')
+                        : t('reportedIssues.issues.emptyTitle')
+                    "
                     :description="
                       hasIssueFilters
-                        ? 'Try a different search term or status.'
-                        : 'Issues raised from the shop floor appear here with their priority and affected item.'
+                        ? t('reportedIssues.issues.emptyMatchHint')
+                        : t('reportedIssues.issues.emptyHint')
                     "
                   >
                     <Button
@@ -102,9 +129,11 @@
                       size="sm"
                       @click="clearIssueFilters"
                     >
-                      Clear filters
+                      {{ t('reportedIssues.clearFilters') }}
                     </Button>
-                    <Button v-else size="sm" @click="openNewIssue">New issue</Button>
+                    <Button v-else size="sm" @click="openNewIssue">
+                      {{ t('reportedIssues.issues.newIssue') }}
+                    </Button>
                   </EmptyState>
                 </td>
               </tr>
@@ -117,22 +146,30 @@
                   <td class="px-3 py-3">
                     <p class="font-medium text-fg tabular-nums">#{{ issue.id }}</p>
                     <p
-                      v-if="issue.description"
+                      v-if="issue.description || issue.description_ar"
                       class="mt-0.5 line-clamp-1 max-w-[20rem] text-xs text-fg-subtle"
                     >
-                      {{ issue.description }}
+                      <LocalizedText
+                        :en="issue.description"
+                        :ar="issue.description_ar"
+                        :show-missing="false"
+                      />
                     </p>
                     <p class="mt-0.5 text-xs text-fg-subtle xl:hidden">
                       {{ formatDate(issue.created_at) }}
                     </p>
                   </td>
-                  <td class="px-3 py-3 whitespace-nowrap text-fg-muted">{{ issue.category }}</td>
+                  <td class="px-3 py-3 whitespace-nowrap text-fg-muted">
+                    {{ categoryLabel(issue) }}
+                  </td>
                   <td class="max-w-[14rem] px-3 py-3">
-                    <p class="truncate text-fg-muted">{{ issue.affected_item }}</p>
+                    <p class="truncate text-fg-muted">
+                      {{ pickLocalized(issue.affected_item, issue.affected_item_ar) }}
+                    </p>
                   </td>
                   <td class="px-3 py-3">
-                    <Badge :tone="priorityTone(issue.priority)" dot class="capitalize">
-                      {{ issue.priority }}
+                    <Badge :tone="priorityTone(issue.priority)" dot>
+                      {{ enumLabel('priority', issue.priority) }}
                     </Badge>
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted xl:table-cell">
@@ -140,13 +177,13 @@
                   </td>
                   <td class="px-3 py-3">
                     <Badge :tone="issueStatus(issue) === 'Active' ? 'success' : 'neutral'" dot>
-                      {{ issueStatus(issue) }}
+                      {{ enumLabel('issueStatus', issueStatus(issue)) }}
                     </Badge>
                   </td>
                   <td class="px-2 py-3 xl:px-3">
                     <div class="flex items-center justify-end gap-1">
                       <IconButton
-                        label="Edit issue"
+                        :label="t('reportedIssues.issues.editIssue')"
                         size="sm"
                         :disabled="editingId === issue.id"
                         @click="openEditIssue(issue)"
@@ -154,7 +191,7 @@
                         <Pencil class="size-4" aria-hidden="true" />
                       </IconButton>
                       <IconButton
-                        label="Delete issue"
+                        :label="t('reportedIssues.issues.deleteIssue')"
                         size="sm"
                         class="text-danger hover:bg-danger-soft hover:text-danger"
                         @click="deleteIssue(issue)"
@@ -186,17 +223,23 @@
           <EmptyState
             v-else-if="filteredIssues.length === 0"
             :icon="CircleAlert"
-            :title="hasIssueFilters ? 'No matching issues' : 'No issues reported'"
+            :title="
+              hasIssueFilters
+                ? t('reportedIssues.issues.emptyMatchTitle')
+                : t('reportedIssues.issues.emptyTitle')
+            "
             :description="
               hasIssueFilters
-                ? 'Try a different search term or status.'
-                : 'Issues raised from the shop floor appear here with their priority and affected item.'
+                ? t('reportedIssues.issues.emptyMatchHint')
+                : t('reportedIssues.issues.emptyHint')
             "
           >
             <Button v-if="hasIssueFilters" variant="secondary" size="sm" @click="clearIssueFilters">
-              Clear filters
+              {{ t('reportedIssues.clearFilters') }}
             </Button>
-            <Button v-else size="sm" @click="openNewIssue">New issue</Button>
+            <Button v-else size="sm" @click="openNewIssue">
+              {{ t('reportedIssues.issues.newIssue') }}
+            </Button>
           </EmptyState>
 
           <ul v-else class="grid gap-3">
@@ -207,23 +250,34 @@
             >
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="text-sm font-semibold text-fg tabular-nums">Issue #{{ issue.id }}</p>
-                  <p class="mt-0.5 text-xs text-fg-subtle">{{ issue.category }}</p>
+                  <p class="text-sm font-semibold text-fg tabular-nums">
+                    {{ t('reportedIssues.issues.issueNumber', { id: issue.id }) }}
+                  </p>
+                  <p class="mt-0.5 text-xs text-fg-subtle">{{ categoryLabel(issue) }}</p>
                 </div>
-                <Badge :tone="priorityTone(issue.priority)" dot class="capitalize">
-                  {{ issue.priority }}
+                <Badge :tone="priorityTone(issue.priority)" dot>
+                  {{ enumLabel('priority', issue.priority) }}
                 </Badge>
               </div>
 
-              <p class="mt-2 text-sm text-fg">{{ issue.affected_item }}</p>
-              <p v-if="issue.description" class="mt-1 line-clamp-2 text-xs text-fg-muted">
-                {{ issue.description }}
+              <p class="mt-2 text-sm text-fg">
+                {{ pickLocalized(issue.affected_item, issue.affected_item_ar) }}
+              </p>
+              <p
+                v-if="issue.description || issue.description_ar"
+                class="mt-1 line-clamp-2 text-xs text-fg-muted"
+              >
+                <LocalizedText
+                  :en="issue.description"
+                  :ar="issue.description_ar"
+                  :show-missing="false"
+                />
               </p>
 
               <div class="mt-3 flex items-center justify-between gap-2">
                 <p class="text-xs text-fg-subtle">{{ formatDate(issue.created_at) }}</p>
                 <Badge :tone="issueStatus(issue) === 'Active' ? 'success' : 'neutral'" dot>
-                  {{ issueStatus(issue) }}
+                  {{ enumLabel('issueStatus', issueStatus(issue)) }}
                 </Badge>
               </div>
 
@@ -234,9 +288,11 @@
                   :loading="editingId === issue.id"
                   @click="openEditIssue(issue)"
                 >
-                  Edit
+                  {{ t('reportedIssues.edit') }}
                 </Button>
-                <Button variant="danger" size="sm" @click="deleteIssue(issue)">Delete</Button>
+                <Button variant="danger" size="sm" @click="deleteIssue(issue)">
+                  {{ t('reportedIssues.delete') }}
+                </Button>
               </div>
             </li>
           </ul>
@@ -263,52 +319,64 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ productionError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchProduction">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchProduction">
+          {{ t('reportedIssues.retry') }}
+        </Button>
       </div>
 
       <template v-else-if="productionData.length">
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
-            label="Orders"
+            :label="t('reportedIssues.production.orders')"
             :value="productionTotals.orders"
-            hint="Across all lines"
+            :hint="t('reportedIssues.production.ordersHint')"
             :icon="Factory"
           />
           <StatCard
-            label="Completed"
+            :label="t('reportedIssues.production.completed')"
             :value="productionTotals.completed"
-            hint="Orders finished"
+            :hint="t('reportedIssues.production.completedHint')"
             tone="success"
             :icon="CheckCircle2"
           />
           <StatCard
-            label="Completion rate"
+            :label="t('reportedIssues.production.completionRate')"
             :value="`${productionTotals.rate}%`"
-            hint="Completed ÷ total"
+            :hint="t('reportedIssues.production.completionRateHint')"
             tone="accent"
             :icon="ChartColumn"
           />
           <StatCard
-            label="Delayed"
+            :label="t('reportedIssues.production.delayed')"
             :value="productionTotals.delayed"
-            hint="Past their due date"
+            :hint="t('reportedIssues.production.delayedHint')"
             :tone="productionTotals.delayed ? 'danger' : 'neutral'"
             :icon="Clock"
           />
         </div>
 
         <div class="mt-4 hidden overflow-x-auto rounded-card border border-line md:block">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Production line</th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Orders</th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Completed</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Completion</th>
-                <th scope="col" class="hidden px-3 py-2.5 text-right font-semibold xl:table-cell">
-                  Avg duration
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.production.columns.line') }}
                 </th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Delayed</th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.production.columns.orders') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.production.columns.completed') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.production.columns.completion') }}
+                </th>
+                <th scope="col" class="hidden px-3 py-2.5 text-end font-semibold xl:table-cell">
+                  {{ t('reportedIssues.production.columns.avgDuration') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.production.columns.delayed') }}
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -317,11 +385,13 @@
                 :key="row.production_line"
                 class="transition-colors hover:bg-surface-muted/60"
               >
-                <td class="px-3 py-3 font-medium text-fg">{{ row.production_line }}</td>
-                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                <td class="px-3 py-3 font-medium text-fg">
+                  {{ pickLocalized(row.production_line, row.production_line_ar) }}
+                </td>
+                <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                   {{ row.total_orders }}
                 </td>
-                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                   {{ row.completed_orders }}
                 </td>
                 <td class="px-3 py-3">
@@ -338,11 +408,11 @@
                   </div>
                 </td>
                 <td
-                  class="hidden px-3 py-3 text-right whitespace-nowrap text-fg-muted xl:table-cell"
+                  class="hidden px-3 py-3 text-end whitespace-nowrap text-fg-muted xl:table-cell"
                 >
                   {{ formatDjangoDuration(row.average_duration) }}
                 </td>
-                <td class="px-3 py-3 text-right tabular-nums">
+                <td class="px-3 py-3 text-end tabular-nums">
                   <Badge v-if="row.delayed_orders" tone="danger">{{ row.delayed_orders }}</Badge>
                   <span v-else class="text-fg-subtle">0</span>
                 </td>
@@ -358,16 +428,18 @@
             class="rounded-card border border-line bg-surface p-4"
           >
             <div class="flex items-start justify-between gap-3">
-              <p class="text-sm font-semibold text-fg">{{ row.production_line }}</p>
+              <p class="text-sm font-semibold text-fg">
+                {{ pickLocalized(row.production_line, row.production_line_ar) }}
+              </p>
               <Badge v-if="row.delayed_orders" tone="danger">
-                {{ row.delayed_orders }} delayed
+                {{ t('reportedIssues.production.delayedCount', { count: row.delayed_orders }) }}
               </Badge>
-              <Badge v-else tone="success">On schedule</Badge>
+              <Badge v-else tone="success">{{ t('reportedIssues.production.onSchedule') }}</Badge>
             </div>
 
             <div class="mt-3">
               <div class="flex items-center justify-between text-xs text-fg-subtle">
-                <span>Completion</span>
+                <span>{{ t('reportedIssues.production.completion') }}</span>
                 <span class="font-medium text-fg tabular-nums">{{ completionRate(row) }}%</span>
               </div>
               <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted">
@@ -380,15 +452,19 @@
 
             <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
               <div>
-                <dt class="text-fg-subtle">Orders</dt>
+                <dt class="text-fg-subtle">{{ t('reportedIssues.production.columns.orders') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ row.total_orders }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Completed</dt>
+                <dt class="text-fg-subtle">
+                  {{ t('reportedIssues.production.columns.completed') }}
+                </dt>
                 <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ row.completed_orders }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Avg duration</dt>
+                <dt class="text-fg-subtle">
+                  {{ t('reportedIssues.production.columns.avgDuration') }}
+                </dt>
                 <dd class="mt-0.5 font-medium text-fg">
                   {{ formatDjangoDuration(row.average_duration) }}
                 </dd>
@@ -401,8 +477,8 @@
       <EmptyState
         v-else
         :icon="ChartColumn"
-        title="No production performance yet"
-        description="Performance appears here once production lines have orders."
+        :title="t('reportedIssues.production.emptyTitle')"
+        :description="t('reportedIssues.production.emptyHint')"
       />
     </section>
 
@@ -417,19 +493,29 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ workflowError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchWorkflow">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchWorkflow">
+          {{ t('reportedIssues.retry') }}
+        </Button>
       </div>
 
       <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-start text-sm">
           <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
             <tr>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Workflow</th>
-              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Stages</th>
-              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Avg stage</th>
-              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Inspections</th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.workflow.columns.workflow') }}
+                </th>
+              <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.workflow.columns.stages') }}
+                </th>
+              <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.workflow.columns.avgStage') }}
+                </th>
+              <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.workflow.columns.inspections') }}
+                </th>
               <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
-                Longest stage
+                {{ t('reportedIssues.workflow.columns.longestStage') }}
               </th>
             </tr>
           </thead>
@@ -439,8 +525,8 @@
               <td colspan="5">
                 <EmptyState
                   :icon="Workflow"
-                  title="No workflows analysed"
-                  description="Create a workflow with stages to see duration and inspection analysis."
+                  :title="t('reportedIssues.workflow.emptyTitle')"
+                  :description="t('reportedIssues.workflow.emptyHint')"
                 />
               </td>
             </tr>
@@ -450,19 +536,25 @@
                 :key="row.workflow.id"
                 class="transition-colors hover:bg-surface-muted/60"
               >
-                <td class="px-3 py-3 font-medium text-fg">{{ row.workflow.name }}</td>
-                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                <td class="px-3 py-3 font-medium text-fg">
+                  <LocalizedText :en="row.workflow.name" :ar="row.workflow.name_ar" />
+                </td>
+                <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                   {{ row.total_stages }}
                 </td>
-                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                   {{ formatMinutes(row.avg_stage_duration) }}
                 </td>
-                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                   {{ row.total_inspection_points }}
                 </td>
                 <td class="hidden px-3 py-3 text-fg-muted lg:table-cell">
                   <template v-if="row.longest_stage">
-                    {{ row.longest_stage.name }}
+                    <LocalizedText
+                      :en="row.longest_stage.name"
+                      :ar="row.longest_stage.name_ar"
+                      :show-missing="false"
+                    />
                     <span class="text-fg-subtle">
                       ({{ formatMinutes(row.longest_stage.duration) }})
                     </span>
@@ -487,8 +579,8 @@
         <EmptyState
           v-else-if="workflowData.length === 0"
           :icon="Workflow"
-          title="No workflows analysed"
-          description="Create a workflow with stages to see duration and inspection analysis."
+          :title="t('reportedIssues.workflow.emptyTitle')"
+          :description="t('reportedIssues.workflow.emptyHint')"
         />
 
         <ul v-else class="grid gap-3">
@@ -497,21 +589,25 @@
             :key="row.workflow.id"
             class="rounded-card border border-line bg-surface p-4"
           >
-            <p class="text-sm font-semibold text-fg">{{ row.workflow.name }}</p>
+            <p class="text-sm font-semibold text-fg">
+              <LocalizedText :en="row.workflow.name" :ar="row.workflow.name_ar" />
+            </p>
 
             <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
               <div>
-                <dt class="text-fg-subtle">Stages</dt>
+                <dt class="text-fg-subtle">{{ t('reportedIssues.workflow.columns.stages') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg tabular-nums">{{ row.total_stages }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Avg stage</dt>
+                <dt class="text-fg-subtle">{{ t('reportedIssues.workflow.columns.avgStage') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg">
                   {{ formatMinutes(row.avg_stage_duration) }}
                 </dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Inspections</dt>
+                <dt class="text-fg-subtle">
+                  {{ t('reportedIssues.workflow.columns.inspections') }}
+                </dt>
                 <dd class="mt-0.5 font-medium text-fg tabular-nums">
                   {{ row.total_inspection_points }}
                 </dd>
@@ -519,10 +615,15 @@
             </dl>
 
             <p class="mt-3 text-xs text-fg-subtle">
-              Longest stage:
+              {{ t('reportedIssues.workflow.longestStageLabel') }}
               <span class="font-medium text-fg">
                 <template v-if="row.longest_stage">
-                  {{ row.longest_stage.name }} ({{ formatMinutes(row.longest_stage.duration) }})
+                  <LocalizedText
+                    :en="row.longest_stage.name"
+                    :ar="row.longest_stage.name_ar"
+                    :show-missing="false"
+                  />
+                  ({{ formatMinutes(row.longest_stage.duration) }})
                 </template>
                 <template v-else>—</template>
               </span>
@@ -543,21 +644,34 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ orderError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchOrders">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchOrders">
+          {{ t('reportedIssues.retry') }}
+        </Button>
       </div>
 
       <p v-if="!orderLoading && !orderError && orderData.length" class="mb-3 text-xs text-fg-subtle">
-        {{ orderTotals.statuses }} statuses · {{ orderTotals.orders }} orders ·
-        {{ orderTotals.quantity }} units
+        {{
+          t('reportedIssues.orders.summary', {
+            statuses: orderTotals.statuses,
+            orders: orderTotals.orders,
+            quantity: orderTotals.quantity,
+          })
+        }}
       </p>
 
       <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-start text-sm">
           <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
             <tr>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Orders</th>
-              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Total quantity</th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('reportedIssues.orders.columns.status') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                {{ t('reportedIssues.orders.columns.orders') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                {{ t('reportedIssues.orders.columns.totalQuantity') }}
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
@@ -566,8 +680,8 @@
               <td colspan="3">
                 <EmptyState
                   :icon="Boxes"
-                  title="No order status data"
-                  description="Order status appears here once production orders exist."
+                  :title="t('reportedIssues.orders.emptyTitle')"
+                  :description="t('reportedIssues.orders.emptyHint')"
                 />
               </td>
             </tr>
@@ -578,10 +692,12 @@
                 class="transition-colors hover:bg-surface-muted/60"
               >
                 <td class="px-3 py-3">
-                  <Badge :tone="orderStatusTone(row.status)" dot>{{ row.status }}</Badge>
+                  <Badge :tone="orderStatusTone(row.status)" dot>
+                    {{ enumLabel('productionOrderStatus', row.status) }}
+                  </Badge>
                 </td>
-                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">{{ row.count }}</td>
-                <td class="px-3 py-3 text-right text-fg-muted tabular-nums">
+                <td class="px-3 py-3 text-end text-fg-muted tabular-nums">{{ row.count }}</td>
+                <td class="px-3 py-3 text-end text-fg-muted tabular-nums">
                   {{ row.total_quantity }}
                 </td>
               </tr>
@@ -602,8 +718,8 @@
         <EmptyState
           v-else-if="orderData.length === 0"
           :icon="Boxes"
-          title="No order status data"
-          description="Order status appears here once production orders exist."
+          :title="t('reportedIssues.orders.emptyTitle')"
+          :description="t('reportedIssues.orders.emptyHint')"
         />
 
         <ul v-else class="grid gap-3">
@@ -613,11 +729,15 @@
             class="rounded-card border border-line bg-surface p-4"
           >
             <div class="flex items-center justify-between gap-3">
-              <Badge :tone="orderStatusTone(row.status)" dot>{{ row.status }}</Badge>
-              <p class="text-sm font-semibold text-fg tabular-nums">{{ row.count }} orders</p>
+              <Badge :tone="orderStatusTone(row.status)" dot>
+                {{ enumLabel('productionOrderStatus', row.status) }}
+              </Badge>
+              <p class="text-sm font-semibold text-fg tabular-nums">
+                {{ t('reportedIssues.orders.ordersCount', { count: row.count }) }}
+              </p>
             </div>
             <p class="mt-2 text-xs text-fg-subtle">
-              Total quantity:
+              {{ t('reportedIssues.orders.totalQuantity') }}
               <span class="font-medium text-fg tabular-nums">{{ row.total_quantity }}</span>
             </p>
           </li>
@@ -629,24 +749,29 @@
     <section v-else-if="activeTab === 'stages'" class="mt-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="relative w-full sm:max-w-sm">
-          <label for="stage-search" class="sr-only">Filter stages</label>
+          <label for="stage-search" class="sr-only">{{ t('reportedIssues.stages.filterLabel') }}</label>
           <Search
-            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+            class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
             aria-hidden="true"
           />
           <input
             id="stage-search"
             v-model="workflowFilter"
             type="search"
-            placeholder="Filter by workflow or stage"
+            :placeholder="t('reportedIssues.stages.filterPlaceholder')"
             :class="searchControlClasses"
           />
         </div>
 
         <p class="text-xs text-fg-subtle" aria-live="polite">
-          <template v-if="stageLoading">Loading stages…</template>
+          <template v-if="stageLoading">{{ t('reportedIssues.stages.loading') }}</template>
           <template v-else>
-            Showing {{ filteredStageData.length }} of {{ stageData.length }} stages
+            {{
+              t('reportedIssues.stages.showing', {
+                shown: filteredStageData.length,
+                total: stageData.length,
+              })
+            }}
           </template>
         </p>
       </div>
@@ -660,19 +785,31 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ stageError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchStages">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchStages">
+          {{ t('reportedIssues.retry') }}
+        </Button>
       </div>
 
       <div v-else class="mt-3">
         <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Workflow</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Stage</th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Average</th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Fastest</th>
-                <th scope="col" class="px-3 py-2.5 text-right font-semibold">Slowest</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.workflow.columns.workflow') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.stages.columns.stage') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.stages.columns.average') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.stages.columns.fastest') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                  {{ t('reportedIssues.stages.columns.slowest') }}
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -681,11 +818,15 @@
                 <td colspan="5">
                   <EmptyState
                     :icon="Clock"
-                    :title="workflowFilter ? 'No matching stages' : 'No stage durations'"
+                    :title="
+                      workflowFilter
+                        ? t('reportedIssues.stages.emptyMatchTitle')
+                        : t('reportedIssues.stages.emptyTitle')
+                    "
                     :description="
                       workflowFilter
-                        ? 'Try a different workflow or stage name.'
-                        : 'Stage durations appear once work has been recorded against workflow stages.'
+                        ? t('reportedIssues.stages.emptyMatchHint')
+                        : t('reportedIssues.stages.emptyHint')
                     "
                   >
                     <Button
@@ -694,7 +835,7 @@
                       size="sm"
                       @click="workflowFilter = ''"
                     >
-                      Clear filter
+                      {{ t('reportedIssues.clearFilter') }}
                     </Button>
                   </EmptyState>
                 </td>
@@ -705,24 +846,34 @@
                   :key="row.workflow_name + row.stage_name"
                   class="transition-colors hover:bg-surface-muted/60"
                 >
-                  <td class="px-3 py-3 font-medium text-fg">{{ row.workflow_name }}</td>
-                  <td class="px-3 py-3 text-fg-muted">{{ row.stage_name }}</td>
-                  <td class="px-3 py-3 text-right">
-                    <span class="font-medium text-fg">{{ formatMinutes(row.avg_duration_minutes) }}</span>
+                  <td class="px-3 py-3 font-medium text-fg">
+                    <LocalizedText :en="row.workflow_name" :ar="row.workflow_name_ar" />
+                  </td>
+                  <td class="px-3 py-3 text-fg-muted">
+                    <LocalizedText :en="row.stage_name" :ar="row.stage_name_ar" />
+                  </td>
+                  <td class="px-3 py-3 text-end">
+                    <span class="font-medium text-fg">{{
+                      formatMinutes(row.avg_duration_minutes)
+                    }}</span>
                     <span class="block text-xs text-fg-subtle tabular-nums">
-                      {{ row.avg_duration_seconds.toLocaleString() }} s
+                      {{ secondsLabel(row.avg_duration_seconds) }}
                     </span>
                   </td>
-                  <td class="px-3 py-3 text-right">
-                    <span class="font-medium text-fg">{{ formatMinutes(row.min_duration_minutes) }}</span>
+                  <td class="px-3 py-3 text-end">
+                    <span class="font-medium text-fg">{{
+                      formatMinutes(row.min_duration_minutes)
+                    }}</span>
                     <span class="block text-xs text-fg-subtle tabular-nums">
-                      {{ row.min_duration_seconds.toLocaleString() }} s
+                      {{ secondsLabel(row.min_duration_seconds) }}
                     </span>
                   </td>
-                  <td class="px-3 py-3 text-right">
-                    <span class="font-medium text-fg">{{ formatMinutes(row.max_duration_minutes) }}</span>
+                  <td class="px-3 py-3 text-end">
+                    <span class="font-medium text-fg">{{
+                      formatMinutes(row.max_duration_minutes)
+                    }}</span>
                     <span class="block text-xs text-fg-subtle tabular-nums">
-                      {{ row.max_duration_seconds.toLocaleString() }} s
+                      {{ secondsLabel(row.max_duration_seconds) }}
                     </span>
                   </td>
                 </tr>
@@ -743,11 +894,15 @@
           <EmptyState
             v-else-if="filteredStageData.length === 0"
             :icon="Clock"
-            :title="workflowFilter ? 'No matching stages' : 'No stage durations'"
+            :title="
+              workflowFilter
+                ? t('reportedIssues.stages.emptyMatchTitle')
+                : t('reportedIssues.stages.emptyTitle')
+            "
             :description="
               workflowFilter
-                ? 'Try a different workflow or stage name.'
-                : 'Stage durations appear once work has been recorded against workflow stages.'
+                ? t('reportedIssues.stages.emptyMatchHint')
+                : t('reportedIssues.stages.emptyHint')
             "
           >
             <Button
@@ -756,7 +911,7 @@
               size="sm"
               @click="workflowFilter = ''"
             >
-              Clear filter
+              {{ t('reportedIssues.clearFilter') }}
             </Button>
           </EmptyState>
 
@@ -766,24 +921,28 @@
               :key="row.workflow_name + row.stage_name"
               class="rounded-card border border-line bg-surface p-4"
             >
-              <p class="text-sm font-semibold text-fg">{{ row.stage_name }}</p>
-              <p class="mt-0.5 text-xs text-fg-subtle">{{ row.workflow_name }}</p>
+              <p class="text-sm font-semibold text-fg">
+                <LocalizedText :en="row.stage_name" :ar="row.stage_name_ar" />
+              </p>
+              <p class="mt-0.5 text-xs text-fg-subtle">
+                <LocalizedText :en="row.workflow_name" :ar="row.workflow_name_ar" />
+              </p>
 
               <dl class="mt-3 grid grid-cols-3 gap-2 text-xs">
                 <div>
-                  <dt class="text-fg-subtle">Average</dt>
+                  <dt class="text-fg-subtle">{{ t('reportedIssues.stages.average') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg">
                     {{ formatMinutes(row.avg_duration_minutes) }}
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Fastest</dt>
+                  <dt class="text-fg-subtle">{{ t('reportedIssues.stages.fastest') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg">
                     {{ formatMinutes(row.min_duration_minutes) }}
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Slowest</dt>
+                  <dt class="text-fg-subtle">{{ t('reportedIssues.stages.slowest') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg">
                     {{ formatMinutes(row.max_duration_minutes) }}
                   </dd>
@@ -799,16 +958,23 @@
     <section v-else-if="activeTab === 'scheduled'" class="mt-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-xs text-fg-subtle" aria-live="polite">
-          <template v-if="scheduledLoading">Loading schedules…</template>
+          <template v-if="scheduledLoading">
+            {{ t('reportedIssues.scheduled.loading') }}
+          </template>
           <template v-else>
-            Showing {{ scheduledData.length }}
-            {{ scheduledData.length === 1 ? 'schedule' : 'schedules' }}
+            {{
+              t(
+                'reportedIssues.scheduled.showing',
+                { count: scheduledData.length },
+                scheduledData.length,
+              )
+            }}
           </template>
         </p>
 
         <Button class="w-full shrink-0 sm:w-auto" @click="openNewSchedule">
           <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-          New schedule
+          {{ t('reportedIssues.scheduled.newSchedule') }}
         </Button>
       </div>
 
@@ -821,22 +987,34 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ scheduledError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchScheduled">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchScheduled">
+          {{ t('reportedIssues.retry') }}
+        </Button>
       </div>
 
       <div v-else class="mt-3">
         <div class="hidden overflow-x-auto rounded-card border border-line md:block">
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-start text-sm">
             <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Report</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Frequency</th>
-                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
-                  Recipients
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.scheduled.columns.report') }}
                 </th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Next run</th>
-                <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-                <th scope="col" class="px-2 py-2.5 text-right font-semibold xl:px-3">Actions</th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.scheduled.columns.frequency') }}
+                </th>
+                <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                  {{ t('reportedIssues.scheduled.columns.recipients') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.scheduled.columns.nextRun') }}
+                </th>
+                <th scope="col" class="px-3 py-2.5 font-semibold">
+                  {{ t('reportedIssues.scheduled.columns.status') }}
+                </th>
+                <th scope="col" class="px-2 py-2.5 text-end font-semibold xl:px-3">
+                  {{ t('reportedIssues.scheduled.columns.actions') }}
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -845,10 +1023,12 @@
                 <td colspan="6">
                   <EmptyState
                     :icon="CalendarClock"
-                    title="No scheduled reports"
-                    description="Schedule recurring reports so the right people get the numbers automatically."
+                    :title="t('reportedIssues.scheduled.emptyTitle')"
+                    :description="t('reportedIssues.scheduled.emptyHint')"
                   >
-                    <Button size="sm" @click="openNewSchedule">New schedule</Button>
+                    <Button size="sm" @click="openNewSchedule">
+                      {{ t('reportedIssues.scheduled.newSchedule') }}
+                    </Button>
                   </EmptyState>
                 </td>
               </tr>
@@ -860,11 +1040,11 @@
                 >
                   <td class="px-3 py-3">
                     <p class="font-medium text-fg">
-                      {{ reportTypes[report.report_type] || report.report_type }}
+                      {{ reportTypeLabel(report.report_type) }}
                     </p>
                     <p class="mt-0.5 text-xs text-fg-subtle xl:hidden">{{ report.recipients }}</p>
                   </td>
-                  <td class="px-3 py-3 text-fg-muted capitalize">{{ report.frequency }}</td>
+                  <td class="px-3 py-3 text-fg-muted">{{ frequencyLabel(report.frequency) }}</td>
                   <td class="hidden max-w-[18rem] px-3 py-3 text-fg-muted xl:table-cell">
                     <p class="truncate">{{ report.recipients || '—' }}</p>
                   </td>
@@ -873,16 +1053,20 @@
                   </td>
                   <td class="px-3 py-3">
                     <Badge :tone="report.is_active ? 'success' : 'neutral'" dot>
-                      {{ report.is_active ? 'Active' : 'Inactive' }}
+                      {{
+                        report.is_active
+                          ? t('reportedIssues.active')
+                          : t('reportedIssues.inactive')
+                      }}
                     </Badge>
                   </td>
                   <td class="px-2 py-3 xl:px-3">
                     <div class="flex items-center justify-end gap-1">
-                      <IconButton label="Edit schedule" size="sm" @click="openEditSchedule(report)">
+                      <IconButton :label="t('reportedIssues.scheduled.editSchedule')" size="sm" @click="openEditSchedule(report)">
                         <Pencil class="size-4" aria-hidden="true" />
                       </IconButton>
                       <IconButton
-                        label="Delete schedule"
+                        :label="t('reportedIssues.scheduled.deleteSchedule')"
                         size="sm"
                         class="text-danger hover:bg-danger-soft hover:text-danger"
                         @click="deleteSchedule(report)"
@@ -909,10 +1093,12 @@
           <EmptyState
             v-else-if="scheduledData.length === 0"
             :icon="CalendarClock"
-            title="No scheduled reports"
-            description="Schedule recurring reports so the right people get the numbers automatically."
+            :title="t('reportedIssues.scheduled.emptyTitle')"
+            :description="t('reportedIssues.scheduled.emptyHint')"
           >
-            <Button size="sm" @click="openNewSchedule">New schedule</Button>
+            <Button size="sm" @click="openNewSchedule">
+              {{ t('reportedIssues.scheduled.newSchedule') }}
+            </Button>
           </EmptyState>
 
           <ul v-else class="grid gap-3">
@@ -924,31 +1110,41 @@
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="text-sm font-semibold text-fg">
-                    {{ reportTypes[report.report_type] || report.report_type }}
+                    {{ reportTypeLabel(report.report_type) }}
                   </p>
-                  <p class="mt-0.5 text-xs text-fg-subtle capitalize">{{ report.frequency }}</p>
+                  <p class="mt-0.5 text-xs text-fg-subtle">
+                    {{ frequencyLabel(report.frequency) }}
+                  </p>
                 </div>
                 <Badge :tone="report.is_active ? 'success' : 'neutral'" dot>
-                  {{ report.is_active ? 'Active' : 'Inactive' }}
+                  {{
+                    report.is_active ? t('reportedIssues.active') : t('reportedIssues.inactive')
+                  }}
                 </Badge>
               </div>
 
               <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div class="min-w-0">
-                  <dt class="text-fg-subtle">Recipients</dt>
+                  <dt class="text-fg-subtle">
+                    {{ t('reportedIssues.scheduled.recipients') }}
+                  </dt>
                   <dd class="mt-0.5 truncate font-medium text-fg">
                     {{ report.recipients || '—' }}
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-fg-subtle">Next run</dt>
+                  <dt class="text-fg-subtle">{{ t('reportedIssues.scheduled.nextRun') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg">{{ formatDateTime(report.next_run) }}</dd>
                 </div>
               </dl>
 
               <div class="mt-3 grid grid-cols-2 gap-2">
-                <Button variant="secondary" size="sm" @click="openEditSchedule(report)">Edit</Button>
-                <Button variant="danger" size="sm" @click="deleteSchedule(report)">Delete</Button>
+                <Button variant="secondary" size="sm" @click="openEditSchedule(report)">
+                  {{ t('reportedIssues.edit') }}
+                </Button>
+                <Button variant="danger" size="sm" @click="deleteSchedule(report)">
+                  {{ t('reportedIssues.delete') }}
+                </Button>
               </div>
             </li>
           </ul>
@@ -958,52 +1154,67 @@
 
     <!-- Issue dialog -->
     <Popup
-      :title="issueDialogId ? 'Edit issue' : 'Report an issue'"
+      :title="
+        issueDialogId
+          ? t('reportedIssues.issueDialog.editTitle')
+          : t('reportedIssues.issueDialog.createTitle')
+      "
       size="md"
       :visible="showIssueDialog"
       @update:visible="closeIssueDialog"
     >
       <form id="issue-form" class="space-y-4" novalidate @submit.prevent="submitIssue">
-        <Field
-          label="Category"
-          html-for="issue-category"
-          required
-          :error="issueErrors.category"
-        >
-          <select
-            id="issue-category"
-            v-model="issueForm.category"
-            :class="controlClasses"
-            :aria-invalid="issueErrors.category ? true : undefined"
-            @change="clearIssueError('category')"
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Field
+            :label="t('reportedIssues.issueDialog.fields.category')"
+            html-for="issue-category"
+            required
+            :error="issueErrors.category"
           >
-            <option value="">Select a category</option>
-            <option value="Equipment">Equipment</option>
-            <option value="Production">Production</option>
-            <option value="Quality">Quality</option>
-            <option value="Maintenance">Maintenance</option>
-          </select>
-        </Field>
+            <select
+              id="issue-category"
+              v-model="issueForm.category"
+              :class="controlClasses"
+              :aria-invalid="issueErrors.category ? true : undefined"
+              @change="clearIssueError('category')"
+            >
+              <option value="">{{ t('reportedIssues.issueDialog.placeholders.selectCategory') }}</option>
+              <option value="Equipment">{{ enumLabel('issueCategory', 'Equipment') }}</option>
+              <option value="Production">{{ enumLabel('issueCategory', 'Production') }}</option>
+              <option value="Quality">{{ enumLabel('issueCategory', 'Quality') }}</option>
+              <option value="Maintenance">{{ enumLabel('issueCategory', 'Maintenance') }}</option>
+            </select>
+          </Field>
 
-        <Field
-          label="Affected item"
-          html-for="issue-item"
+          <Field
+            :label="t('reportedIssues.issueDialog.fields.categoryAr')"
+            html-for="issue-category-ar"
+            :error="issueErrors.category_ar"
+          >
+            <input
+              id="issue-category-ar"
+              v-model="issueForm.categoryAr"
+              type="text"
+              maxlength="255"
+              dir="rtl"
+              :class="controlClasses"
+              @input="clearIssueError('category_ar')"
+            />
+          </Field>
+        </div>
+
+        <BilingualField
+          id="issue-item"
+          v-model="issueForm.affected_item"
+          :ar="issueForm.affectedItemAr"
+          :label="t('reportedIssues.issueDialog.fields.affectedItem')"
           required
+          :placeholder="t('reportedIssues.issueDialog.placeholders.affectedItem')"
           :error="issueErrors.affected_item"
-        >
-          <input
-            id="issue-item"
-            v-model="issueForm.affected_item"
-            type="text"
-            maxlength="100"
-            placeholder="e.g. Assembly Line 1"
-            :class="controlClasses"
-            :aria-invalid="issueErrors.affected_item ? true : undefined"
-            @input="clearIssueError('affected_item')"
-          />
-        </Field>
+          @update:ar="issueForm.affectedItemAr = $event"
+        />
 
-        <Field label="Priority" required :error="issueErrors.priority">
+        <Field :label="t('reportedIssues.issueDialog.fields.priority')" required :error="issueErrors.priority">
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <label
               v-for="priority in priorities"
@@ -1028,36 +1239,34 @@
                 :class="priorityDot[priority.value]"
                 aria-hidden="true"
               />
-              {{ priority.label }}
+              {{ enumLabel('priority', priority.value) }}
             </label>
           </div>
         </Field>
 
-        <Field
-          label="Description"
-          html-for="issue-description"
-          required
+        <TranslationTabs
+          id="issue-description"
+          v-model="issueForm.description"
+          :ar="issueForm.descriptionAr"
+          :label="t('reportedIssues.issueDialog.fields.description')"
+          :placeholder="t('reportedIssues.issueDialog.placeholders.description')"
           :error="issueErrors.description"
-        >
-          <textarea
-            id="issue-description"
-            v-model="issueForm.description"
-            rows="4"
-            placeholder="What happened, and what is affected?"
-            :class="textareaClasses"
-            :aria-invalid="issueErrors.description ? true : undefined"
-            @input="clearIssueError('description')"
-          />
-        </Field>
+          :rows="4"
+          @update:ar="issueForm.descriptionAr = $event"
+        />
       </form>
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" :disabled="issueSaving" @click="closeIssueDialog">
-            Cancel
+            {{ t('reportedIssues.cancel') }}
           </Button>
           <Button type="submit" form="issue-form" :loading="issueSaving">
-            {{ issueDialogId ? 'Save changes' : 'Submit issue' }}
+            {{
+              issueDialogId
+                ? t('reportedIssues.saveChanges')
+                : t('reportedIssues.issueDialog.submit')
+            }}
           </Button>
         </div>
       </template>
@@ -1065,14 +1274,18 @@
 
     <!-- Schedule dialog -->
     <Popup
-      :title="scheduleDialogId ? 'Edit scheduled report' : 'New scheduled report'"
+      :title="
+        scheduleDialogId
+          ? t('reportedIssues.scheduleDialog.editTitle')
+          : t('reportedIssues.scheduleDialog.createTitle')
+      "
       size="md"
       :visible="showScheduleDialog"
       @update:visible="closeScheduleDialog"
     >
       <form id="schedule-form" class="space-y-4" novalidate @submit.prevent="submitSchedule">
         <Field
-          label="Report"
+          :label="t('reportedIssues.scheduleDialog.fields.report')"
           html-for="schedule-type"
           required
           :error="scheduleErrors.report_type"
@@ -1084,16 +1297,24 @@
             :aria-invalid="scheduleErrors.report_type ? true : undefined"
             @change="clearScheduleError('report_type')"
           >
-            <option value="production_performance">Production Performance</option>
-            <option value="workflow_analysis">Workflow Analysis</option>
-            <option value="order_status">Order Status</option>
-            <option value="stage_durations">Stage Durations</option>
+            <option value="production_performance">
+              {{ enumLabel('reportType', 'production_performance') }}
+            </option>
+            <option value="workflow_analysis">
+              {{ enumLabel('reportType', 'workflow_analysis') }}
+            </option>
+            <option value="order_status">
+              {{ enumLabel('reportType', 'order_status') }}
+            </option>
+            <option value="stage_durations">
+              {{ enumLabel('reportType', 'stage_durations') }}
+            </option>
           </select>
         </Field>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Frequency"
+            :label="t('reportedIssues.scheduleDialog.fields.frequency')"
             html-for="schedule-frequency"
             required
             :error="scheduleErrors.frequency"
@@ -1105,14 +1326,14 @@
               :aria-invalid="scheduleErrors.frequency ? true : undefined"
               @change="clearScheduleError('frequency')"
             >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
+              <option value="daily">{{ enumLabel('reportFrequency', 'daily') }}</option>
+              <option value="weekly">{{ enumLabel('reportFrequency', 'weekly') }}</option>
+              <option value="monthly">{{ enumLabel('reportFrequency', 'monthly') }}</option>
             </select>
           </Field>
 
           <Field
-            label="Next run"
+            :label="t('reportedIssues.scheduleDialog.fields.nextRun')"
             html-for="schedule-next-run"
             required
             :error="scheduleErrors.next_run"
@@ -1129,17 +1350,17 @@
         </div>
 
         <Field
-          label="Recipients"
+          :label="t('reportedIssues.scheduleDialog.fields.recipients')"
           html-for="schedule-recipients"
           required
-          hint="Comma-separated email addresses."
+          :hint="t('reportedIssues.scheduleDialog.recipientsHint')"
           :error="scheduleErrors.recipients"
         >
           <input
             id="schedule-recipients"
             v-model="scheduleForm.recipients"
             type="text"
-            placeholder="quality@example.com, ops@example.com"
+            :placeholder="t('reportedIssues.scheduleDialog.recipientsPlaceholder')"
             :class="controlClasses"
             :aria-invalid="scheduleErrors.recipients ? true : undefined"
             @input="clearScheduleError('recipients')"
@@ -1153,17 +1374,21 @@
             type="checkbox"
             class="size-4 rounded border-line accent-accent"
           />
-          Active — send this report on schedule
+          {{ t('reportedIssues.scheduleDialog.activeLabel') }}
         </label>
       </form>
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" :disabled="scheduleSaving" @click="closeScheduleDialog">
-            Cancel
+            {{ t('reportedIssues.cancel') }}
           </Button>
           <Button type="submit" form="schedule-form" :loading="scheduleSaving">
-            {{ scheduleDialogId ? 'Save changes' : 'Create schedule' }}
+            {{
+              scheduleDialogId
+                ? t('reportedIssues.saveChanges')
+                : t('reportedIssues.scheduleDialog.create')
+            }}
           </Button>
         </div>
       </template>
@@ -1173,6 +1398,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import {
   Boxes,
@@ -1198,11 +1424,19 @@ import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import StatCard from '@/ui/StatCard.vue'
 import Field from '@/ui/Field.vue'
+import BilingualField from '@/ui/BilingualField.vue'
+import TranslationTabs from '@/ui/TranslationTabs.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses, searchControlClasses, textareaClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
 import { baseApiUrl } from '@/api'
+import { enumLabel, pickLocalized } from '@/i18n/helpers'
+import { useFormatters } from '@/composables/useFormatters'
 import type { TabItem } from '@/ui/tabs'
+
+const { t } = useI18n()
+const { date: formatDate, dateTime: formatDateTime } = useFormatters()
 
 const REPORTS_URL = `${baseApiUrl}/reports`
 
@@ -1211,16 +1445,20 @@ type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info
 interface IssueRow {
   id: number
   category: string
+  category_ar?: string
   affected_item: string
+  affected_item_ar?: string
   priority: string
   /** Missing from the list endpoint; loaded on demand for editing. */
   description?: string
+  description_ar?: string
   created_at: string
   status?: string
 }
 
 interface ProductionRow {
   production_line: string
+  production_line_ar?: string
   total_orders: number
   completed_orders: number
   completion_rate: string | number
@@ -1229,11 +1467,11 @@ interface ProductionRow {
 }
 
 interface WorkflowRow {
-  workflow: { id: number; name: string }
+  workflow: { id: number; name: string; name_ar?: string }
   total_stages: number
   avg_stage_duration: number
   total_inspection_points: number
-  longest_stage?: { name: string; duration: number }
+  longest_stage?: { name: string; name_ar?: string; duration: number }
 }
 
 interface OrderRow {
@@ -1244,7 +1482,9 @@ interface OrderRow {
 
 interface StageRow {
   workflow_name: string
+  workflow_name_ar?: string
   stage_name: string
+  stage_name_ar?: string
   avg_duration_minutes: number
   avg_duration_seconds: number
   min_duration_minutes: number
@@ -1264,9 +1504,12 @@ interface ScheduleRow {
 
 interface IssueForm {
   category: string
+  categoryAr: string
   affected_item: string
+  affectedItemAr: string
   priority: string
   description: string
+  descriptionAr: string
 }
 
 interface ScheduleForm {
@@ -1286,14 +1529,14 @@ const emitEvent = defineEmits<{
   (event: 'update:showReportedIssuesPopup', value: boolean): void
 }>()
 
-const tabs: TabItem[] = [
-  { label: 'Issues', value: 'issues' },
-  { label: 'Production', value: 'production' },
-  { label: 'Workflow', value: 'workflow' },
-  { label: 'Orders', value: 'orders' },
-  { label: 'Stages', value: 'stages' },
-  { label: 'Scheduled', value: 'scheduled' },
-]
+const tabs = computed<TabItem[]>(() => [
+  { label: t('reportedIssues.tabs.issues'), value: 'issues' },
+  { label: t('reportedIssues.tabs.production'), value: 'production' },
+  { label: t('reportedIssues.tabs.workflow'), value: 'workflow' },
+  { label: t('reportedIssues.tabs.orders'), value: 'orders' },
+  { label: t('reportedIssues.tabs.stages'), value: 'stages' },
+  { label: t('reportedIssues.tabs.scheduled'), value: 'scheduled' },
+])
 
 const activeTab = ref('issues')
 
@@ -1321,17 +1564,22 @@ const issueSaving = ref(false)
 const issueErrors = ref<Record<string, string>>({})
 const issueForm = reactive<IssueForm>({
   category: '',
+  categoryAr: '',
   affected_item: '',
+  affectedItemAr: '',
   priority: '',
   description: '',
+  descriptionAr: '',
 })
 
-const priorities = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
-]
+const ISSUE_CATEGORIES = ['Equipment', 'Production', 'Quality', 'Maintenance']
+
+const priorities = computed(() => [
+  { value: 'low' },
+  { value: 'medium' },
+  { value: 'high' },
+  { value: 'critical' },
+])
 
 const priorityDot: Record<string, string> = {
   low: 'bg-success',
@@ -1341,6 +1589,14 @@ const priorityDot: Record<string, string> = {
 }
 
 const issueStatus = (issue: IssueRow) => issue.status || 'Active'
+
+const categoryLabel = (issue: IssueRow) => {
+  const localized = pickLocalized(issue.category, issue.category_ar)
+  if (localized !== issue.category) return localized
+  return ISSUE_CATEGORIES.includes(issue.category)
+    ? enumLabel('issueCategory', issue.category)
+    : issue.category
+}
 
 const hasIssueFilters = computed(
   () => searchQuery.value.trim() !== '' || statusFilter.value !== 'all',
@@ -1356,9 +1612,14 @@ const filteredIssues = computed(() => {
       return false
     }
     if (!query) return true
-    return [issue.category, issue.affected_item, issue.description].some((value) =>
-      (value ?? '').toLowerCase().includes(query),
-    )
+    return [
+      issue.category,
+      issue.category_ar,
+      issue.affected_item,
+      issue.affected_item_ar,
+      issue.description,
+      issue.description_ar,
+    ].some((value) => (value ?? '').toLowerCase().includes(query))
   })
 })
 
@@ -1389,7 +1650,7 @@ const fetchIssues = async () => {
     issues.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching issues:', error)
-    issuesError.value = 'Failed to load issues.'
+    issuesError.value = t('reportedIssues.issues.loadFailed')
   } finally {
     issuesLoading.value = false
   }
@@ -1398,9 +1659,12 @@ const fetchIssues = async () => {
 const openNewIssue = () => {
   issueDialogId.value = null
   issueForm.category = ''
+  issueForm.categoryAr = ''
   issueForm.affected_item = ''
+  issueForm.affectedItemAr = ''
   issueForm.priority = ''
   issueForm.description = ''
+  issueForm.descriptionAr = ''
   issueErrors.value = {}
   showIssueDialog.value = true
 }
@@ -1414,14 +1678,20 @@ const openEditIssue = async (issue: IssueRow) => {
     const { data } = await axios.get(`${REPORTS_URL}/issues/${issue.id}/`)
     issueDialogId.value = issue.id
     issueForm.category = data.category ?? ''
+    issueForm.categoryAr = data.category_ar ?? ''
     issueForm.affected_item = data.affected_item ?? ''
+    issueForm.affectedItemAr = data.affected_item_ar ?? ''
     issueForm.priority = data.priority ?? ''
     issueForm.description = data.description ?? ''
+    issueForm.descriptionAr = data.description_ar ?? ''
     issueErrors.value = {}
     showIssueDialog.value = true
   } catch (error) {
     console.error('Error loading issue:', error)
-    toast.error('Could not open the issue', 'Please try again.')
+    toast.error(
+      t('reportedIssues.issueDialog.toasts.loadFailed'),
+      t('reportedIssues.issueDialog.toasts.tryAgain'),
+    )
   } finally {
     editingId.value = null
   }
@@ -1438,13 +1708,17 @@ const clearIssueError = (field: string) => {
 
 const validateIssue = () => {
   issueErrors.value = {}
-  if (!issueForm.category) issueErrors.value.category = 'Select a category'
-  if (!issueForm.affected_item.trim()) {
-    issueErrors.value.affected_item = 'Affected item is required'
+  if (!issueForm.category) {
+    issueErrors.value.category = t('reportedIssues.issueDialog.errors.category')
   }
-  if (!issueForm.priority) issueErrors.value.priority = 'Select a priority'
+  if (!issueForm.affected_item.trim()) {
+    issueErrors.value.affected_item = t('reportedIssues.issueDialog.errors.affectedItem')
+  }
+  if (!issueForm.priority) {
+    issueErrors.value.priority = t('reportedIssues.issueDialog.errors.priority')
+  }
   if (!issueForm.description.trim()) {
-    issueErrors.value.description = 'Description is required'
+    issueErrors.value.description = t('reportedIssues.issueDialog.errors.description')
   }
   return Object.keys(issueErrors.value).length === 0
 }
@@ -1452,16 +1726,22 @@ const validateIssue = () => {
 const submitIssue = async () => {
   if (issueSaving.value) return
   if (!validateIssue()) {
-    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    toast.error(
+      t('reportedIssues.issueDialog.errors.checkFields'),
+      t('reportedIssues.issueDialog.errors.missingDetails'),
+    )
     return
   }
 
   issueSaving.value = true
   const payload = {
     category: issueForm.category,
+    category_ar: issueForm.categoryAr.trim(),
     affected_item: issueForm.affected_item.trim(),
+    affected_item_ar: issueForm.affectedItemAr.trim(),
     priority: issueForm.priority,
     description: issueForm.description.trim(),
+    description_ar: issueForm.descriptionAr.trim(),
   }
 
   try {
@@ -1469,11 +1749,17 @@ const submitIssue = async () => {
       const { data } = await axios.put(`${REPORTS_URL}/issues/${issueDialogId.value}/`, payload)
       const index = issues.value.findIndex((issue) => issue.id === issueDialogId.value)
       if (index !== -1) issues.value[index] = data
-      toast.success('Issue updated', payload.affected_item)
+      toast.success(
+        t('reportedIssues.issueDialog.toasts.updated'),
+        pickLocalized(payload.affected_item, payload.affected_item_ar),
+      )
     } else {
       const { data } = await axios.post(`${REPORTS_URL}/issues/`, payload)
       issues.value.unshift(data)
-      toast.success('Issue reported', payload.affected_item)
+      toast.success(
+        t('reportedIssues.issueDialog.toasts.reported'),
+        pickLocalized(payload.affected_item, payload.affected_item_ar),
+      )
     }
     showIssueDialog.value = false
   } catch (error: any) {
@@ -1484,7 +1770,10 @@ const submitIssue = async () => {
         issueErrors.value[field] = Array.isArray(value) ? value.join(' ') : String(value)
       }
     }
-    toast.error('Could not save the issue', 'Please check the highlighted fields.')
+    toast.error(
+      t('reportedIssues.issueDialog.toasts.saveFailed'),
+      t('validation.fixErrors'),
+    )
   } finally {
     issueSaving.value = false
   }
@@ -1492,9 +1781,13 @@ const submitIssue = async () => {
 
 const deleteIssue = async (issue: IssueRow) => {
   const confirmed = await confirmAction({
-    title: 'Delete issue?',
-    message: `Issue #${issue.id} (${issue.category} · ${issue.affected_item}) will be removed permanently.`,
-    confirmLabel: 'Delete issue',
+    title: t('reportedIssues.issueDialog.deleteTitle'),
+    message: t('reportedIssues.issueDialog.deleteMessage', {
+      id: issue.id,
+      category: categoryLabel(issue),
+      item: pickLocalized(issue.affected_item, issue.affected_item_ar),
+    }),
+    confirmLabel: t('reportedIssues.issueDialog.deleteConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -1506,11 +1799,14 @@ const deleteIssue = async (issue: IssueRow) => {
 
   try {
     await axios.delete(`${REPORTS_URL}/issues/${issue.id}/`)
-    toast.success('Issue deleted', `#${issue.id}`)
+    toast.success(t('reportedIssues.issueDialog.toasts.deleted'), `#${issue.id}`)
   } catch (error) {
     console.error('Error deleting issue:', error)
     if (removed) issues.value.splice(index, 0, removed)
-    toast.error('Could not delete the issue', 'The issue was restored — please try again.')
+    toast.error(
+      t('reportedIssues.issueDialog.toasts.deleteFailed'),
+      t('reportedIssues.issueDialog.toasts.restored'),
+    )
   }
 }
 
@@ -1528,7 +1824,7 @@ const fetchProduction = async () => {
     productionData.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching production performance:', error)
-    productionError.value = 'Failed to load production performance.'
+    productionError.value = t('reportedIssues.production.loadFailed')
   } finally {
     productionLoading.value = false
   }
@@ -1561,7 +1857,7 @@ const fetchWorkflow = async () => {
     workflowData.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching workflow analysis:', error)
-    workflowError.value = 'Failed to load workflow analysis.'
+    workflowError.value = t('reportedIssues.workflow.loadFailed')
   } finally {
     workflowLoading.value = false
   }
@@ -1581,7 +1877,7 @@ const fetchOrders = async () => {
     orderData.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching order status:', error)
-    orderError.value = 'Failed to load order status.'
+    orderError.value = t('reportedIssues.orders.loadFailed')
   } finally {
     orderLoading.value = false
   }
@@ -1624,7 +1920,7 @@ const fetchStages = async () => {
     stageData.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching stage durations:', error)
-    stageError.value = 'Failed to load stage durations.'
+    stageError.value = t('reportedIssues.stages.loadFailed')
   } finally {
     stageLoading.value = false
   }
@@ -1657,12 +1953,8 @@ const scheduleForm = reactive<ScheduleForm>({
   is_active: true,
 })
 
-const reportTypes: Record<string, string> = {
-  production_performance: 'Production Performance',
-  workflow_analysis: 'Workflow Analysis',
-  order_status: 'Order Status',
-  stage_durations: 'Stage Durations',
-}
+const reportTypeLabel = (value: string) => enumLabel('reportType', value)
+const frequencyLabel = (value: string) => enumLabel('reportFrequency', value)
 
 function defaultNextRun() {
   const next = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -1678,7 +1970,7 @@ const fetchScheduled = async () => {
     scheduledData.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching scheduled reports:', error)
-    scheduledError.value = 'Failed to load scheduled reports.'
+    scheduledError.value = t('reportedIssues.scheduled.loadFailed')
   } finally {
     scheduledLoading.value = false
   }
@@ -1717,19 +2009,28 @@ const clearScheduleError = (field: string) => {
 
 const validateSchedule = () => {
   scheduleErrors.value = {}
-  if (!scheduleForm.report_type) scheduleErrors.value.report_type = 'Select a report'
-  if (!scheduleForm.frequency) scheduleErrors.value.frequency = 'Select a frequency'
-  if (!scheduleForm.recipients.trim()) {
-    scheduleErrors.value.recipients = 'At least one recipient is required'
+  if (!scheduleForm.report_type) {
+    scheduleErrors.value.report_type = t('reportedIssues.scheduleDialog.errors.report')
   }
-  if (!scheduleForm.next_run) scheduleErrors.value.next_run = 'Choose the next run date'
+  if (!scheduleForm.frequency) {
+    scheduleErrors.value.frequency = t('reportedIssues.scheduleDialog.errors.frequency')
+  }
+  if (!scheduleForm.recipients.trim()) {
+    scheduleErrors.value.recipients = t('reportedIssues.scheduleDialog.errors.recipients')
+  }
+  if (!scheduleForm.next_run) {
+    scheduleErrors.value.next_run = t('reportedIssues.scheduleDialog.errors.nextRun')
+  }
   return Object.keys(scheduleErrors.value).length === 0
 }
 
 const submitSchedule = async () => {
   if (scheduleSaving.value) return
   if (!validateSchedule()) {
-    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    toast.error(
+      t('reportedIssues.scheduleDialog.errors.checkFields'),
+      t('reportedIssues.scheduleDialog.errors.missingDetails'),
+    )
     return
   }
 
@@ -1750,11 +2051,17 @@ const submitSchedule = async () => {
       )
       const index = scheduledData.value.findIndex((row) => row.id === scheduleDialogId.value)
       if (index !== -1) scheduledData.value[index] = data
-      toast.success('Schedule updated', reportTypes[payload.report_type] ?? payload.report_type)
+      toast.success(
+        t('reportedIssues.scheduleDialog.toasts.updated'),
+        reportTypeLabel(payload.report_type),
+      )
     } else {
       const { data } = await axios.post(`${REPORTS_URL}/scheduled/`, payload)
       scheduledData.value.unshift(data)
-      toast.success('Schedule created', reportTypes[payload.report_type] ?? payload.report_type)
+      toast.success(
+        t('reportedIssues.scheduleDialog.toasts.created'),
+        reportTypeLabel(payload.report_type),
+      )
     }
     showScheduleDialog.value = false
   } catch (error: any) {
@@ -1765,18 +2072,24 @@ const submitSchedule = async () => {
         scheduleErrors.value[field] = Array.isArray(value) ? value.join(' ') : String(value)
       }
     }
-    toast.error('Could not save the schedule', 'Please check the highlighted fields.')
+    toast.error(
+      t('reportedIssues.scheduleDialog.toasts.saveFailed'),
+      t('validation.fixErrors'),
+    )
   } finally {
     scheduleSaving.value = false
   }
 }
 
 const deleteSchedule = async (report: ScheduleRow) => {
-  const label = reportTypes[report.report_type] ?? report.report_type
+  const label = reportTypeLabel(report.report_type)
   const confirmed = await confirmAction({
-    title: 'Delete scheduled report?',
-    message: `${label} (${report.frequency}) will stop being sent. This cannot be undone.`,
-    confirmLabel: 'Delete schedule',
+    title: t('reportedIssues.scheduled.deleteTitle'),
+    message: t('reportedIssues.scheduled.deleteMessage', {
+      label,
+      frequency: frequencyLabel(report.frequency),
+    }),
+    confirmLabel: t('reportedIssues.scheduled.deleteConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -1788,43 +2101,35 @@ const deleteSchedule = async (report: ScheduleRow) => {
 
   try {
     await axios.delete(`${REPORTS_URL}/scheduled/${report.id}/`)
-    toast.success('Schedule deleted', label)
+    toast.success(t('reportedIssues.scheduled.toasts.deleted'), label)
   } catch (error) {
     console.error('Error deleting scheduled report:', error)
     if (removed) scheduledData.value.splice(index, 0, removed)
-    toast.error('Could not delete the schedule', 'It was restored — please try again.')
+    toast.error(
+      t('reportedIssues.scheduled.toasts.deleteFailed'),
+      t('reportedIssues.scheduled.toasts.restored'),
+    )
   }
 }
 
 /* --------------------------------- Helpers --------------------------------- */
 
-const formatDate = (value: string) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
-}
-
-const formatDateTime = (value: string) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date)
-}
+const minutesLabel = (value: number) =>
+  t('reportedIssues.units.minutes', { value: Number(value) })
 
 const formatMinutes = (minutes?: number) => {
   const value = Number(minutes)
   if (!Number.isFinite(value)) return '—'
-  if (value <= 0) return '0 min'
+  if (value <= 0) return minutesLabel(0)
   const hours = Math.floor(value / 60)
-  const rest = value % 60
-  if (hours === 0) return `${rest} min`
-  if (rest === 0) return `${hours} h`
-  return `${hours} h ${rest} min`
+  const rest = Math.round(value % 60)
+  if (hours === 0) return minutesLabel(rest)
+  if (rest === 0) return t('reportedIssues.units.hours', { value: hours })
+  return `${t('reportedIssues.units.hours', { value: hours })} ${minutesLabel(rest)}`
 }
+
+const secondsLabel = (value: number) =>
+  t('reportedIssues.units.seconds', { value: Number(value) })
 
 const formatDjangoDuration = (value?: string) => {
   if (!value) return '—'
@@ -1834,10 +2139,10 @@ const formatDjangoDuration = (value?: string) => {
   const hours = Number(match[2] ?? 0)
   const minutes = Number(match[3] ?? 0)
   const parts: string[] = []
-  if (days) parts.push(`${days} d`)
-  if (hours) parts.push(`${hours} h`)
-  if (minutes) parts.push(`${minutes} min`)
-  return parts.length ? parts.join(' ') : '0 min'
+  if (days) parts.push(t('reportedIssues.units.days', { value: days }))
+  if (hours) parts.push(t('reportedIssues.units.hours', { value: hours }))
+  if (minutes) parts.push(minutesLabel(minutes))
+  return parts.length ? parts.join(' ') : minutesLabel(0)
 }
 
 onMounted(() => {

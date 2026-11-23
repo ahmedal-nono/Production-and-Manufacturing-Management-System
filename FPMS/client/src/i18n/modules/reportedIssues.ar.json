@@ -1,0 +1,255 @@
+{
+  "reportedIssues": {
+    "tabs": {
+      "issues": "المشكلات",
+      "production": "الإنتاج",
+      "workflow": "سير العمل",
+      "orders": "الأوامر",
+      "stages": "المراحل",
+      "scheduled": "المجدولة"
+    },
+    "retry": "إعادة المحاولة",
+    "clearFilters": "مسح عوامل التصفية",
+    "clearFilter": "مسح التصفية",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "cancel": "إلغاء",
+    "saveChanges": "حفظ التغييرات",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "units": {
+      "days": "{value} يوم",
+      "hours": "{value} ساعة",
+      "minutes": "{value} دقيقة",
+      "seconds": "{value} ث"
+    },
+    "issues": {
+      "searchLabel": "البحث في المشكلات",
+      "searchPlaceholder": "ابحث بالفئة أو العنصر أو الوصف",
+      "filterStatus": "التصفية حسب الحالة",
+      "allStatuses": "كل الحالات",
+      "newIssue": "مشكلة جديدة",
+      "loading": "جارٍ تحميل المشكلات…",
+      "showing": "عرض {shown} من {total} مشكلة | عرض {shown} من {total} مشكلات",
+      "columns": {
+        "issue": "المشكلة",
+        "category": "الفئة",
+        "affectedItem": "العنصر المتأثر",
+        "priority": "الأولوية",
+        "reported": "تاريخ الإبلاغ",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "emptyMatchTitle": "لا توجد مشكلات مطابقة",
+      "emptyMatchHint": "جرّب كلمة بحث أو حالة مختلفة.",
+      "emptyTitle": "لا توجد مشكلات مُبلَّغ عنها",
+      "emptyHint": "تظهر هنا المشكلات المُبلَّغ عنها من أرضية المصنع مع أولويتها والعنصر المتأثر.",
+      "issueNumber": "المشكلة #{id}",
+      "editIssue": "تعديل المشكلة",
+      "deleteIssue": "حذف المشكلة",
+      "loadFailed": "تعذّر تحميل المشكلات."
+    },
+    "production": {
+      "orders": "الأوامر",
+      "ordersHint": "عبر جميع الخطوط",
+      "completed": "المكتملة",
+      "completedHint": "أوامر منتهية",
+      "completionRate": "نسبة الإنجاز",
+      "completionRateHint": "المكتمل ÷ الإجمالي",
+      "delayed": "المتأخرة",
+      "delayedHint": "تجاوزت تاريخ استحقاقها",
+      "columns": {
+        "line": "خط الإنتاج",
+        "orders": "الأوامر",
+        "completed": "المكتملة",
+        "completion": "الإنجاز",
+        "avgDuration": "متوسط المدة",
+        "delayed": "المتأخرة"
+      },
+      "delayedCount": "{count} متأخر",
+      "onSchedule": "حسب الجدول",
+      "completion": "الإنجاز",
+      "emptyTitle": "لا يوجد أداء إنتاج بعد",
+      "emptyHint": "يظهر الأداء هنا بمجرد أن تصبح لخطوط الإنتاج أوامر.",
+      "loadFailed": "تعذّر تحميل أداء الإنتاج."
+    },
+    "workflow": {
+      "columns": {
+        "workflow": "سير العمل",
+        "stages": "المراحل",
+        "avgStage": "متوسط المرحلة",
+        "inspections": "الفحوصات",
+        "longestStage": "أطول مرحلة"
+      },
+      "emptyTitle": "لا توجد مسارات عمل محلَّلة",
+      "emptyHint": "أنشئ سير عمل بمراحل لعرض تحليل المدد والفحوصات.",
+      "longestStageLabel": "أطول مرحلة:",
+      "loadFailed": "تعذّر تحميل تحليل سير العمل."
+    },
+    "orders": {
+      "summary": "{statuses} حالة · {orders} أمر · {quantity} وحدة",
+      "columns": {
+        "status": "الحالة",
+        "orders": "الأوامر",
+        "totalQuantity": "إجمالي الكمية"
+      },
+      "emptyTitle": "لا توجد بيانات لحالة الأوامر",
+      "emptyHint": "تظهر حالة الأوامر هنا بمجرد وجود أوامر إنتاج.",
+      "ordersCount": "{count} أمر",
+      "totalQuantity": "إجمالي الكمية:",
+      "loadFailed": "تعذّر تحميل حالة الأوامر."
+    },
+    "stages": {
+      "filterLabel": "تصفية المراحل",
+      "filterPlaceholder": "التصفية حسب سير العمل أو المرحلة",
+      "loading": "جارٍ تحميل المراحل…",
+      "showing": "عرض {shown} من {total} مرحلة",
+      "columns": {
+        "workflow": "سير العمل",
+        "stage": "المرحلة",
+        "average": "المتوسط",
+        "fastest": "الأسرع",
+        "slowest": "الأبطأ"
+      },
+      "emptyMatchTitle": "لا توجد مراحل مطابقة",
+      "emptyMatchHint": "جرّب اسم سير عمل أو مرحلة مختلفًا.",
+      "emptyTitle": "لا توجد مدد للمراحل",
+      "emptyHint": "تظهر مدد المراحل بمجرد تسجيل عمل مقابل مراحل سير العمل.",
+      "average": "المتوسط",
+      "fastest": "الأسرع",
+      "slowest": "الأبطأ",
+      "loadFailed": "تعذّر تحميل مدد المراحل."
+    },
+    "scheduled": {
+      "loading": "جارٍ تحميل الجداول…",
+      "showing": "عرض {count} جدول | عرض {count} جداول",
+      "newSchedule": "جدول جديد",
+      "columns": {
+        "report": "التقرير",
+        "frequency": "التكرار",
+        "recipients": "المستلمون",
+        "nextRun": "التشغيل التالي",
+        "status": "الحالة",
+        "actions": "الإجراءات"
+      },
+      "emptyTitle": "لا توجد تقارير مجدولة",
+      "emptyHint": "جدول تقارير متكررة ليصل الأرقام تلقائيًا إلى الأشخاص المناسبين.",
+      "editSchedule": "تعديل الجدول",
+      "deleteSchedule": "حذف الجدول",
+      "recipients": "المستلمون",
+      "nextRun": "التشغيل التالي",
+      "deleteTitle": "حذف التقرير المجدول؟",
+      "deleteMessage": "سيتوقف إرسال {label} ({frequency}). لا يمكن التراجع عن ذلك.",
+      "deleteConfirm": "حذف الجدول",
+      "loadFailed": "تعذّر تحميل التقارير المجدولة.",
+      "toasts": {
+        "deleted": "تم حذف الجدول",
+        "deleteFailed": "تعذّر حذف الجدول",
+        "restored": "تمت استعادته — يرجى المحاولة مرة أخرى."
+      }
+    },
+    "issueDialog": {
+      "editTitle": "تعديل المشكلة",
+      "createTitle": "الإبلاغ عن مشكلة",
+      "fields": {
+        "category": "الفئة",
+        "affectedItem": "العنصر المتأثر",
+        "priority": "الأولوية",
+        "description": "الوصف",
+        "categoryAr": "الفئة (بالعربية)"
+      },
+      "placeholders": {
+        "selectCategory": "اختر فئة",
+        "affectedItem": "مثال: خط التجميع 1",
+        "description": "ماذا حدث، وما المتأثر؟"
+      },
+      "errors": {
+        "category": "اختر فئة",
+        "affectedItem": "العنصر المتأثر مطلوب",
+        "priority": "اختر أولوية",
+        "description": "الوصف مطلوب",
+        "checkFields": "راجع الحقول المميّزة",
+        "missingDetails": "هناك تفاصيل مطلوبة ناقصة."
+      },
+      "submit": "إرسال المشكلة",
+      "toasts": {
+        "loadFailed": "تعذّر فتح المشكلة",
+        "tryAgain": "يرجى المحاولة مرة أخرى.",
+        "updated": "تم تحديث المشكلة",
+        "reported": "تم الإبلاغ عن المشكلة",
+        "saveFailed": "تعذّر حفظ المشكلة",
+        "deleted": "تم حذف المشكلة",
+        "deleteFailed": "تعذّر حذف المشكلة",
+        "restored": "تمت استعادة المشكلة — يرجى المحاولة مرة أخرى."
+      },
+      "deleteTitle": "حذف المشكلة؟",
+      "deleteMessage": "ستُحذف المشكلة #{id} ({category} · {item}) نهائيًا.",
+      "deleteConfirm": "حذف المشكلة"
+    },
+    "scheduleDialog": {
+      "editTitle": "تعديل التقرير المجدول",
+      "createTitle": "تقرير مجدول جديد",
+      "fields": {
+        "report": "التقرير",
+        "frequency": "التكرار",
+        "nextRun": "التشغيل التالي",
+        "recipients": "المستلمون"
+      },
+      "recipientsHint": "عناوين بريد إلكتروني مفصولة بفواصل.",
+      "recipientsPlaceholder": "quality{'@'}example.com, ops{'@'}example.com",
+      "activeLabel": "نشط — أرسل هذا التقرير حسب الجدول",
+      "create": "إنشاء جدول",
+      "errors": {
+        "report": "اختر تقريرًا",
+        "frequency": "اختر تكرارًا",
+        "recipients": "مطلوب مستلم واحد على الأقل",
+        "nextRun": "اختر تاريخ التشغيل التالي",
+        "checkFields": "راجع الحقول المميّزة",
+        "missingDetails": "هناك تفاصيل مطلوبة ناقصة."
+      },
+      "toasts": {
+        "updated": "تم تحديث الجدول",
+        "created": "تم إنشاء الجدول",
+        "saveFailed": "تعذّر حفظ الجدول",
+        "deleted": "تم حذف الجدول",
+        "deleteFailed": "تعذّر حذف الجدول",
+        "restored": "تمت استعادته — يرجى المحاولة مرة أخرى."
+      }
+    }
+  },
+  "enums": {
+    "issueCategory": {
+      "equipment": "معدات",
+      "production": "إنتاج",
+      "quality": "جودة",
+      "maintenance": "صيانة"
+    },
+    "issueStatus": {
+      "active": "نشطة",
+      "resolved": "محلولة"
+    },
+    "priority": {
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "high": "عالية",
+      "critical": "حرجة"
+    },
+    "reportType": {
+      "production_performance": "أداء الإنتاج",
+      "workflow_analysis": "تحليل سير العمل",
+      "order_status": "حالة الأوامر",
+      "stage_durations": "مدد المراحل"
+    },
+    "reportFrequency": {
+      "daily": "يومي",
+      "weekly": "أسبوعي",
+      "monthly": "شهري"
+    },
+    "productionOrderStatus": {
+      "pending": "قيد الانتظار",
+      "in_progress": "قيد التنفيذ",
+      "completed": "مكتمل",
+      "cancelled": "ملغى"
+    }
+  }
+}

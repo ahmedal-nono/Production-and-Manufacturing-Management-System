@@ -9,26 +9,26 @@
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <div class="relative w-full sm:max-w-sm">
-            <label for="workflow-search" class="sr-only">Search workflows</label>
+            <label for="workflow-search" class="sr-only">{{ t('workflows.searchLabel') }}</label>
             <Search
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
               aria-hidden="true"
             />
             <input
               id="workflow-search"
               v-model="searchQuery"
               type="search"
-              placeholder="Search by workflow name"
+              :placeholder="t('workflows.searchPlaceholder')"
               :class="searchControlClasses"
             />
           </div>
 
           <div class="w-full sm:w-52">
-            <label for="workflow-product-filter" class="sr-only">Filter by product</label>
+            <label for="workflow-product-filter" class="sr-only">{{ t('workflows.filterProduct') }}</label>
             <select id="workflow-product-filter" v-model="productFilter" :class="controlClasses">
-              <option value="all">All products</option>
+              <option value="all">{{ t('workflows.allProducts') }}</option>
               <option v-for="product in products" :key="product.id" :value="String(product.id)">
-                {{ product.name }}
+                {{ pickLocalized(product.name, product.name_ar) }}
               </option>
             </select>
           </div>
@@ -36,22 +36,27 @@
 
         <Button v-if="canManage" class="w-full shrink-0 sm:w-auto" @click="createWorkflow">
           <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-          New workflow
+          {{ t('workflows.new') }}
         </Button>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-fg-subtle" aria-live="polite">
-          <template v-if="workflowsLoading">Loading workflows…</template>
+          <template v-if="workflowsLoading">{{ t('workflows.loading') }}</template>
           <template v-else>
-            Showing {{ filteredWorkflows.length }} of {{ workflows.length }}
-            {{ workflows.length === 1 ? 'workflow' : 'workflows' }}
+            {{
+              t(
+                'workflows.showing',
+                { shown: filteredWorkflows.length, total: workflows.length },
+                workflows.length,
+              )
+            }}
           </template>
         </p>
 
         <Button v-if="hasActiveFilters" variant="ghost" size="sm" @click="clearFilters">
           <template #icon><X class="size-4" aria-hidden="true" /></template>
-          Clear filters
+          {{ t('workflows.clearFilters') }}
         </Button>
       </div>
 
@@ -64,26 +69,32 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{{ listError }}</span>
         </p>
-        <Button variant="secondary" size="sm" @click="fetchWorkflows">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchWorkflows">
+          {{ t('workflows.retry') }}
+        </Button>
       </div>
 
       <!-- Desktop table -->
       <div class="mt-3 hidden overflow-x-auto rounded-card border border-line md:block">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-start text-sm">
           <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
             <tr>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Workflow</th>
-              <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">Product</th>
-              <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">Stages</th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('workflows.columns.workflow') }}</th>
+              <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                {{ t('workflows.columns.product') }}
+              </th>
+              <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                {{ t('workflows.columns.stages') }}
+              </th>
               <th scope="col" class="hidden px-3 py-2.5 font-semibold min-[1440px]:table-cell">
-                Duration
+                {{ t('workflows.columns.duration') }}
               </th>
               <th
                 v-if="canManage"
                 scope="col"
-                class="px-2 py-2.5 text-right font-semibold xl:px-3"
+                class="px-2 py-2.5 text-end font-semibold xl:px-3"
               >
-                Actions
+                {{ t('workflows.columns.actions') }}
               </th>
             </tr>
           </thead>
@@ -93,18 +104,18 @@
               <td :colspan="canManage ? 5 : 4">
                 <EmptyState
                   :icon="ListChecks"
-                  :title="hasActiveFilters ? 'No matching workflows' : 'No workflows yet'"
+                  :title="
+                    hasActiveFilters ? t('workflows.emptyMatchTitle') : t('workflows.emptyTitle')
+                  "
                   :description="
-                    hasActiveFilters
-                      ? 'Try a different search term or product.'
-                      : 'A workflow defines the ordered stages needed to build a product.'
+                    hasActiveFilters ? t('workflows.emptyMatchHint') : t('workflows.emptyHint')
                   "
                 >
                   <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-                    Clear filters
+                    {{ t('workflows.clearFilters') }}
                   </Button>
                   <Button v-else-if="canManage" size="sm" @click="createWorkflow">
-                    New workflow
+                    {{ t('workflows.new') }}
                   </Button>
                 </EmptyState>
               </td>
@@ -116,9 +127,16 @@
                 class="transition-colors hover:bg-surface-muted/60"
               >
                 <td class="px-3 py-3">
-                  <p class="font-medium text-fg">{{ workflow.name }}</p>
+                  <p class="font-medium text-fg">
+                    <LocalizedText :en="workflow.name" :ar="workflow.name_ar" />
+                  </p>
                   <p class="mt-0.5 line-clamp-1 text-xs text-fg-subtle">
-                    {{ workflow.description || 'No description' }}
+                    <LocalizedText
+                      v-if="workflow.description || workflow.description_ar"
+                      :en="workflow.description"
+                      :ar="workflow.description_ar"
+                    />
+                    <span v-else>{{ t('workflows.noDescription') }}</span>
                     <span class="lg:hidden"> · {{ productName(workflow.product) }}</span>
                   </p>
                 </td>
@@ -126,8 +144,9 @@
                   {{ productName(workflow.product) }}
                 </td>
                 <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted xl:table-cell">
-                  {{ stageCount(workflow) }}
-                  {{ stageCount(workflow) === 1 ? 'stage' : 'stages' }}
+                  {{
+                    t('workflows.stageCount', { count: stageCount(workflow) }, stageCount(workflow))
+                  }}
                 </td>
                 <td
                   class="hidden px-3 py-3 whitespace-nowrap text-fg-muted min-[1440px]:table-cell"
@@ -136,14 +155,14 @@
                 </td>
                 <td v-if="canManage" class="px-2 py-3 xl:px-3">
                   <div class="flex items-center justify-end gap-1">
-                    <IconButton label="View workflow" size="sm" @click="viewWorkflow(workflow.id)">
+                    <IconButton :label="t('workflows.view')" size="sm" @click="viewWorkflow(workflow.id)">
                       <Eye class="size-4" aria-hidden="true" />
                     </IconButton>
-                    <IconButton label="Edit workflow" size="sm" @click="editWorkflow(workflow.id)">
+                    <IconButton :label="t('workflows.edit')" size="sm" @click="editWorkflow(workflow.id)">
                       <Pencil class="size-4" aria-hidden="true" />
                     </IconButton>
                     <IconButton
-                      label="Delete workflow"
+                      :label="t('workflows.delete')"
                       size="sm"
                       class="text-danger hover:bg-danger-soft hover:text-danger"
                       @click="deleteWorkflow(workflow)"
@@ -175,17 +194,17 @@
         <EmptyState
           v-else-if="filteredWorkflows.length === 0"
           :icon="ListChecks"
-          :title="hasActiveFilters ? 'No matching workflows' : 'No workflows yet'"
+          :title="hasActiveFilters ? t('workflows.emptyMatchTitle') : t('workflows.emptyTitle')"
           :description="
-            hasActiveFilters
-              ? 'Try a different search term or product.'
-              : 'A workflow defines the ordered stages needed to build a product.'
+            hasActiveFilters ? t('workflows.emptyMatchHint') : t('workflows.emptyHint')
           "
         >
           <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-            Clear filters
+            {{ t('workflows.clearFilters') }}
           </Button>
-          <Button v-else-if="canManage" size="sm" @click="createWorkflow">New workflow</Button>
+          <Button v-else-if="canManage" size="sm" @click="createWorkflow">
+            {{ t('workflows.new') }}
+          </Button>
         </EmptyState>
 
         <ul v-else class="grid gap-3">
@@ -196,7 +215,9 @@
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-fg">{{ workflow.name }}</p>
+                <p class="truncate text-sm font-semibold text-fg">
+                  <LocalizedText :en="workflow.name" :ar="workflow.name_ar" />
+                </p>
                 <p class="mt-0.5 truncate text-xs text-fg-subtle">
                   {{ productName(workflow.product) }}
                 </p>
@@ -204,24 +225,35 @@
             </div>
 
             <p class="mt-2 line-clamp-2 text-xs text-fg-muted">
-              {{ workflow.description || 'No description' }}
+              <LocalizedText
+                v-if="workflow.description || workflow.description_ar"
+                :en="workflow.description"
+                :ar="workflow.description_ar"
+              />
+              <span v-else>{{ t('workflows.noDescription') }}</span>
             </p>
 
             <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div>
-                <dt class="text-fg-subtle">Stages</dt>
+                <dt class="text-fg-subtle">{{ t('workflows.columns.stages') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg">{{ stageCount(workflow) }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Duration</dt>
+                <dt class="text-fg-subtle">{{ t('workflows.columns.duration') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg">{{ totalDuration(workflow) }}</dd>
               </div>
             </dl>
 
             <div v-if="canManage" class="mt-3 grid grid-cols-3 gap-2">
-              <Button variant="secondary" size="sm" @click="viewWorkflow(workflow.id)">View</Button>
-              <Button variant="secondary" size="sm" @click="editWorkflow(workflow.id)">Edit</Button>
-              <Button variant="danger" size="sm" @click="deleteWorkflow(workflow)">Delete</Button>
+              <Button variant="secondary" size="sm" @click="viewWorkflow(workflow.id)">
+                {{ t('actions.view') }}
+              </Button>
+              <Button variant="secondary" size="sm" @click="editWorkflow(workflow.id)">
+                {{ t('actions.edit') }}
+              </Button>
+              <Button variant="danger" size="sm" @click="deleteWorkflow(workflow)">
+                {{ t('actions.delete') }}
+              </Button>
             </div>
           </li>
         </ul>
@@ -230,37 +262,34 @@
 
     <!-- Create / edit dialog -->
     <Popup
-      :title="isEditing ? 'Edit workflow' : 'New workflow'"
+      :title="isEditing ? t('workflows.editTitle') : t('workflows.createTitle')"
       size="xl"
       :visible="showFormPopup"
       @update:visible="closeForm"
     >
       <form id="workflow-form" class="space-y-5" novalidate @submit.prevent="saveWorkflow">
         <div class="grid gap-4 sm:grid-cols-2">
-          <Field label="Workflow name" html-for="workflow-name" required :error="errors.name">
-            <input
-              id="workflow-name"
-              v-model="form.name"
-              type="text"
-              maxlength="255"
-              placeholder="e.g. Frame assembly"
-              :class="controlClasses"
-              :aria-invalid="errors.name ? true : undefined"
-              @input="clearError('name')"
-            />
-          </Field>
+          <BilingualField
+            class="sm:col-span-2"
+            v-model="form.name"
+            :ar="form.nameAr"
+            :label="t('workflows.fields.name')"
+            required
+            :placeholder="t('workflows.placeholders.name')"
+            :error="errors.name"
+          />
 
           <Field
-            label="Product"
+            :label="t('workflows.fields.product')"
             html-for="workflow-product"
             required
             :error="errors.product"
             :hint="
               productsLoading
-                ? 'Loading products…'
+                ? t('workflows.hints.loadingProducts')
                 : products.length
                   ? undefined
-                  : 'No products yet — create a product first.'
+                  : t('workflows.hints.noProducts')
             "
           >
             <select
@@ -271,30 +300,24 @@
               :aria-invalid="errors.product ? true : undefined"
               @change="clearError('product')"
             >
-              <option :value="null" disabled>Select a product</option>
+              <option :value="null" disabled>{{ t('workflows.placeholders.product') }}</option>
               <option v-for="product in products" :key="product.id" :value="product.id">
-                {{ product.name }}{{ product.sku ? ` (${product.sku})` : '' }}
+                {{ pickLocalized(product.name, product.name_ar)
+                }}{{ product.sku ? ` (${product.sku})` : '' }}
               </option>
             </select>
           </Field>
 
-          <Field
+          <TranslationTabs
             class="sm:col-span-2"
-            label="Description"
-            html-for="workflow-description"
-            required
+            id="workflow-description"
+            v-model="form.description"
+            :ar="form.descriptionAr"
+            :label="t('workflows.fields.description')"
+            :placeholder="t('workflows.placeholders.description')"
             :error="errors.description"
-          >
-            <textarea
-              id="workflow-description"
-              v-model="form.description"
-              rows="3"
-              placeholder="What does this workflow produce?"
-              :class="textareaClasses"
-              :aria-invalid="errors.description ? true : undefined"
-              @input="clearError('description')"
-            />
-          </Field>
+            :rows="3"
+          />
         </div>
 
         <div
@@ -302,7 +325,7 @@
         >
           <ListChecks class="size-4 shrink-0 text-fg-subtle" aria-hidden="true" />
           <span>
-            {{ form.stages.length }} {{ form.stages.length === 1 ? 'stage' : 'stages' }}
+            {{ t('workflows.stageCount', { count: form.stages.length }, form.stages.length) }}
           </span>
           <span aria-hidden="true">·</span>
           <span class="inline-flex items-center gap-1">
@@ -314,9 +337,9 @@
         <section>
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold text-fg">Stages</h3>
+              <h3 class="text-sm font-semibold text-fg">{{ t('workflows.stagesSection.title') }}</h3>
               <p class="mt-0.5 text-xs text-fg-subtle">
-                Ordered steps, each with a duration, work centre and inspection checkpoints.
+                {{ t('workflows.stagesSection.hint') }}
               </p>
             </div>
             <Button
@@ -327,7 +350,7 @@
               @click="addStage"
             >
               <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-              Add stage
+              {{ t('workflows.stagesSection.add') }}
             </Button>
           </div>
 
@@ -342,10 +365,12 @@
           <div v-if="form.stages.length === 0" class="mt-3">
             <EmptyState
               :icon="ListChecks"
-              title="No stages yet"
-              description="Add at least one stage so the workflow describes how the product is built."
+              :title="t('workflows.stagesSection.emptyTitle')"
+              :description="t('workflows.stagesSection.emptyHint')"
             >
-              <Button variant="secondary" size="sm" @click="addStage">Add stage</Button>
+              <Button variant="secondary" size="sm" @click="addStage">
+                {{ t('workflows.stagesSection.add') }}
+              </Button>
             </EmptyState>
           </div>
 
@@ -357,10 +382,10 @@
             >
               <div class="flex items-center justify-between gap-2">
                 <p class="text-xs font-semibold tracking-wide text-fg-muted uppercase">
-                  Stage {{ index + 1 }}
+                  {{ t('workflows.stagesSection.item', { index: index + 1 }) }}
                 </p>
                 <IconButton
-                  :label="`Remove stage ${index + 1}`"
+                  :label="t('workflows.stagesSection.remove', { index: index + 1 })"
                   size="sm"
                   class="text-danger hover:bg-danger-soft hover:text-danger"
                   @click="removeStage(index)"
@@ -370,45 +395,30 @@
               </div>
 
               <div class="mt-2 grid grid-cols-2 gap-3">
-                <Field
+                <BilingualField
                   class="col-span-2"
-                  label="Stage name"
-                  :html-for="`stage-name-${index}`"
+                  :id="`stage-name-${index}`"
+                  v-model="stage.name"
+                  :ar="stage.nameAr"
+                  :label="t('workflows.fields.stageName')"
                   required
+                  :placeholder="t('workflows.placeholders.stageName')"
                   :error="stageError(index, 'name')"
-                >
-                  <input
-                    :id="`stage-name-${index}`"
-                    v-model="stage.name"
-                    type="text"
-                    maxlength="255"
-                    placeholder="e.g. Cut"
-                    :class="controlClasses"
-                    :aria-invalid="stageError(index, 'name') ? true : undefined"
-                    @input="clearStageError(index, 'name')"
-                  />
-                </Field>
+                />
 
-                <Field
+                <TranslationTabs
                   class="col-span-2"
-                  label="Description"
-                  :html-for="`stage-description-${index}`"
-                  required
+                  :id="`stage-description-${index}`"
+                  v-model="stage.description"
+                  :ar="stage.descriptionAr"
+                  :label="t('workflows.fields.stageDescription')"
+                  :placeholder="t('workflows.placeholders.stageDescription')"
                   :error="stageError(index, 'description')"
-                >
-                  <input
-                    :id="`stage-description-${index}`"
-                    v-model="stage.description"
-                    type="text"
-                    placeholder="What happens during this stage?"
-                    :class="controlClasses"
-                    :aria-invalid="stageError(index, 'description') ? true : undefined"
-                    @input="clearStageError(index, 'description')"
-                  />
-                </Field>
+                  :rows="2"
+                />
 
                 <Field
-                  label="Work centre"
+                  :label="t('workflows.fields.workCentre')"
                   :html-for="`stage-work-center-${index}`"
                   :error="stageError(index, 'assigned_work_center')"
                 >
@@ -419,15 +429,15 @@
                     :aria-invalid="stageError(index, 'assigned_work_center') ? true : undefined"
                     @change="clearStageError(index, 'assigned_work_center')"
                   >
-                    <option :value="null">Unassigned</option>
+                    <option :value="null">{{ t('workflows.unassigned') }}</option>
                     <option v-for="wc in workCenters" :key="wc.id" :value="wc.id">
-                      {{ wc.name }}
+                      {{ pickLocalized(wc.name, wc.name_ar) }}
                     </option>
                   </select>
                 </Field>
 
                 <Field
-                  label="Duration (min)"
+                  :label="t('workflows.fields.duration')"
                   :html-for="`stage-duration-${index}`"
                   required
                   :error="stageError(index, 'duration')"
@@ -439,7 +449,7 @@
                     min="1"
                     step="1"
                     inputmode="numeric"
-                    placeholder="30"
+                    :placeholder="t('workflows.placeholders.duration')"
                     :class="controlClasses"
                     :aria-invalid="stageError(index, 'duration') ? true : undefined"
                     @input="clearStageError(index, 'duration')"
@@ -448,17 +458,17 @@
 
                 <Field
                   class="col-span-2"
-                  label="Work order"
+                  :label="t('workflows.fields.workOrder')"
                   :html-for="`stage-work-order-${index}`"
                   :error="stageError(index, 'work_order')"
-                  hint="Optional reference shown on the shop floor."
+                  :hint="t('workflows.hints.workOrder')"
                 >
                   <input
                     :id="`stage-work-order-${index}`"
                     v-model="stage.workOrder"
                     type="text"
                     maxlength="255"
-                    placeholder="e.g. WO-2401"
+                    :placeholder="t('workflows.placeholders.workOrder')"
                     :class="controlClasses"
                     :aria-invalid="stageError(index, 'work_order') ? true : undefined"
                     @input="clearStageError(index, 'work_order')"
@@ -467,7 +477,9 @@
 
                 <div class="col-span-2 rounded-control border border-line bg-surface p-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-xs font-medium text-fg-muted">Inspection checkpoints</p>
+                    <p class="text-xs font-medium text-fg-muted">
+                      {{ t('workflows.checkpoints.title') }}
+                    </p>
                     <Button
                       type="button"
                       variant="ghost"
@@ -475,7 +487,7 @@
                       @click="openCheckpointDialog(index)"
                     >
                       <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-                      New checkpoint
+                      {{ t('workflows.checkpoints.new') }}
                     </Button>
                   </div>
 
@@ -506,11 +518,13 @@
                         class="size-3.5 shrink-0"
                         aria-hidden="true"
                       />
-                      <span class="truncate">{{ checkpoint.checkpoint_name }}</span>
+                      <span class="truncate">
+                        {{ pickLocalized(checkpoint.checkpoint_name, checkpoint.checkpoint_name_ar) }}
+                      </span>
                     </button>
                   </div>
                   <p v-else class="mt-1 text-xs text-fg-subtle">
-                    No checkpoints defined yet. Create one to attach it to this stage.
+                    {{ t('workflows.checkpoints.notDefined') }}
                   </p>
                 </div>
               </div>
@@ -521,9 +535,11 @@
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" :disabled="saving" @click="closeForm">Cancel</Button>
+          <Button variant="secondary" :disabled="saving" @click="closeForm">
+            {{ t('workflows.cancel') }}
+          </Button>
           <Button type="submit" form="workflow-form" :loading="saving">
-            {{ isEditing ? 'Save changes' : 'Create workflow' }}
+            {{ isEditing ? t('workflows.saveChanges') : t('workflows.create') }}
           </Button>
         </div>
       </template>
@@ -531,29 +547,42 @@
 
     <!-- Read-only dialog -->
     <Popup
-      title="Workflow details"
+      :title="t('workflows.viewTitle')"
       size="lg"
       :visible="showViewPopup"
       @update:visible="showViewPopup = $event"
     >
       <template v-if="viewing">
         <div class="rounded-card border border-line bg-surface-muted/60 p-4">
-          <p class="text-base font-semibold text-fg">{{ viewing.name }}</p>
-          <p class="mt-1 text-sm text-fg-muted">{{ viewing.description || 'No description' }}</p>
+          <p class="text-base font-semibold text-fg">
+            <LocalizedText :en="viewing.name" :ar="viewing.name_ar" />
+          </p>
+          <p class="mt-1 text-sm text-fg-muted">
+            <LocalizedText
+              v-if="viewing.description || viewing.description_ar"
+              :en="viewing.description"
+              :ar="viewing.description_ar"
+            />
+            <span v-else>{{ t('workflows.noDescription') }}</span>
+          </p>
         </div>
 
         <dl class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div>
-            <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Product</dt>
+            <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">
+              {{ t('workflows.columns.product') }}
+            </dt>
             <dd class="mt-1 text-sm text-fg">{{ productName(viewing.product) }}</dd>
           </div>
           <div>
-            <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">Stages</dt>
+            <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">
+              {{ t('workflows.columns.stages') }}
+            </dt>
             <dd class="mt-1 text-sm text-fg">{{ stageCount(viewing) }}</dd>
           </div>
           <div class="col-span-2 sm:col-span-1">
             <dt class="text-xs font-medium tracking-wide text-fg-subtle uppercase">
-              Total duration
+              {{ t('workflows.totalDuration') }}
             </dt>
             <dd class="mt-1 text-sm text-fg">{{ totalDuration(viewing) }}</dd>
           </div>
@@ -562,8 +591,8 @@
         <div v-if="(viewing.stages ?? []).length === 0" class="mt-4">
           <EmptyState
             :icon="ListChecks"
-            title="No stages"
-            description="This workflow does not define any stages yet."
+            :title="t('workflows.noStagesTitle')"
+            :description="t('workflows.noStagesHint')"
           />
         </div>
 
@@ -572,31 +601,37 @@
           v-else
           class="mt-4 hidden overflow-hidden rounded-card border border-line md:block"
         >
-          <table class="w-full table-fixed text-left text-sm">
+          <table class="w-full table-fixed text-start text-sm">
             <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
               <tr>
-                <th scope="col" class="px-3 py-2 font-semibold">Stage</th>
-                <th scope="col" class="w-40 px-3 py-2 font-semibold">Work centre</th>
-                <th scope="col" class="w-28 px-3 py-2 text-right font-semibold">Duration</th>
+                <th scope="col" class="px-3 py-2 font-semibold">{{ t('workflows.columns.stages') }}</th>
+                <th scope="col" class="w-40 px-3 py-2 font-semibold">
+                  {{ t('workflows.fields.workCentre') }}
+                </th>
+                <th scope="col" class="w-28 px-3 py-2 text-end font-semibold">
+                  {{ t('workflows.columns.duration') }}
+                </th>
                 <th scope="col" class="hidden w-64 px-3 py-2 font-semibold lg:table-cell">
-                  Checkpoints
+                  {{ t('workflows.checkpoints.title') }}
                 </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
               <tr v-for="(stage, index) in viewing.stages" :key="index">
                 <td class="px-3 py-2.5">
-                  <p class="font-medium text-fg">{{ stage.name }}</p>
+                  <p class="font-medium text-fg">
+                    <LocalizedText :en="stage.name" :ar="stage.name_ar" />
+                  </p>
                   <p class="mt-0.5 truncate text-xs text-fg-subtle">
-                    {{ stage.description }}
+                    <LocalizedText :en="stage.description" :ar="stage.description_ar" />
                     <span v-if="stage.work_order"> · {{ stage.work_order }}</span>
                   </p>
                 </td>
                 <td class="px-3 py-2.5 text-fg-muted">
                   {{ workCenterName(stage.assigned_work_center) }}
                 </td>
-                <td class="px-3 py-2.5 text-right text-fg-muted tabular-nums">
-                  {{ stage.duration }} min
+                <td class="px-3 py-2.5 text-end text-fg-muted tabular-nums">
+                  {{ t('workflows.duration.minutes', { count: stage.duration }) }}
                 </td>
                 <td class="hidden px-3 py-2.5 lg:table-cell">
                   <ul v-if="(stage.inspection_checkpoints ?? []).length" class="space-y-0.5">
@@ -608,7 +643,7 @@
                       {{ checkpointName(cpId) }}
                     </li>
                   </ul>
-                  <span v-else class="text-xs text-fg-subtle">None</span>
+                  <span v-else class="text-xs text-fg-subtle">{{ t('workflows.checkpoints.none') }}</span>
                 </td>
               </tr>
             </tbody>
@@ -624,13 +659,16 @@
           >
             <div class="flex items-start justify-between gap-3">
               <p class="text-sm font-semibold text-fg">
-                <span class="text-fg-subtle">{{ index + 1 }}.</span> {{ stage.name }}
+                <span class="text-fg-subtle">{{ index + 1 }}.</span>
+                <LocalizedText :en="stage.name" :ar="stage.name_ar" />
               </p>
               <p class="shrink-0 text-xs font-medium text-fg-muted tabular-nums">
-                {{ stage.duration }} min
+                {{ t('workflows.duration.minutes', { count: stage.duration }) }}
               </p>
             </div>
-            <p class="mt-1 text-xs text-fg-muted">{{ stage.description }}</p>
+            <p class="mt-1 text-xs text-fg-muted">
+              <LocalizedText :en="stage.description" :ar="stage.description_ar" />
+            </p>
             <p class="mt-1 text-xs text-fg-subtle">
               {{ workCenterName(stage.assigned_work_center) }}
               <template v-if="stage.work_order"> · {{ stage.work_order }}</template>
@@ -653,14 +691,16 @@
 
       <template #footer>
         <div class="flex justify-end">
-          <Button variant="secondary" @click="showViewPopup = false">Close</Button>
+          <Button variant="secondary" @click="showViewPopup = false">
+            {{ t('workflows.close') }}
+          </Button>
         </div>
       </template>
     </Popup>
 
     <!-- New inspection checkpoint -->
     <Popup
-      title="New inspection checkpoint"
+      :title="t('workflows.newCheckpointTitle')"
       size="md"
       :visible="showCheckpointDialog"
       @update:visible="closeCheckpointDialog"
@@ -670,76 +710,57 @@
           v-if="checkpointTarget !== null"
           class="rounded-control border border-line bg-surface-muted/60 px-3 py-2 text-xs text-fg-muted"
         >
-          It will be attached to
-          <span class="font-medium text-fg">
-            stage {{ checkpointTarget + 1 }}
-            <template v-if="form.stages[checkpointTarget]?.name">
-              · {{ form.stages[checkpointTarget]?.name }}
-            </template>
-          </span>
-          when you save the workflow.
+          <template v-if="form.stages[checkpointTarget]?.name">
+            {{
+              t('workflows.attachedTo', {
+                stage: checkpointTarget + 1,
+                name: form.stages[checkpointTarget]?.name,
+              })
+            }}
+          </template>
+          <template v-else>
+            {{ t('workflows.attachedToNoName', { stage: checkpointTarget + 1 }) }}
+          </template>
         </p>
 
-        <Field
-          label="Checkpoint name"
-          html-for="checkpoint-name"
+        <BilingualField
+          id="checkpoint-name"
+          v-model="checkpointDraft.name"
+          :ar="checkpointDraft.nameAr"
+          :label="t('workflows.checkpointFields.name')"
           required
+          :placeholder="t('workflows.placeholders.checkpointName')"
           :error="checkpointErrors.checkpoint_name"
-        >
-          <input
-            id="checkpoint-name"
-            v-model="checkpointDraft.name"
-            type="text"
-            maxlength="255"
-            placeholder="e.g. Weld seam inspection"
-            :class="controlClasses"
-            :aria-invalid="checkpointErrors.checkpoint_name ? true : undefined"
-            @input="clearCheckpointError('checkpoint_name')"
-          />
-        </Field>
+        />
 
-        <Field
-          label="Inspection criteria"
-          html-for="checkpoint-criteria"
-          required
+        <TranslationTabs
+          id="checkpoint-criteria"
+          v-model="checkpointDraft.criteria"
+          :ar="checkpointDraft.criteriaAr"
+          :label="t('workflows.checkpointFields.criteria')"
+          :placeholder="t('workflows.placeholders.criteria')"
           :error="checkpointErrors.inspection_criteria"
-        >
-          <textarea
-            id="checkpoint-criteria"
-            v-model="checkpointDraft.criteria"
-            rows="3"
-            placeholder="What must be checked and what counts as a pass?"
-            :class="textareaClasses"
-            :aria-invalid="checkpointErrors.inspection_criteria ? true : undefined"
-            @input="clearCheckpointError('inspection_criteria')"
-          />
-        </Field>
+          :rows="3"
+        />
 
-        <Field
-          label="Tools / equipment required"
-          html-for="checkpoint-tools"
+        <BilingualField
+          id="checkpoint-tools"
+          v-model="checkpointDraft.tools"
+          :ar="checkpointDraft.toolsAr"
+          :label="t('workflows.checkpointFields.tools')"
           required
+          :placeholder="t('workflows.placeholders.tools')"
           :error="checkpointErrors.tools_equipment_required"
-        >
-          <input
-            id="checkpoint-tools"
-            v-model="checkpointDraft.tools"
-            type="text"
-            placeholder="e.g. Calliper, magnifier"
-            :class="controlClasses"
-            :aria-invalid="checkpointErrors.tools_equipment_required ? true : undefined"
-            @input="clearCheckpointError('tools_equipment_required')"
-          />
-        </Field>
+        />
       </form>
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" :disabled="checkpointSaving" @click="closeCheckpointDialog">
-            Cancel
+            {{ t('workflows.cancel') }}
           </Button>
           <Button type="submit" form="checkpoint-form" :loading="checkpointSaving">
-            Create checkpoint
+            {{ t('workflows.createCheckpoint') }}
           </Button>
         </div>
       </template>
@@ -749,6 +770,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import {
   Check,
@@ -768,11 +790,17 @@ import Field from '@/ui/Field.vue'
 import Button from '@/ui/Button.vue'
 import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
-import { controlClasses, searchControlClasses, textareaClasses } from '@/ui/field'
+import BilingualField from '@/ui/BilingualField.vue'
+import TranslationTabs from '@/ui/TranslationTabs.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
+import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
+import { pickLocalized } from '@/i18n/helpers'
+
+const { t } = useI18n()
 
 const WORKFLOWS_URL = `${baseApiUrl}/workflows/`
 const CHECKPOINTS_URL = `${baseApiUrl}/inspection-checkpoints/`
@@ -780,25 +808,32 @@ const CHECKPOINTS_URL = `${baseApiUrl}/inspection-checkpoints/`
 interface ProductRow {
   id: number
   name: string
+  name_ar?: string
   sku?: string
 }
 
 interface WorkCenterRow {
   id: number
   name: string
+  name_ar?: string
 }
 
 interface CheckpointRow {
   id: number
   checkpoint_name: string
+  checkpoint_name_ar?: string
   inspection_criteria: string
+  inspection_criteria_ar?: string
   tools_equipment_required: string
+  tools_equipment_required_ar?: string
 }
 
 interface StageRow {
   id?: number
   name: string
+  name_ar?: string
   description: string
+  description_ar?: string
   assigned_work_center: number | null
   work_order: string
   duration: number
@@ -808,7 +843,9 @@ interface StageRow {
 interface WorkflowRow {
   id: number
   name: string
+  name_ar?: string
   description: string
+  description_ar?: string
   product: number | null
   assigned_work_center: number | null
   stages: StageRow[]
@@ -816,7 +853,9 @@ interface WorkflowRow {
 
 interface StageDraft {
   name: string
+  nameAr: string
   description: string
+  descriptionAr: string
   assignedWorkCenter: number | null
   duration: number | string
   workOrder: string
@@ -826,7 +865,9 @@ interface StageDraft {
 interface WorkflowForm {
   id: number | null
   name: string
+  nameAr: string
   description: string
+  descriptionAr: string
   productId: number | null
   stages: StageDraft[]
 }
@@ -865,12 +906,21 @@ const showCheckpointDialog = ref(false)
 const checkpointSaving = ref(false)
 const checkpointTarget = ref<number | null>(null)
 const checkpointErrors = ref<Record<string, string>>({})
-const checkpointDraft = ref({ name: '', criteria: '', tools: '' })
+const checkpointDraft = ref({
+  name: '',
+  nameAr: '',
+  criteria: '',
+  criteriaAr: '',
+  tools: '',
+  toolsAr: '',
+})
 
 const emptyForm = (): WorkflowForm => ({
   id: null,
   name: '',
+  nameAr: '',
   description: '',
+  descriptionAr: '',
   productId: null,
   stages: [],
 })
@@ -888,7 +938,9 @@ const filteredWorkflows = computed(() =>
     const matchesSearch =
       query === '' ||
       (workflow.name ?? '').toLowerCase().includes(query) ||
-      (workflow.description ?? '').toLowerCase().includes(query)
+      (workflow.name_ar ?? '').toLowerCase().includes(query) ||
+      (workflow.description ?? '').toLowerCase().includes(query) ||
+      (workflow.description_ar ?? '').toLowerCase().includes(query)
     const matchesProduct =
       productFilter.value === 'all' || String(workflow.product) === productFilter.value
     return matchesSearch && matchesProduct
@@ -911,18 +963,20 @@ const clearCheckpointError = (field: string) => {
 
 const productName = (productId: number | null | undefined) => {
   const product = products.value.find((item) => item.id === Number(productId))
-  return product ? product.name : '—'
+  return product ? pickLocalized(product.name, product.name_ar) : '—'
 }
 
 const workCenterName = (workCenterId: number | null | undefined) => {
-  if (workCenterId === null || workCenterId === undefined) return 'Unassigned'
+  if (workCenterId === null || workCenterId === undefined) return t('workflows.unassigned')
   const workCenter = workCenters.value.find((item) => item.id === Number(workCenterId))
-  return workCenter ? workCenter.name : '—'
+  return workCenter ? pickLocalized(workCenter.name, workCenter.name_ar) : '—'
 }
 
 const checkpointName = (checkpointId: number) => {
   const checkpoint = checkpoints.value.find((item) => item.id === Number(checkpointId))
-  return checkpoint ? checkpoint.checkpoint_name : `Checkpoint #${checkpointId}`
+  return checkpoint
+    ? pickLocalized(checkpoint.checkpoint_name, checkpoint.checkpoint_name_ar)
+    : t('workflows.unknownCheckpoint', { id: checkpointId })
 }
 
 const stageCount = (workflow: WorkflowRow) => workflow.stages?.length ?? 0
@@ -931,12 +985,12 @@ const stageMinutes = (stages: StageRow[] | StageDraft[]) =>
   stages.reduce((total, stage) => total + (Number(stage.duration) || 0), 0)
 
 const formatMinutes = (minutes: number) => {
-  if (minutes <= 0) return '0 min'
+  if (minutes <= 0) return t('workflows.duration.zero')
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  if (hours === 0) return `${rest} min`
-  if (rest === 0) return `${hours} h`
-  return `${hours} h ${rest} min`
+  if (hours === 0) return t('workflows.duration.minutes', { count: rest })
+  if (rest === 0) return t('workflows.duration.hours', { count: hours })
+  return t('workflows.duration.hoursMinutes', { hours, minutes: rest })
 }
 
 const totalDuration = (workflow: WorkflowRow) =>
@@ -952,7 +1006,7 @@ const fetchWorkflows = async () => {
     workflows.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching workflows:', error)
-    listError.value = 'Failed to load workflows.'
+    listError.value = t('workflows.loadFailed')
   } finally {
     workflowsLoading.value = false
   }
@@ -994,7 +1048,7 @@ const fetchWorkflowById = async (id: number): Promise<WorkflowRow | null> => {
     return data as WorkflowRow
   } catch (error) {
     console.error(`Error fetching workflow ${id}:`, error)
-    toast.error('Could not load the workflow', 'Please try again.')
+    toast.error(t('workflows.loadOneFailed'), t('workflows.retryHint'))
     return null
   }
 }
@@ -1002,11 +1056,15 @@ const fetchWorkflowById = async (id: number): Promise<WorkflowRow | null> => {
 const toForm = (workflow: WorkflowRow): WorkflowForm => ({
   id: workflow.id,
   name: workflow.name,
+  nameAr: workflow.name_ar ?? '',
   description: workflow.description ?? '',
+  descriptionAr: workflow.description_ar ?? '',
   productId: workflow.product ?? null,
   stages: (workflow.stages ?? []).map((stage) => ({
     name: stage.name,
+    nameAr: stage.name_ar ?? '',
     description: stage.description ?? '',
+    descriptionAr: stage.description_ar ?? '',
     assignedWorkCenter: stage.assigned_work_center ?? null,
     duration: stage.duration,
     workOrder: stage.work_order ?? '',
@@ -1056,7 +1114,9 @@ const addStage = () => {
   clearError('stages')
   form.value.stages.push({
     name: '',
+    nameAr: '',
     description: '',
+    descriptionAr: '',
     assignedWorkCenter: null,
     duration: '',
     workOrder: '',
@@ -1084,7 +1144,14 @@ const toggleCheckpoint = (stageIndex: number, checkpointId: number) => {
 
 const openCheckpointDialog = (stageIndex: number) => {
   checkpointTarget.value = stageIndex
-  checkpointDraft.value = { name: '', criteria: '', tools: '' }
+  checkpointDraft.value = {
+    name: '',
+    nameAr: '',
+    criteria: '',
+    criteriaAr: '',
+    tools: '',
+    toolsAr: '',
+  }
   checkpointErrors.value = {}
   showCheckpointDialog.value = true
 }
@@ -1098,13 +1165,13 @@ const closeCheckpointDialog = () => {
 const validateCheckpoint = () => {
   checkpointErrors.value = {}
   if (!checkpointDraft.value.name.trim()) {
-    checkpointErrors.value.checkpoint_name = 'Checkpoint name is required'
+    checkpointErrors.value.checkpoint_name = t('workflows.errors.checkpointNameRequired')
   }
   if (!checkpointDraft.value.criteria.trim()) {
-    checkpointErrors.value.inspection_criteria = 'Inspection criteria is required'
+    checkpointErrors.value.inspection_criteria = t('workflows.errors.criteriaRequired')
   }
   if (!checkpointDraft.value.tools.trim()) {
-    checkpointErrors.value.tools_equipment_required = 'Tools or equipment is required'
+    checkpointErrors.value.tools_equipment_required = t('workflows.errors.toolsRequired')
   }
   return Object.keys(checkpointErrors.value).length === 0
 }
@@ -1116,8 +1183,11 @@ const saveCheckpoint = async () => {
   try {
     const { data } = await axios.post(CHECKPOINTS_URL, {
       checkpoint_name: checkpointDraft.value.name.trim(),
+      checkpoint_name_ar: checkpointDraft.value.nameAr.trim(),
       inspection_criteria: checkpointDraft.value.criteria.trim(),
+      inspection_criteria_ar: checkpointDraft.value.criteriaAr.trim(),
       tools_equipment_required: checkpointDraft.value.tools.trim(),
+      tools_equipment_required_ar: checkpointDraft.value.toolsAr.trim(),
     })
     const created = data as CheckpointRow
     checkpoints.value.push(created)
@@ -1130,7 +1200,10 @@ const saveCheckpoint = async () => {
       }
     }
 
-    toast.success('Checkpoint created', created.checkpoint_name)
+    toast.success(
+      t('workflows.checkpointCreated'),
+      pickLocalized(created.checkpoint_name, created.checkpoint_name_ar),
+    )
     closeCheckpointDialog()
   } catch (error: any) {
     console.error('Error saving inspection checkpoint:', error)
@@ -1140,7 +1213,7 @@ const saveCheckpoint = async () => {
         checkpointErrors.value[field] = Array.isArray(value) ? value.join(' ') : String(value)
       }
     }
-    toast.error('Could not create the checkpoint', 'Please check the highlighted fields.')
+    toast.error(t('workflows.checkpointFailed'), t('validation.fixErrors'))
   } finally {
     checkpointSaving.value = false
   }
@@ -1152,46 +1225,46 @@ const validate = () => {
   let isValid = true
 
   if (!form.value.name.trim()) {
-    errors.value.name = 'Workflow name is required'
+    errors.value.name = t('workflows.errors.nameRequired')
     isValid = false
   }
 
   if (form.value.productId === null) {
-    errors.value.product = 'Select a product'
+    errors.value.product = t('workflows.errors.selectProduct')
     isValid = false
   }
 
   if (!form.value.description.trim()) {
-    errors.value.description = 'Description is required'
+    errors.value.description = t('workflows.errors.descriptionRequired')
     isValid = false
   }
 
   if (form.value.stages.length === 0) {
-    errors.value.stages = 'Add at least one stage to this workflow.'
+    errors.value.stages = t('workflows.errors.stagesRequired')
     isValid = false
   }
 
   form.value.stages.forEach((stage, index) => {
     if (!stage.name.trim()) {
-      stageErrors.value[`${index}-name`] = 'Stage name is required'
+      stageErrors.value[`${index}-name`] = t('workflows.errors.stageNameRequired')
       isValid = false
     }
     if (!stage.description.trim()) {
-      stageErrors.value[`${index}-description`] = 'Description is required'
+      stageErrors.value[`${index}-description`] = t('workflows.errors.stageDescriptionRequired')
       isValid = false
     }
     const duration = Number(stage.duration)
     if (!Number.isFinite(duration) || duration < 1) {
-      stageErrors.value[`${index}-duration`] = 'At least 1 minute'
+      stageErrors.value[`${index}-duration`] = t('workflows.errors.minDuration')
       isValid = false
     } else if (!Number.isInteger(duration)) {
-      stageErrors.value[`${index}-duration`] = 'Use whole minutes'
+      stageErrors.value[`${index}-duration`] = t('workflows.errors.wholeMinutes')
       isValid = false
     }
   })
 
   if (!isValid) {
-    toast.error('Check the highlighted fields', 'Some required details are missing.')
+    toast.error(t('workflows.errors.checkFields'), t('workflows.errors.missingDetails'))
   }
 
   return isValid
@@ -1202,12 +1275,16 @@ const saveWorkflow = async () => {
 
   const payload = {
     name: form.value.name.trim(),
+    name_ar: form.value.nameAr.trim(),
     description: form.value.description.trim(),
+    description_ar: form.value.descriptionAr.trim(),
     product_id: form.value.productId,
     assigned_work_center: form.value.stages[0]?.assignedWorkCenter ?? null,
     stages: form.value.stages.map((stage) => ({
       name: stage.name.trim(),
+      name_ar: stage.nameAr.trim(),
       description: stage.description.trim(),
+      description_ar: stage.descriptionAr.trim(),
       assigned_work_center: stage.assignedWorkCenter ?? null,
       work_order: stage.workOrder.trim(),
       duration: Number(stage.duration),
@@ -1223,17 +1300,17 @@ const saveWorkflow = async () => {
       if (index !== -1) {
         workflows.value[index] = data as WorkflowRow
       }
-      toast.success('Workflow updated', payload.name)
+      toast.success(t('workflows.updated'), pickLocalized(payload.name, payload.name_ar))
     } else {
       const { data } = await axios.post(WORKFLOWS_URL, payload)
       workflows.value.push(data as WorkflowRow)
-      toast.success('Workflow created', payload.name)
+      toast.success(t('workflows.created'), pickLocalized(payload.name, payload.name_ar))
     }
     closeForm()
   } catch (error: any) {
     console.error('Error saving workflow:', error)
     applyApiErrors(error?.response?.data)
-    toast.error('Could not save the workflow', 'Please check the highlighted fields.')
+    toast.error(t('workflows.saveFailed'), t('validation.fixErrors'))
   } finally {
     saving.value = false
   }
@@ -1267,9 +1344,11 @@ const applyApiErrors = (data: unknown) => {
 const deleteWorkflow = async (workflow: WorkflowRow) => {
   const count = stageCount(workflow)
   const confirmed = await confirmAction({
-    title: 'Delete workflow?',
-    message: `${workflow.name} and its ${count} ${count === 1 ? 'stage' : 'stages'} will be removed permanently.`,
-    confirmLabel: 'Delete workflow',
+    title: t('workflows.deleteTitle'),
+    message: t('workflows.deleteMessage', {
+      name: pickLocalized(workflow.name, workflow.name_ar),
+    }),
+    confirmLabel: t('workflows.deleteConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -1282,11 +1361,11 @@ const deleteWorkflow = async (workflow: WorkflowRow) => {
 
   try {
     await axios.delete(`${WORKFLOWS_URL}${workflow.id}/`)
-    toast.success('Workflow deleted', workflow.name)
+    toast.success(t('workflows.deleted'), pickLocalized(workflow.name, workflow.name_ar))
   } catch (error) {
     console.error(`Error deleting workflow ${workflow.id}:`, error)
     if (removed) workflows.value.splice(index, 0, removed)
-    toast.error('Could not delete the workflow', 'The workflow was restored — please try again.')
+    toast.error(t('workflows.deleteFailed'), t('workflows.deleteRestored'))
   }
 }
 

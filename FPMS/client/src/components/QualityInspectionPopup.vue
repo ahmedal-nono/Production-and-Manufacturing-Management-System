@@ -8,36 +8,41 @@
       <!-- Toolbar -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div class="relative w-full sm:max-w-sm">
-          <label for="inspection-search" class="sr-only">Search work orders</label>
+          <label for="inspection-search" class="sr-only">{{ t('qualityInspection.searchLabel') }}</label>
           <Search
-            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+            class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
             aria-hidden="true"
           />
           <input
             id="inspection-search"
             v-model="search"
             type="search"
-            placeholder="Search by name, ID or line"
+            :placeholder="t('qualityInspection.searchPlaceholder')"
             :class="searchControlClasses"
           />
         </div>
 
-        <Field label="Status" html-for="inspection-status-filter" class="w-full sm:w-44">
+        <Field :label="t('common.status')" html-for="inspection-status-filter" class="w-full sm:w-44">
           <select id="inspection-status-filter" v-model="statusFilter" :class="controlClasses">
-            <option>All Statuses</option>
-            <option>Pending</option>
-            <option>Approved</option>
-            <option>Rework</option>
-            <option>Rejected</option>
+            <option value="All Statuses">{{ t('qualityInspection.allStatuses') }}</option>
+            <option value="pending">{{ enumLabel('decision', 'pending') }}</option>
+            <option value="approved">{{ enumLabel('decision', 'approved') }}</option>
+            <option value="rework">{{ enumLabel('decision', 'rework') }}</option>
+            <option value="rejected">{{ enumLabel('decision', 'rejected') }}</option>
           </select>
         </Field>
       </div>
 
       <p class="mt-3 text-xs text-fg-subtle" aria-live="polite">
-        <template v-if="listLoading">Loading work orders…</template>
+        <template v-if="listLoading">{{ t('qualityInspection.loading') }}</template>
         <template v-else>
-          Showing {{ filteredInstructions.length }} of {{ instructions.length }}
-          {{ instructions.length === 1 ? 'work order' : 'work orders' }}
+          {{
+            t(
+              'qualityInspection.showing',
+              { shown: filteredInstructions.length, total: instructions.length },
+              instructions.length,
+            )
+          }}
         </template>
       </p>
 
@@ -50,20 +55,32 @@
           <AlertCircle class="size-4 shrink-0" aria-hidden="true" />
           {{ listError }}
         </p>
-        <Button variant="secondary" size="sm" @click="fetchWorkOrders">Retry</Button>
+        <Button variant="secondary" size="sm" @click="fetchWorkOrders">
+          {{ t('qualityInspection.retry') }}
+        </Button>
       </div>
 
       <!-- Desktop table -->
       <div class="mt-3 hidden overflow-x-auto rounded-card border border-line md:block">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-start text-sm">
           <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
             <tr>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Work order</th>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Name</th>
-              <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">Line</th>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Due date</th>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Actions</th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('qualityInspection.columns.workOrder') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('qualityInspection.columns.name') }}</th>
+              <th scope="col" class="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                {{ t('qualityInspection.columns.line') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('qualityInspection.columns.dueDate') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('qualityInspection.columns.status') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 text-end font-semibold">
+                {{ t('qualityInspection.columns.actions') }}
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
@@ -74,13 +91,13 @@
                   :icon="ClipboardCheck"
                   :title="
                     search || statusFilter !== 'All Statuses'
-                      ? 'No matching work orders'
-                      : 'No work orders to inspect'
+                      ? t('qualityInspection.emptyMatchTitle')
+                      : t('qualityInspection.emptyTitle')
                   "
                   :description="
                     search || statusFilter !== 'All Statuses'
-                      ? 'Try a different search term or status.'
-                      : 'Work orders appear here as soon as production schedules them.'
+                      ? t('qualityInspection.emptyMatchHint')
+                      : t('qualityInspection.emptyHint')
                   "
                 >
                   <Button
@@ -89,7 +106,7 @@
                     size="sm"
                     @click="clearFilters"
                   >
-                    Clear filters
+                    {{ t('qualityInspection.clearFilters') }}
                   </Button>
                 </EmptyState>
               </td>
@@ -101,18 +118,22 @@
                 class="transition-colors hover:bg-surface-muted/60"
               >
                 <td class="px-3 py-3 font-mono text-xs text-fg-muted">WO-{{ item.id }}</td>
-                <td class="px-3 py-3 font-medium text-fg">{{ item.product }}</td>
+                <td class="px-3 py-3 font-medium text-fg">
+                  <LocalizedText :en="item.product" :ar="item.productAr" :show-missing="false" />
+                </td>
                 <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted lg:table-cell">
                   {{ item.productionLine }}
                 </td>
                 <td class="px-3 py-3 whitespace-nowrap text-fg-muted">{{ item.dueDate }}</td>
                 <td class="px-3 py-3">
-                  <Badge :tone="statusTone(item.status)" dot>{{ item.status }}</Badge>
+                  <Badge :tone="statusTone(item.status)" dot>
+                    {{ enumLabel('decision', item.status) }}
+                  </Badge>
                 </td>
-                <td class="px-1 py-3 text-right xl:px-3">
+                <td class="px-1 py-3 text-end xl:px-3">
                   <Button size="sm" @click="openStartInspectionPopup(item)">
                     <template #icon><ClipboardCheck class="size-4" aria-hidden="true" /></template>
-                    Start inspection
+                    {{ t('qualityInspection.startInspection') }}
                   </Button>
                 </td>
               </tr>
@@ -140,13 +161,13 @@
           :icon="ClipboardCheck"
           :title="
             search || statusFilter !== 'All Statuses'
-              ? 'No matching work orders'
-              : 'No work orders to inspect'
+              ? t('qualityInspection.emptyMatchTitle')
+              : t('qualityInspection.emptyTitle')
           "
           :description="
             search || statusFilter !== 'All Statuses'
-              ? 'Try a different search term or status.'
-              : 'Work orders appear here as soon as production schedules them.'
+              ? t('qualityInspection.emptyMatchHint')
+              : t('qualityInspection.emptyHint')
           "
         >
           <Button
@@ -155,7 +176,7 @@
             size="sm"
             @click="clearFilters"
           >
-            Clear filters
+            {{ t('qualityInspection.clearFilters') }}
           </Button>
         </EmptyState>
 
@@ -167,26 +188,30 @@
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-fg">{{ item.product }}</p>
+                <p class="truncate text-sm font-semibold text-fg">
+                  <LocalizedText :en="item.product" :ar="item.productAr" />
+                </p>
                 <p class="mt-0.5 font-mono text-xs text-fg-subtle">WO-{{ item.id }}</p>
               </div>
-              <Badge :tone="statusTone(item.status)" dot>{{ item.status }}</Badge>
+              <Badge :tone="statusTone(item.status)" dot>
+                    {{ enumLabel('decision', item.status) }}
+                  </Badge>
             </div>
 
             <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div>
-                <dt class="text-fg-subtle">Production line</dt>
+                <dt class="text-fg-subtle">{{ t('qualityInspection.productionLine') }}</dt>
                 <dd class="mt-0.5 truncate font-medium text-fg">{{ item.productionLine }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Due date</dt>
+                <dt class="text-fg-subtle">{{ t('common.dueDate') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg">{{ item.dueDate }}</dd>
               </div>
             </dl>
 
             <Button size="sm" block class="mt-3" @click="openStartInspectionPopup(item)">
               <template #icon><ClipboardCheck class="size-4" aria-hidden="true" /></template>
-              Start inspection
+              {{ t('qualityInspection.startInspection') }}
             </Button>
           </li>
         </ul>
@@ -195,7 +220,7 @@
 
     <!-- Start inspection -->
     <Popup
-      title="Start inspection"
+      :title="t('qualityInspection.startInspection')"
       size="xl"
       :visible="showStartInspectionPopup"
       @update:visible="closeInspectionDialog"
@@ -205,14 +230,18 @@
           <div class="min-w-0">
             <p class="font-mono text-xs text-fg-subtle">WO-{{ selectedInspection?.id }}</p>
             <p class="mt-0.5 truncate text-base font-semibold text-fg">
-              {{ selectedInspection?.product }}
+              <LocalizedText
+                :en="selectedInspection?.product"
+                :ar="selectedInspection?.productAr"
+              />
             </p>
             <p class="mt-1 text-xs text-fg-muted">
-              {{ selectedInspection?.productionLine }} · Due {{ selectedInspection?.dueDate }}
+              {{ selectedInspection?.productionLine }} ·
+              {{ t('qualityInspection.due', { date: selectedInspection?.dueDate ?? '—' }) }}
             </p>
           </div>
           <Badge :tone="statusTone(selectedInspection?.status)" dot>
-            {{ selectedInspection?.status }}
+            {{ enumLabel('decision', selectedInspection?.status ?? 'pending') }}
           </Badge>
         </div>
       </div>
@@ -220,9 +249,14 @@
       <!-- Checklist -->
       <section class="mt-5">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 class="text-sm font-semibold text-fg">Checklist</h3>
+          <h3 class="text-sm font-semibold text-fg">{{ t('qualityInspection.checklist') }}</h3>
           <p v-if="checklist.length" class="text-xs text-fg-subtle">
-            {{ checkedCount }} of {{ checklist.length }} answered
+            {{
+              t('qualityInspection.answered', {
+                done: checkedCount,
+                total: checklist.length,
+              })
+            }}
           </p>
         </div>
 
@@ -240,12 +274,14 @@
                 >
                   {{ index + 1 }}
                 </span>
-                <p class="min-w-0 text-sm font-medium text-fg">{{ item.name }}</p>
+                <p class="min-w-0 text-sm font-medium text-fg">
+                  {{ pickLocalized(item.name, item.nameAr) }}
+                </p>
               </div>
 
               <div
                 role="radiogroup"
-                :aria-label="`Result for ${item.name}`"
+                :aria-label="t('qualityInspection.resultFor', { name: pickLocalized(item.name, item.nameAr) })"
                 class="inline-flex rounded-control border border-line bg-surface-muted p-0.5"
               >
                 <label
@@ -267,7 +303,7 @@
                     :value="option"
                     v-model="item.state"
                   />
-                  {{ option === 'pass' ? 'Pass' : 'Fail' }}
+                  {{ option === 'pass' ? t('qualityInspection.pass') : t('qualityInspection.fail') }}
                 </label>
               </div>
             </div>
@@ -276,8 +312,8 @@
               <input
                 v-model="item.note"
                 type="text"
-                :aria-label="`Notes for ${item.name}`"
-                placeholder="Add notes (optional)"
+                :aria-label="t('qualityInspection.notesFor', { name: pickLocalized(item.name, item.nameAr) })"
+                :placeholder="t('qualityInspection.notesPlaceholder')"
                 :class="controlClasses"
               />
 
@@ -297,7 +333,7 @@
                   ]"
                 >
                   <Camera class="size-4 shrink-0" aria-hidden="true" />
-                  {{ item.photo ? 'Change photo' : 'Add photo' }}
+                  {{ item.photo ? t('qualityInspection.changePhoto') : t('qualityInspection.addPhoto') }}
                 </label>
                 <p v-if="item.photo" class="mt-1 max-w-44 truncate text-xs text-fg-subtle">
                   {{ item.photo.name }}
@@ -308,27 +344,27 @@
         </ol>
 
         <p v-else class="mt-3 rounded-card border border-dashed border-line bg-surface-muted/40 p-4 text-sm text-fg-muted">
-          This work order has no job cards yet. You can still record a defect and a decision.
+          {{ t('qualityInspection.noJobCards') }}
         </p>
       </section>
 
       <!-- Defect logging -->
       <section class="mt-5 border-t border-line pt-4">
-        <h3 class="text-sm font-semibold text-fg">Defect logging</h3>
+        <h3 class="text-sm font-semibold text-fg">{{ t('qualityInspection.defectLogging') }}</h3>
         <div class="mt-3 grid gap-4 sm:grid-cols-2">
-          <Field label="Defect type" html-for="inspection-defect-type">
+          <Field :label="t('qualityInspection.fields.defectType')" html-for="inspection-defect-type">
             <select id="inspection-defect-type" v-model="defect.type" :class="controlClasses">
-              <option disabled value="">Select type</option>
-              <option>Material Flaw</option>
-              <option>Dimension Error</option>
-              <option>Assembly Fault</option>
+              <option disabled value="">{{ t('qualityInspection.placeholders.selectType') }}</option>
+              <option value="Material Flaw">{{ enumLabel('defectCategory', 'Material Flaw') }}</option>
+              <option value="Dimension Error">{{ enumLabel('defectCategory', 'Dimension Error') }}</option>
+              <option value="Assembly Fault">{{ enumLabel('defectCategory', 'Assembly Fault') }}</option>
             </select>
           </Field>
 
-          <Field label="Severity">
+          <Field :label="t('qualityInspection.fields.severity')">
             <div
               role="radiogroup"
-              aria-label="Defect severity"
+              :aria-label="t('qualityInspection.severityLabel')"
               class="flex flex-wrap items-center gap-2"
             >
               <label
@@ -348,27 +384,35 @@
                   :value="option"
                   v-model="defect.severity"
                 />
-                {{ option }}
+                {{ enumLabel('severity', option) }}
               </label>
             </div>
           </Field>
 
-          <Field class="sm:col-span-2" label="Affected component" html-for="inspection-defect-component">
+          <Field
+            class="sm:col-span-2"
+            :label="t('qualityInspection.fields.affectedComponent')"
+            html-for="inspection-defect-component"
+          >
             <input
               id="inspection-defect-component"
               v-model="defect.component"
               type="text"
-              placeholder="Enter component"
+              :placeholder="t('qualityInspection.placeholders.component')"
               :class="controlClasses"
             />
           </Field>
 
-          <Field class="sm:col-span-2" label="Description" html-for="inspection-defect-description">
+          <Field
+            class="sm:col-span-2"
+            :label="t('qualityInspection.fields.description')"
+            html-for="inspection-defect-description"
+          >
             <textarea
               id="inspection-defect-description"
               v-model="defect.description"
               rows="3"
-              placeholder="Enter defect details"
+              :placeholder="t('qualityInspection.placeholders.description')"
               :class="textareaClasses"
             />
           </Field>
@@ -377,8 +421,12 @@
 
       <!-- Final decision -->
       <section class="mt-5 border-t border-line pt-4">
-        <h3 class="text-sm font-semibold text-fg">Final decision</h3>
-        <div role="radiogroup" aria-label="Final decision" class="mt-3 grid gap-3 sm:grid-cols-3">
+        <h3 class="text-sm font-semibold text-fg">{{ t('qualityInspection.finalDecision') }}</h3>
+        <div
+          role="radiogroup"
+          :aria-label="t('qualityInspection.finalDecision')"
+          class="mt-3 grid gap-3 sm:grid-cols-3"
+        >
           <label
             v-for="option in decisionOptions"
             :key="option.value"
@@ -401,7 +449,7 @@
               <span class="block text-sm font-semibold">{{ option.label }}</span>
               <span class="block text-xs opacity-80">{{ option.description }}</span>
             </span>
-            <Check v-if="decision === option.value" class="ml-auto size-4 shrink-0" aria-hidden="true" />
+            <Check v-if="decision === option.value" class="ms-auto size-4 shrink-0" aria-hidden="true" />
           </label>
         </div>
       </section>
@@ -418,13 +466,20 @@
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-xs text-fg-subtle">
-            {{ checkedCount }} of {{ checklist.length }} checklist items answered
+            {{
+              t('qualityInspection.answeredItems', {
+                done: checkedCount,
+                total: checklist.length,
+              })
+            }}
           </p>
           <div class="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="secondary" :disabled="submitting" @click="closeInspectionDialog(false)">
-              Cancel
+              {{ t('qualityInspection.cancel') }}
             </Button>
-            <Button :loading="submitting" @click="submitInspection">Submit inspection</Button>
+            <Button :loading="submitting" @click="submitInspection">
+              {{ t('qualityInspection.submit') }}
+            </Button>
           </div>
         </div>
       </template>
@@ -434,6 +489,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import {
   AlertCircle,
@@ -451,12 +507,18 @@ import Field from '@/ui/Field.vue'
 import Button from '@/ui/Button.vue'
 import Badge from '@/ui/Badge.vue'
 import EmptyState from '@/ui/EmptyState.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
 import { buttonClasses } from '@/ui/button'
 import { controlClasses, searchControlClasses, textareaClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { useReworkStore } from '@/stores/useRework'
 import notificationStore from '@/stores/notificationStore'
 import { baseApiUrl } from '@/api'
+import { enumLabel, pickLocalized } from '@/i18n/helpers'
+import { useFormatters } from '@/composables/useFormatters'
+
+const { t } = useI18n()
+const { date: formatDate } = useFormatters()
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -469,6 +531,7 @@ const showStartInspectionPopup = ref(false)
 interface WorkOrderRow {
   id: number
   product: string
+  productAr: string
   productionLine: string
   dueDate: string
   status: string
@@ -477,6 +540,7 @@ interface WorkOrderRow {
 interface ChecklistRow {
   jobCardId: number
   name: string
+  nameAr: string
   state: '' | 'pass' | 'fail'
   note: string
   photo: File | null
@@ -488,8 +552,10 @@ const workOrderRows = ref<
   {
     id: number
     name: string
+    name_ar?: string | null
     due_date: string | null
     production_line_name: string | null
+    production_line_name_ar?: string | null
     latest_decision: string | null
   }[]
 >([])
@@ -502,46 +568,41 @@ const statusFilter = ref('All Statuses')
 const checklistStates = ['pass', 'fail'] as const
 const severityOptions = ['Critical', 'Major', 'Minor'] as const
 
+// Machine keys so filters and tones never depend on the display language.
 const statusLabel = (decision: string | null): string => {
   switch (decision) {
     case 'approve':
-      return 'Approved'
+      return 'approved'
     case 'rework':
-      return 'Rework'
+      return 'rework'
     case 'reject':
-      return 'Rejected'
+      return 'rejected'
     default:
-      return 'Pending'
+      return 'pending'
   }
 }
 
 const statusTone = (status?: string): BadgeTone => {
   switch (status) {
-    case 'Approved':
+    case 'approved':
       return 'success'
-    case 'Rework':
+    case 'rework':
       return 'warning'
-    case 'Rejected':
+    case 'rejected':
       return 'danger'
     default:
       return 'neutral'
   }
 }
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-
-const formatDate = (value: string | null) => {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value).split('T')[0] ?? '—'
-  return dateFormatter.format(date)
-}
-
 const instructions = computed(() =>
   workOrderRows.value.map((row) => ({
     id: row.id,
     product: row.name,
-    productionLine: row.production_line_name || 'Unknown',
+    productAr: row.name_ar ?? '',
+    productionLine:
+      pickLocalized(row.production_line_name, row.production_line_name_ar) ||
+      t('qualityInspection.unknownLine'),
     dueDate: formatDate(row.due_date),
     status: statusLabel(row.latest_decision),
   })),
@@ -553,6 +614,7 @@ const filteredInstructions = computed(() =>
     const matchSearch =
       !q ||
       item.product.toLowerCase().includes(q) ||
+      item.productAr.toLowerCase().includes(q) ||
       String(item.id).includes(q) ||
       item.productionLine.toLowerCase().includes(q)
     const matchStatus =
@@ -574,7 +636,7 @@ const fetchWorkOrders = async () => {
     workOrderRows.value = Array.isArray(data) ? data : []
   } catch (error) {
     console.error('Error fetching work orders:', error)
-    listError.value = 'Failed to load work orders'
+    listError.value = t('qualityInspection.loadFailed')
   } finally {
     listLoading.value = false
   }
@@ -595,29 +657,29 @@ const submitError = ref('')
 
 const checkedCount = computed(() => checklist.value.filter((item) => item.state !== '').length)
 
-const decisionOptions = [
+const decisionOptions = computed(() => [
   {
-    value: 'approve',
-    label: 'Approve',
-    description: 'Output meets the spec',
+    value: 'approve' as const,
+    label: t('qualityInspection.decisions.approve'),
+    description: t('qualityInspection.decisions.approveHint'),
     icon: ShieldCheck,
     activeClasses: 'border-success bg-success-soft text-success',
   },
   {
-    value: 'rework',
-    label: 'Rework',
-    description: 'Fix it and inspect again',
+    value: 'rework' as const,
+    label: t('qualityInspection.decisions.rework'),
+    description: t('qualityInspection.decisions.reworkHint'),
     icon: Wrench,
     activeClasses: 'border-warning bg-warning-soft text-warning',
   },
   {
-    value: 'reject',
-    label: 'Reject',
-    description: 'Scrap this output',
+    value: 'reject' as const,
+    label: t('qualityInspection.decisions.reject'),
+    description: t('qualityInspection.decisions.rejectHint'),
     icon: XCircle,
     activeClasses: 'border-danger bg-danger-soft text-danger',
   },
-] as const
+])
 
 const closeInspectionDialog = (value: boolean) => {
   showStartInspectionPopup.value = value
@@ -633,9 +695,10 @@ const openStartInspectionPopup = async (inspection: WorkOrderRow) => {
   try {
     const { data } = await axios.get(`${API_BASE}/workorders/${inspection.id}/`)
     checklist.value = (data.job_cards || []).map(
-      (card: { id: number; task_name: string }): ChecklistRow => ({
+      (card: { id: number; task_name: string; task_name_ar?: string }): ChecklistRow => ({
         jobCardId: card.id,
         name: card.task_name,
+        nameAr: card.task_name_ar ?? '',
         state: '',
         note: '',
         photo: null,
@@ -644,7 +707,7 @@ const openStartInspectionPopup = async (inspection: WorkOrderRow) => {
     showStartInspectionPopup.value = true
   } catch (error) {
     console.error('Error fetching work order details:', error)
-    toast.error('Could not load the job cards for this work order')
+    toast.error(t('qualityInspection.jobCardsFailed'))
   }
 }
 
@@ -657,11 +720,11 @@ const handleChecklistUpload = (index: number, event: Event) => {
 
 const submitInspection = async () => {
   if (!selectedInspection.value) {
-    submitError.value = 'No work order selected'
+    submitError.value = t('qualityInspection.noSelectedWorkOrder')
     return
   }
   if (!decision.value) {
-    submitError.value = 'Please select a final decision (Approve / Rework / Reject)'
+    submitError.value = t('qualityInspection.decisionRequired')
     return
   }
 
@@ -706,12 +769,15 @@ const submitInspection = async () => {
     }
 
     notificationStore.addNotification(
-      `Inspection submitted for WO-${selectedInspection.value.id}`,
+      t('qualityInspection.submittedNotification', { id: selectedInspection.value.id }),
       'success',
       'manager',
     )
 
-    toast.success('Inspection submitted', `WO-${selectedInspection.value.id}`)
+    toast.success(
+      t('qualityInspection.submitted'),
+      `WO-${selectedInspection.value.id}`,
+    )
     showStartInspectionPopup.value = false
     await fetchWorkOrders()
   } catch (error: any) {
@@ -720,7 +786,7 @@ const submitInspection = async () => {
     submitError.value =
       (typeof data === 'object' && data
         ? Object.values(data).flat().join(' ')
-        : '') || 'Failed to submit inspection'
+        : '') || t('qualityInspection.submitFailed')
   } finally {
     submitting.value = false
   }

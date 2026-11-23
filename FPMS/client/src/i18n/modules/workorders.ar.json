@@ -1,0 +1,101 @@
+{
+  "workorders": {
+    "searchLabel": "البحث في أوامر العمل",
+    "searchPlaceholder": "ابحث بالاسم أو المعرّف",
+    "create": "إنشاء أمر عمل",
+    "clearFilters": "مسح عوامل التصفية",
+    "loading": "جارٍ تحميل أوامر العمل…",
+    "showing": "عرض {shown} من {total} أمر عمل | عرض {shown} من {total} أوامر عمل",
+    "columns": {
+      "workOrder": "أمر العمل",
+      "instruction": "تعليمات العمل",
+      "line": "خط الإنتاج",
+      "qty": "الكمية",
+      "dueDate": "تاريخ الاستحقاق",
+      "priority": "الأولوية",
+      "productionOrder": "أمر الإنتاج",
+      "status": "الحالة",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد أوامر عمل مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث مختلفة أو امسح عوامل التصفية.",
+    "emptyTitle": "لا توجد أوامر عمل بعد",
+    "emptyHint": "أنشئ أمر عمل لتسجيل العمل على خط إنتاج.",
+    "view": "عرض أمر العمل",
+    "edit": "تعديل أمر العمل",
+    "delete": "حذف أمر العمل",
+    "priorityBadge": "أولوية {priority}",
+    "activeDefault": "نشط",
+    "createTitle": "إنشاء أمر عمل",
+    "editTitle": "تعديل أمر العمل",
+    "viewTitle": "تفاصيل أمر العمل",
+    "sections": {
+      "workOrder": "أمر العمل",
+      "assignment": "الإسناد"
+    },
+    "fields": {
+      "name": "الاسم",
+      "priority": "الأولوية",
+      "quantity": "الكمية",
+      "dueDate": "تاريخ الاستحقاق",
+      "workInstruction": "تعليمات العمل",
+      "productionLine": "خط الإنتاج",
+      "productionOrder": "أمر الإنتاج"
+    },
+    "placeholders": {
+      "name": "اسم أمر العمل",
+      "selectInstruction": "اختر تعليمات العمل",
+      "selectLine": "اختر خط الإنتاج",
+      "noLinkedOrder": "لا يوجد أمر إنتاج مرتبط"
+    },
+    "hints": {
+      "noInstructions": "لا توجد تعليمات عمل متاحة بعد.",
+      "optionalOrder": "اختياري — اربط أمر العمل هذا بأمر إنتاج."
+    },
+    "preview": {
+      "title": "تعليمات العمل",
+      "noSteps": "لا توجد خطوات مسجّلة لهذه التعليمات.",
+      "tools": "الأدوات المطلوبة",
+      "materials": "المواد المطلوبة",
+      "selectInstruction": "اختر تعليمات عمل لمعاينة خطواتها.",
+      "linkedOrder": "أمر الإنتاج المرتبط"
+    },
+    "errors": {
+      "nameRequired": "الاسم مطلوب",
+      "quantityPositive": "أدخل كمية أكبر من صفر",
+      "dueDateRequired": "تاريخ الاستحقاق مطلوب",
+      "selectInstruction": "اختر تعليمات العمل",
+      "selectLine": "اختر خط الإنتاج",
+      "checkFields": "راجع الحقول المميّزة"
+    },
+    "toasts": {
+      "loadFailed": "تعذّر تحميل أوامر العمل",
+      "created": "تم إنشاء أمر العمل",
+      "createFailed": "تعذّر إنشاء أمر العمل",
+      "loadOneFailed": "تعذّر تحميل أمر العمل",
+      "editLoadFailed": "تعذّر تحميل أمر العمل للتعديل",
+      "updated": "تم تحديث أمر العمل",
+      "updateFailed": "تعذّر تحديث أمر العمل",
+      "deleted": "تم حذف أمر العمل",
+      "deleteFailed": "تعذّر حذف أمر العمل",
+      "tryAgain": "يرجى المحاولة مرة أخرى.",
+      "linesFailed": "تعذّر تحميل خطوط الإنتاج",
+      "ordersFailed": "تعذّر تحميل أوامر الإنتاج",
+      "instructionsFailed": "تعذّر تحميل تعليمات العمل"
+    },
+    "deleteTitle": "حذف أمر العمل هذا؟",
+    "deleteMessage": "ستُحذف بطاقات العمل والتقدّم المرتبط به. لا يمكن التراجع عن ذلك.",
+    "deleteConfirm": "حذف أمر العمل",
+    "cancel": "إلغاء",
+    "saveChanges": "حفظ التغييرات",
+    "close": "إغلاق"
+  },
+  "enums": {
+    "workOrderStatus": {
+      "active": "نشط",
+      "completed": "مكتمل",
+      "pending": "قيد الانتظار",
+      "inactive": "غير نشط"
+    }
+  }
+}

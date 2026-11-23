@@ -8,47 +8,47 @@
       <!-- Toolbar -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="relative w-full sm:max-w-sm">
-          <label for="work-order-search" class="sr-only">Search work orders</label>
+          <label for="work-order-search" class="sr-only">{{ t('workorders.searchLabel') }}</label>
           <Search
-            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+            class="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-fg-subtle"
             aria-hidden="true"
           />
           <input
             id="work-order-search"
             v-model="filters.search"
             type="search"
-            placeholder="Search by name or ID"
+            :placeholder="t('workorders.searchPlaceholder')"
             :class="searchControlClasses"
           />
         </div>
 
         <Button class="w-full shrink-0 sm:w-auto" @click="showCreateWorkOrderPopup = true">
           <template #icon><Plus class="size-4" aria-hidden="true" /></template>
-          Create work order
+          {{ t('workorders.create') }}
         </Button>
       </div>
 
       <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Status" html-for="work-order-status-filter">
+        <Field :label="t('common.status')" html-for="work-order-status-filter">
           <select id="work-order-status-filter" v-model="filters.status" :class="controlClasses">
-            <option>All Statuses</option>
-            <option>Active</option>
-            <option>Completed</option>
-            <option>Pending</option>
-            <option>Inactive</option>
+            <option value="All Statuses">{{ t('common.allStatuses') }}</option>
+            <option value="Active">{{ enumLabel('workOrderStatus', 'Active') }}</option>
+            <option value="Completed">{{ enumLabel('workOrderStatus', 'Completed') }}</option>
+            <option value="Pending">{{ enumLabel('workOrderStatus', 'Pending') }}</option>
+            <option value="Inactive">{{ enumLabel('workOrderStatus', 'Inactive') }}</option>
           </select>
         </Field>
 
-        <Field label="Priority" html-for="work-order-priority-filter">
+        <Field :label="t('workorders.fields.priority')" html-for="work-order-priority-filter">
           <select id="work-order-priority-filter" v-model="filters.priority" :class="controlClasses">
-            <option>All Priorities</option>
-            <option>High</option>
-            <option>Medium</option>
-            <option>Low</option>
+            <option value="All Priorities">{{ t('common.allPriorities') }}</option>
+            <option value="High">{{ enumLabel('priority', 'High') }}</option>
+            <option value="Medium">{{ enumLabel('priority', 'Medium') }}</option>
+            <option value="Low">{{ enumLabel('priority', 'Low') }}</option>
           </select>
         </Field>
 
-        <Field label="Due date" html-for="work-order-date-filter">
+        <Field :label="t('common.dueDate')" html-for="work-order-date-filter">
           <input
             id="work-order-date-filter"
             v-model="filters.date"
@@ -60,37 +60,54 @@
         <div class="flex items-end">
           <Button variant="ghost" size="sm" :disabled="!hasActiveFilters" @click="clearFilters">
             <template #icon><X class="size-4" aria-hidden="true" /></template>
-            Clear filters
+            {{ t('workorders.clearFilters') }}
           </Button>
         </div>
       </div>
 
       <p class="mt-4 text-xs text-fg-subtle" aria-live="polite">
-        <template v-if="ordersLoading">Loading work orders…</template>
+        <template v-if="ordersLoading">{{ t('workorders.loading') }}</template>
         <template v-else>
-          Showing {{ filteredOrders.length }} of {{ orders.length }}
-          {{ orders.length === 1 ? 'work order' : 'work orders' }}
+          {{
+            t(
+              'workorders.showing',
+              { shown: filteredOrders.length, total: orders.length },
+              orders.length,
+            )
+          }}
         </template>
       </p>
 
       <!-- Desktop table -->
       <div class="mt-3 hidden overflow-x-auto rounded-card border border-line md:block">
-        <table class="w-full text-left text-sm">
+        <table class="w-full text-start text-sm">
           <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
             <tr>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Work order</th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('workorders.columns.workOrder') }}
+              </th>
               <th scope="col" class="hidden px-3 py-2.5 font-semibold min-[1440px]:table-cell">
-                Instruction
+                {{ t('workorders.columns.instruction') }}
               </th>
-              <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">Line</th>
-              <th scope="col" class="px-3 py-2.5 text-right font-semibold">Qty</th>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Due date</th>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Priority</th>
               <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
-                Production order
+                {{ t('workorders.columns.line') }}
               </th>
-              <th scope="col" class="px-3 py-2.5 font-semibold">Status</th>
-              <th scope="col" class="px-1 py-2.5 text-right font-semibold xl:px-3">Actions</th>
+              <th scope="col" class="px-3 py-2.5 text-end font-semibold">{{ t('workorders.columns.qty') }}</th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('common.dueDate') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('workorders.columns.priority') }}
+              </th>
+              <th scope="col" class="hidden px-3 py-2.5 font-semibold xl:table-cell">
+                {{ t('workorders.columns.productionOrder') }}
+              </th>
+              <th scope="col" class="px-3 py-2.5 font-semibold">
+                {{ t('workorders.columns.status') }}
+              </th>
+              <th scope="col" class="px-1 py-2.5 text-end font-semibold xl:px-3">
+                {{ t('workorders.columns.actions') }}
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
@@ -99,18 +116,22 @@
               <td colspan="9">
                 <EmptyState
                   :icon="ClipboardList"
-                  :title="hasActiveFilters ? 'No matching work orders' : 'No work orders yet'"
+                  :title="
+                    hasActiveFilters
+                      ? t('workorders.emptyMatchTitle')
+                      : t('workorders.emptyTitle')
+                  "
                   :description="
                     hasActiveFilters
-                      ? 'Try a different search term or clear the filters.'
-                      : 'Create a work order to assign work to a production line.'
+                      ? t('workorders.emptyMatchHint')
+                      : t('workorders.emptyHint')
                   "
                 >
                   <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-                    Clear filters
+                    {{ t('workorders.clearFilters') }}
                   </Button>
                   <Button v-else size="sm" @click="showCreateWorkOrderPopup = true">
-                    Create work order
+                    {{ t('workorders.create') }}
                   </Button>
                 </EmptyState>
               </td>
@@ -122,7 +143,9 @@
                 class="transition-colors hover:bg-surface-muted/60"
               >
                 <td class="px-3 py-3">
-                  <p class="font-medium text-fg">{{ order.name }}</p>
+                  <p class="font-medium text-fg">
+                    <LocalizedText :en="order.name" :ar="order.name_ar" />
+                  </p>
                   <p class="mt-0.5 font-mono text-xs text-fg-subtle">#{{ order.id }}</p>
                 </td>
                 <td class="hidden px-3 py-3 text-fg-muted min-[1440px]:table-cell">
@@ -131,33 +154,35 @@
                 <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted xl:table-cell">
                   {{ getProductionLineName(order.production_line) }}
                 </td>
-                <td class="tabular px-3 py-3 text-right text-fg">
+                <td class="tabular px-3 py-3 text-end text-fg">
                   {{ order.quantity_required }}
                 </td>
                 <td class="px-3 py-3 whitespace-nowrap text-fg-muted">
                   {{ formatDate(order.due_date) }}
                 </td>
                 <td class="px-3 py-3">
-                  <Badge :tone="priorityTone(order.priority)">{{ order.priority }}</Badge>
+                  <Badge :tone="priorityTone(order.priority)">
+                    {{ enumLabel('priority', order.priority) }}
+                  </Badge>
                 </td>
                 <td class="hidden px-3 py-3 text-fg-muted xl:table-cell">
                   {{ getProductionOrderName(order.production_order) }}
                 </td>
                 <td class="px-3 py-3">
                   <Badge :tone="statusTone(order.status)" dot>
-                    {{ order.status || 'Active' }}
+                    {{ order.status ? enumLabel('workOrderStatus', order.status) : t('workorders.activeDefault') }}
                   </Badge>
                 </td>
                 <td class="px-1 py-3 xl:px-3">
                   <div class="flex items-center justify-end gap-1">
-                    <IconButton label="View work order" size="sm" @click="viewWorkOrder(order.id)">
+                    <IconButton :label="t('workorders.view')" size="sm" @click="viewWorkOrder(order.id)">
                       <Eye class="size-4" aria-hidden="true" />
                     </IconButton>
-                    <IconButton label="Edit work order" size="sm" @click="editWorkOrder(order.id)">
+                    <IconButton :label="t('workorders.edit')" size="sm" @click="editWorkOrder(order.id)">
                       <Pencil class="size-4" aria-hidden="true" />
                     </IconButton>
                     <IconButton
-                      label="Delete work order"
+                      :label="t('workorders.delete')"
                       size="sm"
                       @click="deleteWorkOrder(order.id)"
                     >
@@ -188,18 +213,16 @@
         <EmptyState
           v-else-if="filteredOrders.length === 0"
           :icon="ClipboardList"
-          :title="hasActiveFilters ? 'No matching work orders' : 'No work orders yet'"
+          :title="hasActiveFilters ? t('workorders.emptyMatchTitle') : t('workorders.emptyTitle')"
           :description="
-            hasActiveFilters
-              ? 'Try a different search term or clear the filters.'
-              : 'Create a work order to assign work to a production line.'
+            hasActiveFilters ? t('workorders.emptyMatchHint') : t('workorders.emptyHint')
           "
         >
           <Button v-if="hasActiveFilters" variant="secondary" size="sm" @click="clearFilters">
-            Clear filters
+            {{ t('workorders.clearFilters') }}
           </Button>
           <Button v-else size="sm" @click="showCreateWorkOrderPopup = true">
-            Create work order
+            {{ t('workorders.create') }}
           </Button>
         </EmptyState>
 
@@ -211,37 +234,39 @@
           >
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-fg">{{ order.name }}</p>
+                <p class="truncate text-sm font-semibold text-fg">
+                  <LocalizedText :en="order.name" :ar="order.name_ar" />
+                </p>
                 <p class="mt-0.5 font-mono text-xs text-fg-subtle">#{{ order.id }}</p>
               </div>
               <Badge :tone="statusTone(order.status)" dot>
-                {{ order.status || 'Active' }}
+                {{ order.status ? enumLabel('workOrderStatus', order.status) : t('workorders.activeDefault') }}
               </Badge>
             </div>
 
             <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div>
-                <dt class="text-fg-subtle">Quantity</dt>
+                <dt class="text-fg-subtle">{{ t('common.quantity') }}</dt>
                 <dd class="tabular mt-0.5 font-medium text-fg">{{ order.quantity_required }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Due date</dt>
+                <dt class="text-fg-subtle">{{ t('common.dueDate') }}</dt>
                 <dd class="mt-0.5 font-medium text-fg">{{ formatDate(order.due_date) }}</dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Instruction</dt>
+                <dt class="text-fg-subtle">{{ t('workorders.fields.workInstruction') }}</dt>
                 <dd class="mt-0.5 truncate font-medium text-fg">
                   {{ getInstructionTitle(order.work_instruction) }}
                 </dd>
               </div>
               <div>
-                <dt class="text-fg-subtle">Production line</dt>
+                <dt class="text-fg-subtle">{{ t('workorders.fields.productionLine') }}</dt>
                 <dd class="mt-0.5 truncate font-medium text-fg">
                   {{ getProductionLineName(order.production_line) }}
                 </dd>
               </div>
               <div class="col-span-2">
-                <dt class="text-fg-subtle">Production order</dt>
+                <dt class="text-fg-subtle">{{ t('workorders.fields.productionOrder') }}</dt>
                 <dd class="mt-0.5 truncate font-medium text-fg">
                   {{ getProductionOrderName(order.production_order) }}
                 </dd>
@@ -249,17 +274,19 @@
             </dl>
 
             <div class="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
-              <Badge :tone="priorityTone(order.priority)">{{ order.priority }} priority</Badge>
+              <Badge :tone="priorityTone(order.priority)">
+                  {{ t('workorders.priorityBadge', { priority: enumLabel('priority', order.priority) }) }}
+                </Badge>
 
               <div class="flex items-center gap-1">
-                <IconButton label="View work order" size="sm" @click="viewWorkOrder(order.id)">
+                <IconButton :label="t('workorders.view')" size="sm" @click="viewWorkOrder(order.id)">
                   <Eye class="size-4" aria-hidden="true" />
                 </IconButton>
-                <IconButton label="Edit work order" size="sm" @click="editWorkOrder(order.id)">
+                <IconButton :label="t('workorders.edit')" size="sm" @click="editWorkOrder(order.id)">
                   <Pencil class="size-4" aria-hidden="true" />
                 </IconButton>
                 <IconButton
-                  label="Delete work order"
+                  :label="t('workorders.delete')"
                   size="sm"
                   @click="deleteWorkOrder(order.id)"
                 >
@@ -274,7 +301,7 @@
 
     <!-- Create -->
     <Popup
-      title="Create work order"
+      :title="t('workorders.createTitle')"
       size="xl"
       :visible="showCreateWorkOrderPopup"
       @update:visible="closeCreateDialog"
@@ -283,30 +310,31 @@
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div class="space-y-5">
             <section>
-              <h3 class="text-sm font-semibold text-fg">Work order</h3>
+              <h3 class="text-sm font-semibold text-fg">{{ t('workorders.sections.workOrder') }}</h3>
               <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                <Input
+                <BilingualField
                   v-model="form.name"
-                  label="Name"
+                  :ar="form.nameAr"
+                  :label="t('workorders.fields.name')"
                   required
-                  placeholder="Work order name"
+                  :placeholder="t('workorders.placeholders.name')"
                   :error="errors.name"
                 />
 
-                <Field label="Priority" html-for="create-work-order-priority" :error="errors.priority">
+                <Field :label="t('workorders.fields.priority')" html-for="create-work-order-priority" :error="errors.priority">
                   <select
                     id="create-work-order-priority"
                     v-model="form.priority"
                     :class="controlClasses"
                   >
-                    <option value="High">High</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Low">Low</option>
+                    <option value="High">{{ enumLabel('priority', 'High') }}</option>
+                    <option value="Medium">{{ enumLabel('priority', 'Medium') }}</option>
+                    <option value="Low">{{ enumLabel('priority', 'Low') }}</option>
                   </select>
                 </Field>
 
                 <Field
-                  label="Quantity"
+                  :label="t('workorders.fields.quantity')"
                   required
                   html-for="create-work-order-quantity"
                   :error="errors.quantity_required"
@@ -321,7 +349,7 @@
                 </Field>
 
                 <Field
-                  label="Due date"
+                  :label="t('common.dueDate')"
                   required
                   html-for="create-work-order-due"
                   :error="errors.due_date"
@@ -337,15 +365,15 @@
             </section>
 
             <section class="border-t border-line pt-4">
-              <h3 class="text-sm font-semibold text-fg">Assignment</h3>
+              <h3 class="text-sm font-semibold text-fg">{{ t('workorders.sections.assignment') }}</h3>
               <div class="mt-3 grid gap-4 sm:grid-cols-2">
                 <Field
-                  label="Work instruction"
+                  :label="t('workorders.fields.workInstruction')"
                   required
                   html-for="create-work-order-instruction"
                   :error="errors.work_instruction"
                   :hint="
-                    workInstructions.length ? undefined : 'No work instructions are available yet.'
+                    workInstructions.length ? undefined : t('workorders.hints.noInstructions')
                   "
                 >
                   <select
@@ -353,19 +381,19 @@
                     v-model="form.work_instruction"
                     :class="controlClasses"
                   >
-                    <option disabled value="">Select work instruction</option>
+                    <option disabled value="">{{ t('workorders.placeholders.selectInstruction') }}</option>
                     <option
                       v-for="instruction in workInstructions"
                       :key="instruction.id"
                       :value="instruction.id"
                     >
-                      {{ instruction.title }}
+                      {{ pickLocalized(instruction.title, instruction.title_ar) }}
                     </option>
                   </select>
                 </Field>
 
                 <Field
-                  label="Production line"
+                  :label="t('workorders.fields.productionLine')"
                   required
                   html-for="create-work-order-line"
                   :error="errors.production_line"
@@ -375,28 +403,28 @@
                     v-model="form.production_line"
                     :class="controlClasses"
                   >
-                    <option disabled value="">Select production line</option>
+                    <option disabled value="">{{ t('workorders.placeholders.selectLine') }}</option>
                     <option v-for="line in productionLines" :key="line.id" :value="line.id">
-                      {{ line.line_name }}
+                      {{ pickLocalized(line.line_name, line.line_name_ar) }}
                     </option>
                   </select>
                 </Field>
 
                 <Field
                   class="sm:col-span-2"
-                  label="Production order"
+                  :label="t('workorders.fields.productionOrder')"
                   html-for="create-work-order-order"
                   :error="errors.production_order"
-                  hint="Optional — link this work order to a production order."
+                  :hint="t('workorders.hints.optionalOrder')"
                 >
                   <select
                     id="create-work-order-order"
                     v-model="form.production_order"
                     :class="controlClasses"
                   >
-                    <option value="">No linked production order</option>
+                    <option value="">{{ t('workorders.placeholders.noLinkedOrder') }}</option>
                     <option v-for="order in productionOrders" :key="order.id" :value="order.id">
-                      {{ order.order_name }}
+                      {{ pickLocalized(order.order_name, order.order_name_ar) }}
                     </option>
                   </select>
                 </Field>
@@ -406,7 +434,7 @@
 
           <WorkOrderInstructionPreview
             class="self-start"
-            :title="previewInstruction?.title"
+            :title="previewTitle"
             :steps="previewSteps"
             :tools="previewTools"
             :materials="previewMaterials"
@@ -417,15 +445,17 @@
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" @click="closeCreateDialog(false)">Cancel</Button>
-          <Button @click="createWorkOrder">Create work order</Button>
+          <Button variant="secondary" @click="closeCreateDialog(false)">
+            {{ t('workorders.cancel') }}
+          </Button>
+          <Button @click="createWorkOrder">{{ t('workorders.create') }}</Button>
         </div>
       </template>
     </Popup>
 
     <!-- Edit -->
     <Popup
-      title="Edit work order"
+      :title="t('workorders.editTitle')"
       size="xl"
       :visible="showEditWorkOrderPopup"
       @update:visible="closeEditDialog"
@@ -434,30 +464,31 @@
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div class="space-y-5">
             <section>
-              <h3 class="text-sm font-semibold text-fg">Work order</h3>
+              <h3 class="text-sm font-semibold text-fg">{{ t('workorders.sections.workOrder') }}</h3>
               <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                <Input
+                <BilingualField
                   v-model="form.name"
-                  label="Name"
+                  :ar="form.nameAr"
+                  :label="t('workorders.fields.name')"
                   required
-                  placeholder="Work order name"
+                  :placeholder="t('workorders.placeholders.name')"
                   :error="errors.name"
                 />
 
-                <Field label="Priority" html-for="edit-work-order-priority" :error="errors.priority">
+                <Field :label="t('workorders.fields.priority')" html-for="edit-work-order-priority" :error="errors.priority">
                   <select
                     id="edit-work-order-priority"
                     v-model="form.priority"
                     :class="controlClasses"
                   >
-                    <option value="High">High</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Low">Low</option>
+                    <option value="High">{{ enumLabel('priority', 'High') }}</option>
+                    <option value="Medium">{{ enumLabel('priority', 'Medium') }}</option>
+                    <option value="Low">{{ enumLabel('priority', 'Low') }}</option>
                   </select>
                 </Field>
 
                 <Field
-                  label="Quantity"
+                  :label="t('workorders.fields.quantity')"
                   required
                   html-for="edit-work-order-quantity"
                   :error="errors.quantity_required"
@@ -472,7 +503,7 @@
                 </Field>
 
                 <Field
-                  label="Due date"
+                  :label="t('common.dueDate')"
                   required
                   html-for="edit-work-order-due"
                   :error="errors.due_date"
@@ -488,10 +519,10 @@
             </section>
 
             <section class="border-t border-line pt-4">
-              <h3 class="text-sm font-semibold text-fg">Assignment</h3>
+              <h3 class="text-sm font-semibold text-fg">{{ t('workorders.sections.assignment') }}</h3>
               <div class="mt-3 grid gap-4 sm:grid-cols-2">
                 <Field
-                  label="Work instruction"
+                  :label="t('workorders.fields.workInstruction')"
                   required
                   html-for="edit-work-order-instruction"
                   :error="errors.work_instruction"
@@ -501,19 +532,19 @@
                     v-model="form.work_instruction"
                     :class="controlClasses"
                   >
-                    <option disabled value="">Select work instruction</option>
+                    <option disabled value="">{{ t('workorders.placeholders.selectInstruction') }}</option>
                     <option
                       v-for="instruction in workInstructions"
                       :key="instruction.id"
                       :value="instruction.id"
                     >
-                      {{ instruction.title }}
+                      {{ pickLocalized(instruction.title, instruction.title_ar) }}
                     </option>
                   </select>
                 </Field>
 
                 <Field
-                  label="Production line"
+                  :label="t('workorders.fields.productionLine')"
                   required
                   html-for="edit-work-order-line"
                   :error="errors.production_line"
@@ -523,28 +554,28 @@
                     v-model="form.production_line"
                     :class="controlClasses"
                   >
-                    <option disabled value="">Select production line</option>
+                    <option disabled value="">{{ t('workorders.placeholders.selectLine') }}</option>
                     <option v-for="line in productionLines" :key="line.id" :value="line.id">
-                      {{ line.line_name }}
+                      {{ pickLocalized(line.line_name, line.line_name_ar) }}
                     </option>
                   </select>
                 </Field>
 
                 <Field
                   class="sm:col-span-2"
-                  label="Production order"
+                  :label="t('workorders.fields.productionOrder')"
                   html-for="edit-work-order-order"
                   :error="errors.production_order"
-                  hint="Optional — link this work order to a production order."
+                  :hint="t('workorders.hints.optionalOrder')"
                 >
                   <select
                     id="edit-work-order-order"
                     v-model="form.production_order"
                     :class="controlClasses"
                   >
-                    <option value="">No linked production order</option>
+                    <option value="">{{ t('workorders.placeholders.noLinkedOrder') }}</option>
                     <option v-for="order in productionOrders" :key="order.id" :value="order.id">
-                      {{ order.order_name }}
+                      {{ pickLocalized(order.order_name, order.order_name_ar) }}
                     </option>
                   </select>
                 </Field>
@@ -554,7 +585,7 @@
 
           <WorkOrderInstructionPreview
             class="self-start"
-            :title="previewInstruction?.title"
+            :title="previewTitle"
             :steps="previewSteps"
             :tools="previewTools"
             :materials="previewMaterials"
@@ -565,15 +596,17 @@
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" @click="closeEditDialog(false)">Cancel</Button>
-          <Button @click="updateWorkOrder">Save changes</Button>
+          <Button variant="secondary" @click="closeEditDialog(false)">
+            {{ t('workorders.cancel') }}
+          </Button>
+          <Button @click="updateWorkOrder">{{ t('workorders.saveChanges') }}</Button>
         </div>
       </template>
     </Popup>
 
     <!-- View -->
     <Popup
-      title="Work order details"
+      :title="t('workorders.viewTitle')"
       size="xl"
       :visible="showViewWorkOrderPopup"
       @update:visible="(value: boolean) => (showViewWorkOrderPopup = value)"
@@ -582,7 +615,9 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="truncate text-base font-semibold text-fg">{{ currentWorkOrder?.name }}</p>
+              <p class="truncate text-base font-semibold text-fg">
+                <LocalizedText :en="currentWorkOrder?.name" :ar="currentWorkOrder?.name_ar" />
+              </p>
               <p class="mt-0.5 font-mono text-xs text-fg-subtle">#{{ currentWorkOrder?.id }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -590,38 +625,38 @@
                 {{ currentWorkOrder?.status || 'Active' }}
               </Badge>
               <Badge :tone="priorityTone(currentWorkOrder?.priority ?? '')">
-                {{ currentWorkOrder?.priority }}
+                {{ enumLabel('priority', currentWorkOrder?.priority ?? '') }}
               </Badge>
             </div>
           </div>
 
           <dl class="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
             <div>
-              <dt class="text-xs text-fg-subtle">Work instruction</dt>
+              <dt class="text-xs text-fg-subtle">{{ t('workorders.fields.workInstruction') }}</dt>
               <dd class="mt-0.5 text-sm font-medium text-fg">
                 {{ getInstructionTitle(currentWorkOrder?.work_instruction) }}
               </dd>
             </div>
             <div>
-              <dt class="text-xs text-fg-subtle">Production line</dt>
+              <dt class="text-xs text-fg-subtle">{{ t('workorders.fields.productionLine') }}</dt>
               <dd class="mt-0.5 text-sm font-medium text-fg">
                 {{ getProductionLineName(currentWorkOrder?.production_line) }}
               </dd>
             </div>
             <div>
-              <dt class="text-xs text-fg-subtle">Quantity</dt>
+              <dt class="text-xs text-fg-subtle">{{ t('common.quantity') }}</dt>
               <dd class="tabular mt-0.5 text-sm font-medium text-fg">
                 {{ currentWorkOrder?.quantity_required }}
               </dd>
             </div>
             <div>
-              <dt class="text-xs text-fg-subtle">Due date</dt>
+              <dt class="text-xs text-fg-subtle">{{ t('common.dueDate') }}</dt>
               <dd class="mt-0.5 text-sm font-medium text-fg">
                 {{ formatDate(currentWorkOrder?.due_date) || '—' }}
               </dd>
             </div>
             <div class="sm:col-span-2">
-              <dt class="text-xs text-fg-subtle">Production order</dt>
+              <dt class="text-xs text-fg-subtle">{{ t('workorders.fields.productionOrder') }}</dt>
               <dd class="mt-0.5 text-sm font-medium text-fg">
                 {{ getProductionOrderName(currentWorkOrder?.production_order) }}
               </dd>
@@ -630,7 +665,7 @@
         </div>
 
         <WorkOrderInstructionPreview
-          :title="previewInstruction?.title"
+          :title="previewTitle"
           :steps="previewSteps"
           :tools="previewTools"
           :materials="previewMaterials"
@@ -640,10 +675,12 @@
 
       <template #footer>
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" @click="showViewWorkOrderPopup = false">Close</Button>
+          <Button variant="secondary" @click="showViewWorkOrderPopup = false">
+            {{ t('workorders.close') }}
+          </Button>
           <Button @click="editFromView">
             <template #icon><Pencil class="size-4" aria-hidden="true" /></template>
-            Edit work order
+            {{ t('workorders.edit') }}
           </Button>
         </div>
       </template>
@@ -653,6 +690,7 @@
 
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { ClipboardList, Eye, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 import Popup from '@/components/popup.vue'
@@ -664,10 +702,17 @@ import Button from '@/ui/Button.vue'
 import Badge from '@/ui/Badge.vue'
 import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
+import BilingualField from '@/ui/BilingualField.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
 import { baseApiUrl } from '@/api'
+import { enumLabel, pickLocalized } from '@/i18n/helpers'
+import { useFormatters } from '@/composables/useFormatters'
+
+const { t } = useI18n()
+const { dateTime: formatDate } = useFormatters()
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -716,6 +761,7 @@ const errors = ref<Record<string, string>>({})
 const form = reactive({
   id: null as number | null,
   name: '',
+  nameAr: '',
   quantity_required: 0 as number | '',
   due_date: '',
   priority: 'Medium',
@@ -728,6 +774,7 @@ const form = reactive({
 interface WorkOrder {
   id: number
   name: string
+  name_ar?: string
   quantity_required: number
   due_date: string
   priority: string
@@ -740,11 +787,13 @@ interface WorkOrder {
 interface ProductionOrder {
   id: number
   order_name: string
+  order_name_ar?: string
 }
 
 interface ProductionLine {
   id: number
   line_name: string
+  line_name_ar?: string
   capacity_limit: number
   maintenance_schedule: string
   preferred_shift: string
@@ -755,9 +804,13 @@ interface ProductionLine {
 interface WorkInstruction {
   id: number
   title: string
+  title_ar?: string
   task_steps?: string
+  task_steps_ar?: string
   tools_required?: string
+  tools_required_ar?: string
   materials_required?: string
+  materials_required_ar?: string
 }
 
 // Fetch all work orders
@@ -767,7 +820,7 @@ const fetchWorkOrders = async () => {
     const response = await axios.get(WORK_ORDERS_ENDPOINT)
     orders.value = response.data
   } catch (error) {
-    toast.error('Could not load work orders')
+    toast.error(t('workorders.toasts.loadFailed'))
     console.error('Error fetching work orders:', error)
   } finally {
     ordersLoading.value = false
@@ -777,6 +830,7 @@ const fetchWorkOrders = async () => {
 const resetForm = () => {
   form.id = null
   form.name = ''
+  form.nameAr = ''
   form.quantity_required = 0
   form.due_date = ''
   form.priority = 'Medium'
@@ -801,32 +855,33 @@ const validateForm = (): boolean => {
   let valid = true
 
   if (!form.name.trim()) {
-    errors.value.name = 'Name is required'
+    errors.value.name = t('workorders.errors.nameRequired')
     valid = false
   }
   if (!form.quantity_required || Number(form.quantity_required) <= 0) {
-    errors.value.quantity_required = 'Enter a quantity greater than zero'
+    errors.value.quantity_required = t('workorders.errors.quantityPositive')
     valid = false
   }
   if (!form.due_date) {
-    errors.value.due_date = 'Due date is required'
+    errors.value.due_date = t('workorders.errors.dueDateRequired')
     valid = false
   }
   if (!form.work_instruction) {
-    errors.value.work_instruction = 'Select a work instruction'
+    errors.value.work_instruction = t('workorders.errors.selectInstruction')
     valid = false
   }
   if (!form.production_line) {
-    errors.value.production_line = 'Select a production line'
+    errors.value.production_line = t('workorders.errors.selectLine')
     valid = false
   }
 
-  if (!valid) toast.error('Check the highlighted fields')
+  if (!valid) toast.error(t('workorders.errors.checkFields'))
   return valid
 }
 
 const buildPayload = () => ({
   name: form.name.trim(),
+  name_ar: form.nameAr.trim(),
   quantity_required: Number(form.quantity_required),
   due_date: form.due_date,
   priority: form.priority,
@@ -850,12 +905,12 @@ const createWorkOrder = async () => {
     const payload = buildPayload()
     const response = await axios.post(WORK_ORDERS_ENDPOINT, payload)
     orders.value.push(response.data)
-    toast.success('Work order created', payload.name)
+    toast.success(t('workorders.toasts.created'), pickLocalized(payload.name, payload.name_ar))
     showCreateWorkOrderPopup.value = false
     resetForm()
   } catch (error) {
     applyServerErrors(error)
-    toast.error('Could not create the work order', 'Please check the highlighted fields.')
+    toast.error(t('workorders.toasts.createFailed'), t('validation.fixErrors'))
     console.error('Error creating work order:', error)
   }
 }
@@ -867,7 +922,7 @@ const viewWorkOrder = async (id: number) => {
     currentWorkOrder.value = response.data
     showViewWorkOrderPopup.value = true
   } catch (error) {
-    toast.error('Could not load the work order')
+    toast.error(t('workorders.toasts.loadOneFailed'))
     console.error('Error fetching work order:', error)
   }
 }
@@ -887,6 +942,7 @@ const editWorkOrder = async (id: number) => {
     // Populate form with existing data
     form.id = order.id
     form.name = order.name
+    form.nameAr = order.name_ar ?? ''
     form.quantity_required = order.quantity_required
     form.due_date = order.due_date.slice(0, 16) // Convert to datetime-local format
     form.priority = order.priority
@@ -897,7 +953,7 @@ const editWorkOrder = async (id: number) => {
 
     showEditWorkOrderPopup.value = true
   } catch (error) {
-    toast.error('Could not load the work order for editing')
+    toast.error(t('workorders.toasts.editLoadFailed'))
     console.error('Error fetching work order for edit:', error)
   }
 }
@@ -917,12 +973,12 @@ const updateWorkOrder = async () => {
       orders.value[index] = response.data
     }
 
-    toast.success('Work order updated', payload.name)
+    toast.success(t('workorders.toasts.updated'), pickLocalized(payload.name, payload.name_ar))
     showEditWorkOrderPopup.value = false
     resetForm()
   } catch (error) {
     applyServerErrors(error)
-    toast.error('Could not update the work order', 'Please check the highlighted fields.')
+    toast.error(t('workorders.toasts.updateFailed'), t('validation.fixErrors'))
     console.error('Error updating work order:', error)
   }
 }
@@ -930,9 +986,9 @@ const updateWorkOrder = async () => {
 // Delete a work order
 const deleteWorkOrder = async (id: number) => {
   const confirmed = await confirmAction({
-    title: 'Delete this work order?',
-    message: 'Its job cards and progress will be removed. This cannot be undone.',
-    confirmLabel: 'Delete work order',
+    title: t('workorders.deleteTitle'),
+    message: t('workorders.deleteMessage'),
+    confirmLabel: t('workorders.deleteConfirm'),
     tone: 'danger',
   })
   if (!confirmed) return
@@ -943,25 +999,12 @@ const deleteWorkOrder = async (id: number) => {
   orders.value.splice(index, 1) // optimistic removal
   try {
     await axios.delete(`${WORK_ORDERS_ENDPOINT}${id}/`)
-    toast.success('Work order deleted')
+    toast.success(t('workorders.toasts.deleted'))
   } catch (error) {
     orders.value.splice(index, 0, removed) // rollback on failure
-    toast.error('Could not delete the work order', 'Please try again.')
+    toast.error(t('workorders.toasts.deleteFailed'), t('workorders.toasts.tryAgain'))
     console.error('Error deleting work order:', error)
   }
-}
-
-// Format date for display. Medium date + short time keeps the table compact.
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
-const formatDate = (dateString?: string) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) return dateString
-  return dateFormatter.format(date)
 }
 
 const hasActiveFilters = computed(
@@ -1032,7 +1075,7 @@ const fetchProductionLines = async () => {
     const response = await axios.get(PRODUCTION_LINES_ENDPOINT)
     productionLines.value = response.data
   } catch (error) {
-    toast.error('Could not load production lines')
+    toast.error(t('workorders.toasts.linesFailed'))
     console.error('Error fetching production lines:', error)
   }
 }
@@ -1042,7 +1085,7 @@ const fetchProductionOrders = async () => {
     const response = await axios.get(PRODUCTION_ORDERS_ENDPOINT)
     productionOrders.value = response.data
   } catch (error) {
-    toast.error('Could not load production orders')
+    toast.error(t('workorders.toasts.ordersFailed'))
     console.error('Error fetching production orders:', error)
   }
 }
@@ -1050,13 +1093,13 @@ const fetchProductionOrders = async () => {
 const getProductionOrderName = (id?: number | null) => {
   if (!id) return '—'
   const order = productionOrders.value.find((o) => o.id === id)
-  return order ? order.order_name : `#${id}`
+  return order ? pickLocalized(order.order_name, order.order_name_ar) : `#${id}`
 }
 
 const getProductionLineName = (id?: number | null) => {
   if (!id) return '—'
   const line = productionLines.value.find((l) => l.id === id)
-  return line ? line.line_name : `#${id}`
+  return line ? pickLocalized(line.line_name, line.line_name_ar) : `#${id}`
 }
 
 const findInstruction = (id?: number | string | null) => {
@@ -1067,7 +1110,7 @@ const findInstruction = (id?: number | string | null) => {
 
 const getInstructionTitle = (id?: number | string | null) => {
   const instruction = findInstruction(id)
-  if (instruction) return instruction.title
+  if (instruction) return pickLocalized(instruction.title, instruction.title_ar)
   return id ? `#${id}` : '—'
 }
 
@@ -1089,8 +1132,15 @@ const previewProductionOrder = computed(() => {
 
 const previewInstruction = computed(() => findInstruction(previewInstructionId.value))
 
+const previewTitle = computed(() =>
+  pickLocalized(previewInstruction.value?.title, previewInstruction.value?.title_ar),
+)
+
 const previewSteps = computed(() => {
-  const steps = previewInstruction.value?.task_steps
+  const steps = pickLocalized(
+    previewInstruction.value?.task_steps,
+    previewInstruction.value?.task_steps_ar,
+  )
   if (!steps) return []
   return steps
     .split('\n')
@@ -1098,15 +1148,22 @@ const previewSteps = computed(() => {
     .filter((step) => step.length > 0)
 })
 
-const previewTools = computed(() => previewInstruction.value?.tools_required ?? '')
-const previewMaterials = computed(() => previewInstruction.value?.materials_required ?? '')
+const previewTools = computed(() =>
+  pickLocalized(previewInstruction.value?.tools_required, previewInstruction.value?.tools_required_ar),
+)
+const previewMaterials = computed(() =>
+  pickLocalized(
+    previewInstruction.value?.materials_required,
+    previewInstruction.value?.materials_required_ar,
+  ),
+)
 
 const fetchWorkInstructions = async () => {
   try {
     const response = await axios.get(WORK_INSTRUCTIONS_ENDPOINT)
     workInstructions.value = response.data
   } catch (error) {
-    toast.error('Could not load work instructions')
+    toast.error(t('workorders.toasts.instructionsFailed'))
     console.error('Error fetching work instructions:', error)
   }
 }

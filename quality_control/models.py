@@ -20,7 +20,10 @@ class Inspection(models.Model):
         max_length=20, choices=SEVERITY_CHOICES, blank=True, default='')
     affected_component = models.CharField(
         max_length=100, blank=True, default='')
+    defect_type_ar = models.CharField(max_length=255, blank=True, default='')
+    affected_component_ar = models.CharField(max_length=255, blank=True, default='')
     description = models.TextField(blank=True, default='')
+    description_ar = models.TextField(blank=True, default='')
     final_decision = models.CharField(max_length=20, choices=DECISION_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -43,6 +46,7 @@ class InspectionChecklist(models.Model):
     state = models.CharField(
         max_length=10, choices=STATE_CHOICES, blank=True, null=True)
     note = models.TextField(blank=True, null=True)
+    note_ar = models.TextField(blank=True, default='')
     photo = models.ImageField(upload_to='inspections/', blank=True, null=True)
 
 

@@ -9,7 +9,8 @@ from workflow.serializers import ProductionOrderSerializer, WorkflowSerializer, 
 class IssueListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Issue
-        fields = ['id', 'category', 'priority', 'affected_item', 'created_at']
+        fields = ['id', 'category', 'category_ar', 'priority', 'affected_item',
+                  'affected_item_ar', 'created_at']
 
 class IssueDetailSerializer(serializers.ModelSerializer):
     class Meta:
@@ -52,6 +53,7 @@ class ScheduledReportSerializer(serializers.ModelSerializer):
 
 class ProductionPerformanceReportSerializer(serializers.Serializer):
     production_line = serializers.CharField()
+    production_line_ar = serializers.CharField(required=False, allow_blank=True)
     total_orders = serializers.IntegerField(min_value=0)
     completed_orders = serializers.IntegerField(min_value=0)
     completion_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100)
@@ -94,7 +96,11 @@ class ProductionOrderStatusSerializer(serializers.Serializer):
         }
 class StageDurationSerializer(serializers.Serializer):
     workflow_name = serializers.CharField(source='workflow__name')
+    workflow_name_ar = serializers.CharField(
+        source='workflow__name_ar', required=False, allow_blank=True)
     stage_name = serializers.CharField(source='name')
+    stage_name_ar = serializers.CharField(
+        source='name_ar', required=False, allow_blank=True)
     avg_duration_minutes = serializers.FloatField(source='avg_duration')
     min_duration_minutes = serializers.IntegerField(source='min_duration')
     max_duration_minutes = serializers.IntegerField(source='max_duration')

@@ -1,0 +1,88 @@
+{
+  "productionSchedule": {
+    "searchLabel": "Search orders",
+    "searchPlaceholder": "Search order or product",
+    "filterStatus": "Filter by status",
+    "filterLine": "Filter by line",
+    "allLines": "All lines",
+    "lineOption": "Line {line}",
+    "refresh": "Refresh",
+    "loading": "Loading orders…",
+    "showing": "Showing {shown} of {total} order | Showing {shown} of {total} orders",
+    "units": "{count} unit | {count} units",
+    "clearFilters": "Clear filters",
+    "retry": "Retry",
+    "columns": {
+      "order": "Order",
+      "product": "Product",
+      "qty": "Qty",
+      "status": "Status",
+      "start": "Start",
+      "end": "End",
+      "line": "Line",
+      "priority": "Priority",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching orders",
+    "emptyMatchHint": "Try a different search term, status or line.",
+    "emptyTitle": "No scheduled orders",
+    "emptyHint": "Production orders appear here once they are scheduled to a line.",
+    "reschedule": "Reschedule",
+    "rescheduleTitle": "Reschedule order",
+    "currentSchedule": "Current schedule: {date}",
+    "orderLabel": "Order #{id}",
+    "fields": {
+      "start": "New start time",
+      "end": "New end time",
+      "reason": "Reason for reschedule",
+      "notes": "Additional notes",
+      "reasonHint": "Recorded with the order for traceability."
+    },
+    "placeholders": {
+      "selectReason": "Select a reason",
+      "notes": "Optional context for the change"
+    },
+    "reasons": {
+      "machine_breakdown": "Machine breakdown",
+      "material_shortage": "Material shortage",
+      "staff_unavailable": "Staff unavailable",
+      "power_outage": "Power outage",
+      "other": "Other"
+    },
+    "cancel": "Cancel",
+    "rescheduleSubmit": "Reschedule",
+    "stageProgress": "Stage progress",
+    "assignedTo": "Assigned to {team}",
+    "stages": {
+      "material_preparation": "Material preparation",
+      "assembly_process": "Assembly process"
+    },
+    "teams": {
+      "team_a": "Team A",
+      "team_b": "Team B"
+    },
+    "close": "Close",
+    "validation": {
+      "startRequired": "A new start time is required",
+      "endRequired": "A new end time is required",
+      "endAfterStart": "The end time must be after the start time",
+      "checkFields": "Check the highlighted fields",
+      "incomplete": "The new schedule is incomplete."
+    },
+    "rescheduledTitle": "Order rescheduled",
+    "rescheduledMessage": "Order #{id} now ends {date}.",
+    "rescheduleFailed": "Could not reschedule the order",
+    "nothingChanged": "Nothing was changed — please try again.",
+    "loadFailed": "Failed to load production orders.",
+    "unknownProduct": "Unknown product"
+  },
+  "enums": {
+    "rescheduleReason": {
+      "machine_breakdown": "Machine Breakdown",
+      "material_shortage": "Material Shortage",
+      "staff_unavailable": "Staff Unavailable",
+      "power_outage": "Power Outage",
+      "other": "Other"
+    }
+  }
+}

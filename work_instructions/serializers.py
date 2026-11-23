@@ -7,7 +7,7 @@ from workflow.models import ProductionLine, ProductionOrder  # Assuming Producti
 class WorkInstructionSerializer(serializers.ModelSerializer):
     class Meta:
         model = WorkInstruction
-        fields = ['id', 'title', 'task_steps', 'tools_required', 'materials_required', 'step_description', 'status']
+        fields = ['id', 'title', 'title_ar', 'task_steps', 'task_steps_ar', 'tools_required', 'tools_required_ar', 'materials_required', 'materials_required_ar', 'step_description', 'step_description_ar', 'status']
 
 
 class WorkOrderSerializer(serializers.ModelSerializer):
@@ -21,7 +21,7 @@ class WorkOrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WorkOrder
-        fields = ['id', 'name', 'quantity_required', 'due_date', 'priority', 'work_instruction', 'production_line', 'production_order']
+        fields = ['id', 'name', 'name_ar', 'quantity_required', 'due_date', 'priority', 'work_instruction', 'production_line', 'production_order']
     def create(self, validated_data):
         work_order = super().create(validated_data)
         work_instruction = work_order.work_instruction
@@ -39,6 +39,9 @@ class WorkOrderSerializer(serializers.ModelSerializer):
                     task_name=task.strip(),
                     required_tools=work_instruction.tools_required,
                     required_materials=work_instruction.materials_required,
+                    task_name_ar=task.strip(),
+                    required_tools_ar=work_instruction.tools_required_ar,
+                    required_materials_ar=work_instruction.materials_required_ar,
                     status='Not Started',
                     assigned_to=assigned_to
                 )
@@ -57,4 +60,4 @@ class JobCardSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = JobCard
-        fields = ['id', 'work_order', 'task_name', 'required_tools', 'required_materials', 'status', 'assigned_to']
+        fields = ['id', 'work_order', 'task_name', 'task_name_ar', 'required_tools', 'required_tools_ar', 'required_materials', 'required_materials_ar', 'status', 'assigned_to']

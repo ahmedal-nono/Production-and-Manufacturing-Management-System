@@ -98,6 +98,7 @@ class ProductionPerformanceReportAPI(APIView):
                         average_duration = timedelta(microseconds=average_duration)
                     report_data.append({
                         'production_line': line.line_name,
+                        'production_line_ar': line.line_name_ar,
                         'total_orders': total,
                         'completed_orders': completed,
                         'completion_rate': round(completed * 100.0 / total, 2) if total else 0,
@@ -196,7 +197,9 @@ class StageDurationReportAPI(APIView):
 
                 duration_data = queryset.values(
                     'workflow__name',
-                    'name'
+                    'workflow__name_ar',
+                    'name',
+                    'name_ar'
                 ).annotate(
                     avg_duration=Avg('duration'),
                     min_duration=Min('duration'),

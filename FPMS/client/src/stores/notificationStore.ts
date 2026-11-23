@@ -1,6 +1,8 @@
 import { reactive, computed } from 'vue'
 import axios from 'axios'
 import { notificationsUrl } from '@/api'
+import { hasMessage, translate } from '@/i18n'
+import { formatDateTime, formatTime } from '@/composables/useFormatters'
 
 type LocalNotification = {
   id: string
@@ -15,9 +17,25 @@ type LocalNotification = {
 type ServerNotification = {
   id: number
   message: string
+  code?: string | null
+  params?: Record<string, unknown> | null
   is_read: boolean
   created_at: string
   url: string | null
+}
+
+/**
+ * Stored notifications carry a stable `code` plus parameters so the UI can show
+ * them in the active language. Older rows without a code fall back to `message`.
+ */
+function notificationText(notification: ServerNotification): string {
+  if (notification.code) {
+    const key = `notifications.${notification.code}`
+    if (hasMessage(key)) {
+      return translate(key, notification.params ?? {})
+    }
+  }
+  return notification.message
 }
 
 const API_BASE = `${notificationsUrl}/`
@@ -43,7 +61,7 @@ const addNotification = (
     type,
     role,
     isRead: false,
-    time: new Date().toLocaleTimeString(),
+    time: formatTime(new Date()),
   })
 }
 
@@ -54,7 +72,7 @@ const fetchServerNotifications = async (userId: number | string): Promise<void> 
     const { data } = await axios.get(`${API_BASE}?user=${userId}`)
     state.server = Array.isArray(data) ? data : []
   } catch {
-    state.error = 'Failed to load notifications'
+    state.error = translate('notifications.loadFailed')
   } finally {
     state.loading = false
   }
@@ -81,11 +99,11 @@ const markAsRead = async (id: string | number): Promise<void> => {
 const notifications = computed(() => [
   ...state.server.map((n) => ({
     id: String(n.id),
-    title: n.message,
+    title: notificationText(n),
     body: n.url ?? '',
     type: 'info' as const,
     isRead: n.is_read,
-    time: new Date(n.created_at).toLocaleString(),
+    time: formatDateTime(n.created_at),
   })),
   ...state.local,
 ])

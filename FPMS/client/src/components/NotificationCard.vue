@@ -18,7 +18,7 @@
         class="inline-flex min-h-9 cursor-pointer items-center rounded-control bg-surface px-3 text-xs font-semibold text-info shadow-xs ring-1 ring-info/30 transition-colors hover:bg-surface-hover"
         @click.stop="markAsRead"
       >
-        Mark as read
+        {{ t('notifications.markRead') }}
       </button>
     </div>
   </div>
@@ -26,6 +26,9 @@
 
 <script setup lang="ts">
 import { defineProps, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   isRead: boolean

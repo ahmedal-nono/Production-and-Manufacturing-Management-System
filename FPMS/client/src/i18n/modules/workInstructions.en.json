@@ -1,0 +1,92 @@
+{
+  "workInstructions": {
+    "searchLabel": "Search work instructions",
+    "searchPlaceholder": "Search by title or keyword",
+    "filterStatus": "Filter by status",
+    "allStatuses": "All statuses",
+    "new": "New instruction",
+    "loading": "Loading work instructions…",
+    "showing": "Showing {shown} of {total} instruction | Showing {shown} of {total} instructions",
+    "clearFilters": "Clear filters",
+    "retry": "Retry",
+    "loadFailed": "Failed to load work instructions.",
+    "columns": {
+      "instruction": "Instruction",
+      "status": "Status",
+      "tools": "Tools required",
+      "steps": "Steps",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching instructions",
+    "emptyMatchHint": "Try a different search term or status.",
+    "emptyTitle": "No work instructions yet",
+    "emptyHint": "Work instructions describe the steps, tools and materials operators need.",
+    "noDescription": "No description",
+    "view": "View instruction",
+    "edit": "Edit instruction",
+    "delete": "Delete instruction",
+    "stepsCount": "{count} step | {count} steps",
+    "createTitle": "New work instruction",
+    "editTitle": "Edit work instruction",
+    "fields": {
+      "title": "Title",
+      "titleAr": "Title (Arabic)",
+      "status": "Status",
+      "description": "Overall description",
+      "descriptionAr": "Overall description (Arabic)",
+      "steps": "Step-by-step instructions",
+      "tools": "Tools required",
+      "materials": "Materials required",
+      "stepText": "Step text"
+    },
+    "placeholders": {
+      "title": "e.g. Brake system assembly",
+      "description": "What does this instruction cover?",
+      "step": "Describe this step",
+      "tools": "e.g. Saw, welder, torque wrench",
+      "materials": "e.g. Steel sheet, bolts, sealant"
+    },
+    "sections": {
+      "steps": "Step-by-step instructions",
+      "stepsHint": "Each step becomes a task when a work order uses this instruction.",
+      "addStep": "Add step",
+      "item": "Step {index}",
+      "remove": "Remove step {index}",
+      "translation": "Step text"
+    },
+    "viewTitle": "Work instruction",
+    "details": {
+      "steps": "Steps",
+      "tools": "Tools",
+      "materials": "Materials",
+      "noSteps": "No steps defined."
+    },
+    "cancel": "Cancel",
+    "saveChanges": "Save changes",
+    "create": "Create instruction",
+    "close": "Close",
+    "errors": {
+      "titleRequired": "Title is required",
+      "descriptionRequired": "Description is required",
+      "stepRequired": "Describe this step or remove it",
+      "stepsRequired": "Add at least one step with content.",
+      "toolsRequired": "Tools are required",
+      "materialsRequired": "Materials are required",
+      "checkFields": "Check the highlighted fields",
+      "missingDetails": "Some required details are missing."
+    },
+    "toasts": {
+      "loadFailed": "Could not load the instruction",
+      "tryAgain": "Please try again.",
+      "created": "Instruction created",
+      "updated": "Instruction updated",
+      "saveFailed": "Could not save the instruction",
+      "deleted": "Instruction deleted",
+      "deleteFailed": "Could not delete the instruction",
+      "restored": "It was restored — please try again."
+    },
+    "deleteTitle": "Delete work instruction?",
+    "deleteMessage": "{name} will be removed permanently.",
+    "deleteConfirm": "Delete instruction"
+  }
+}

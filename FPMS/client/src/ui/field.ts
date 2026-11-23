@@ -15,4 +15,4 @@ export const compactControlClasses =
  * Control styling with room for a leading icon. The `px-3` in `controlClasses`
  * would otherwise reset `padding-left`, so it is replaced rather than appended.
  */
-export const searchControlClasses = controlClasses.replace('px-3', 'pr-3 pl-9')
+export const searchControlClasses = controlClasses.replace('px-3', 'pe-3 ps-9')

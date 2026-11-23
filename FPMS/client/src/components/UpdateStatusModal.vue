@@ -1,24 +1,28 @@
 <template>
-  <Popup title="Update status" size="sm" :visible="visible" @update:visible="emit('close')">
+  <Popup :title="t('jobCards.updateTitle')" size="sm" :visible="visible" @update:visible="emit('close')">
     <div class="rounded-card border border-line bg-surface-muted/60 p-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
           <p class="font-mono text-xs text-fg-subtle">JC-{{ jobCard.id }}</p>
-          <p class="mt-0.5 truncate text-sm font-semibold text-fg">{{ jobCard.task_name }}</p>
+          <p class="mt-0.5 truncate text-sm font-semibold text-fg">
+          <LocalizedText :en="jobCard.task_name" :ar="jobCard.task_name_ar" />
+        </p>
         </div>
-        <Badge :tone="statusTone(jobCard.status)" dot>{{ jobCard.status }}</Badge>
+        <Badge :tone="statusTone(jobCard.status)" dot>
+          {{ enumLabel('jobCardStatus', jobCard.status) }}
+        </Badge>
       </div>
     </div>
 
     <div class="mt-4">
       <Field
-        label="New status"
+        :label="t('jobCards.newStatus')"
         html-for="job-card-new-status"
-        hint="The change is saved to the job card right away."
+        :hint="t('jobCards.newStatusHint')"
       >
         <select id="job-card-new-status" v-model="newStatus" :class="controlClasses">
-          <option v-for="status in statusOptions" :key="status" :value="status">
-            {{ status }}
+          <option v-for="status in statusOptions" :key="status.value" :value="status.value">
+            {{ status.label }}
           </option>
         </select>
       </Field>
@@ -35,9 +39,11 @@
 
     <template #footer>
       <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="secondary" :disabled="isLoading" @click="emit('close')">Cancel</Button>
+        <Button variant="secondary" :disabled="isLoading" @click="emit('close')">
+          {{ t('jobCards.cancel') }}
+        </Button>
         <Button :loading="isLoading" :disabled="newStatus === jobCard.status" @click="updateStatus">
-          Update status
+          {{ t('jobCards.updateStatus') }}
         </Button>
       </div>
     </template>
@@ -46,22 +52,28 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { AlertCircle } from '@lucide/vue'
 import Popup from '@/components/popup.vue'
 import Field from '@/ui/Field.vue'
 import Button from '@/ui/Button.vue'
 import Badge from '@/ui/Badge.vue'
+import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import notificationStore from '@/stores/notificationStore'
 import { baseApiUrl } from '@/api'
+import { enumLabel } from '@/i18n/helpers'
+
+const { t } = useI18n()
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
 interface JobCardForStatus {
   id: number
   task_name: string
+  task_name_ar?: string
   status: string
   required_tools?: string
   required_materials?: string
@@ -69,6 +81,7 @@ interface JobCardForStatus {
   work_order?: {
     id: number
     name: string
+    name_ar?: string
     quantity_required?: number
     due_date?: string | null
     priority?: string
@@ -86,7 +99,10 @@ const props = defineProps<{
 
 const emit = defineEmits(['close', 'status-updated'])
 
-const statusOptions = ['Not Started', 'In Progress', 'Completed']
+const statusOptions = ['Not Started', 'In Progress', 'Completed'].map((value) => ({
+  value,
+  label: enumLabel('jobCardStatus', value),
+}))
 const newStatus = ref(props.jobCard.status)
 const isLoading = ref(false)
 const errorMessage = ref('')
@@ -129,7 +145,13 @@ const updateStatus = async () => {
 
     emit('status-updated', data)
     emit('close')
-    toast.success('Job card updated', `JC-${props.jobCard.id} is now ${newStatus.value}`)
+    toast.success(
+      t('jobCards.updated'),
+      t('jobCards.updatedMessage', {
+        id: props.jobCard.id,
+        status: enumLabel('jobCardStatus', newStatus.value),
+      }),
+    )
   } catch (error: any) {
     console.error('Error updating job card status:', error)
     const data = error?.response?.data
@@ -141,8 +163,8 @@ const updateStatus = async () => {
                 `${field}: ${Array.isArray(messages) ? messages.join(', ') : String(messages)}`,
             )
             .join(' ')
-        : '') || 'Failed to update the job card status'
-    notificationStore.addNotification('Failed to update job card status.', 'error', 'manager')
+        : '') || t('jobCards.updateFailed')
+    notificationStore.addNotification(t('jobCards.updateFailedNotification'), 'error', 'manager')
   } finally {
     isLoading.value = false
   }

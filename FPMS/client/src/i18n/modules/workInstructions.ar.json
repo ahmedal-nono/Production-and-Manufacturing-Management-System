@@ -1,0 +1,92 @@
+{
+  "workInstructions": {
+    "searchLabel": "البحث في تعليمات العمل",
+    "searchPlaceholder": "ابحث بالعنوان أو الكلمة المفتاحية",
+    "filterStatus": "التصفية حسب الحالة",
+    "allStatuses": "كل الحالات",
+    "new": "تعليمات جديدة",
+    "loading": "جارٍ تحميل تعليمات العمل…",
+    "showing": "عرض {shown} من {total} تعليمات | عرض {shown} من {total} تعليمات",
+    "clearFilters": "مسح عوامل التصفية",
+    "retry": "إعادة المحاولة",
+    "loadFailed": "تعذّر تحميل تعليمات العمل.",
+    "columns": {
+      "instruction": "تعليمات العمل",
+      "status": "الحالة",
+      "tools": "الأدوات المطلوبة",
+      "steps": "الخطوات",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد تعليمات مطابقة",
+    "emptyMatchHint": "جرّب كلمة بحث أو حالة مختلفة.",
+    "emptyTitle": "لا توجد تعليمات عمل بعد",
+    "emptyHint": "تصف تعليمات العمل الخطوات والأدوات والمواد التي يحتاجها المشغّلون.",
+    "noDescription": "لا يوجد وصف",
+    "view": "عرض التعليمات",
+    "edit": "تعديل التعليمات",
+    "delete": "حذف التعليمات",
+    "stepsCount": "{count} خطوة | {count} خطوات",
+    "createTitle": "تعليمات عمل جديدة",
+    "editTitle": "تعديل تعليمات العمل",
+    "fields": {
+      "title": "العنوان",
+      "titleAr": "العنوان (بالعربية)",
+      "status": "الحالة",
+      "description": "الوصف العام",
+      "descriptionAr": "الوصف العام (بالعربية)",
+      "steps": "خطوات التعليمات",
+      "tools": "الأدوات المطلوبة",
+      "materials": "المواد المطلوبة",
+      "stepText": "نص الخطوة"
+    },
+    "placeholders": {
+      "title": "مثال: تجميع نظام الفرامل",
+      "description": "ماذا تغطّي هذه التعليمات؟",
+      "step": "صِف هذه الخطوة",
+      "tools": "مثال: منشار، لحّام، مفتاح عزم",
+      "materials": "مثال: صفيحة فولاذ، مسامير، مادة عزل"
+    },
+    "sections": {
+      "steps": "خطوات التعليمات",
+      "stepsHint": "تُصبح كل خطوة مهمة عندما يستخدم أمر عمل هذه التعليمات.",
+      "addStep": "إضافة خطوة",
+      "item": "الخطوة {index}",
+      "remove": "حذف الخطوة {index}",
+      "translation": "نص الخطوة"
+    },
+    "viewTitle": "تعليمات العمل",
+    "details": {
+      "steps": "الخطوات",
+      "tools": "الأدوات",
+      "materials": "المواد",
+      "noSteps": "لا توجد خطوات محددة."
+    },
+    "cancel": "إلغاء",
+    "saveChanges": "حفظ التغييرات",
+    "create": "إنشاء التعليمات",
+    "close": "إغلاق",
+    "errors": {
+      "titleRequired": "العنوان مطلوب",
+      "descriptionRequired": "الوصف مطلوب",
+      "stepRequired": "صِف هذه الخطوة أو احذفها",
+      "stepsRequired": "أضف خطوة واحدة على الأقل بمحتوى.",
+      "toolsRequired": "الأدوات مطلوبة",
+      "materialsRequired": "المواد مطلوبة",
+      "checkFields": "راجع الحقول المميّزة",
+      "missingDetails": "هناك تفاصيل مطلوبة ناقصة."
+    },
+    "toasts": {
+      "loadFailed": "تعذّر تحميل التعليمات",
+      "tryAgain": "يرجى المحاولة مرة أخرى.",
+      "created": "تم إنشاء التعليمات",
+      "updated": "تم تحديث التعليمات",
+      "saveFailed": "تعذّر حفظ التعليمات",
+      "deleted": "تم حذف التعليمات",
+      "deleteFailed": "تعذّر حذف التعليمات",
+      "restored": "تمت استعادتها — يرجى المحاولة مرة أخرى."
+    },
+    "deleteTitle": "حذف تعليمات العمل؟",
+    "deleteMessage": "سيُحذف {name} نهائيًا.",
+    "deleteConfirm": "حذف التعليمات"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "productionLines": {
+    "searchLabel": "Search production lines",
+    "searchPlaceholder": "Search name, shift or work center",
+    "filterStatus": "Filter by status",
+    "new": "New line",
+    "loading": "Loading production lines…",
+    "showing": "Showing {shown} of {total} line | Showing {shown} of {total} lines",
+    "activeSuffix": " · {count} active",
+    "clearFilters": "Clear filters",
+    "retry": "Retry",
+    "columns": {
+      "line": "Line",
+      "status": "Status",
+      "capacity": "Capacity",
+      "shift": "Shift",
+      "oee": "OEE target",
+      "maintenance": "Maintenance",
+      "workCenters": "Work centers",
+      "actions": "Actions"
+    },
+    "emptyMatchTitle": "No matching production lines",
+    "emptyMatchHint": "Try a different search term or status.",
+    "emptyTitle": "No production lines",
+    "emptyHint": "Production lines group the work centers and shifts that build each order.",
+    "noWorkCenters": "No work centers",
+    "shiftSuffix": "{shift} shift",
+    "maintenanceSuffix": "{schedule} maintenance",
+    "editLabel": "Edit {name}",
+    "deleteLabel": "Delete {name}",
+    "editTitle": "Edit production line",
+    "createTitle": "New production line",
+    "fields": {
+      "name": "Line name",
+      "status": "Status",
+      "capacity": "Capacity limit",
+      "capacityHint": "Units this line can run per shift.",
+      "oee": "OEE target",
+      "oeeHint": "Overall equipment effectiveness, 0–100%.",
+      "maintenance": "Maintenance schedule",
+      "shift": "Preferred shift",
+      "workCenters": "Work centers",
+      "workCentersHint": "Pick the work centers this line can route work to.",
+      "loadingWorkCenters": "Loading work centers…",
+      "noWorkCenters": "No work centers available yet."
+    },
+    "placeholders": {
+      "name": "Electronics Assembly",
+      "capacity": "50",
+      "oee": "90"
+    },
+    "saveChanges": "Save changes",
+    "create": "Create line",
+    "created": "Production line created",
+    "updated": "Production line updated",
+    "deleted": "Production line deleted",
+    "loadFailed": "Failed to load production lines.",
+    "workCentersFailed": "Could not load work centers.",
+    "saveFailed": "Could not save the production line",
+    "deleteTitle": "Delete production line?",
+    "deleteMessage": "“{name}” will be removed permanently.",
+    "deleteConfirm": "Delete line",
+    "deleteFailed": "Could not delete the production line",
+    "deleteRestored": "It was restored — please try again.",
+    "errors": {
+      "nameRequired": "Line name is required",
+      "capacityRequired": "Capacity limit is required",
+      "capacityWhole": "Enter a whole number of at least 1",
+      "oeeRequired": "OEE target is required",
+      "oeeRange": "Enter a whole number between 0 and 100",
+      "checkFields": "Check the highlighted fields",
+      "checkFieldsHint": "Some required details are missing."
+    }
+  },
+  "enums": {
+    "shift": {
+      "evening": "Evening"
+    },
+    "activeStatus": {
+      "maintenance": "Maintenance"
+    },
+    "maintenance": {
+      "weekly": "Weekly",
+      "bi_weekly": "Bi-weekly",
+      "monthly": "Monthly"
+    }
+  }
+}

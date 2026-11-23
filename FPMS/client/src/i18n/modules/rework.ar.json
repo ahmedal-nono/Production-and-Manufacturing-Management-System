@@ -1,0 +1,59 @@
+{
+  "rework": {
+    "searchLabel": "البحث في طلبات إعادة العمل",
+    "searchPlaceholder": "ابحث بأمر العمل أو المنتج أو المكوّن",
+    "filterStatus": "التصفية حسب الحالة",
+    "filterDefect": "التصفية حسب نوع العيب",
+    "filterDate": "التصفية حسب تاريخ آخر تحديث",
+    "allStatuses": "كل الحالات",
+    "allDefectTypes": "كل أنواع العيوب",
+    "loading": "جارٍ تحميل طلبات إعادة العمل…",
+    "showing": "عرض {shown} من {total} طلب | عرض {shown} من {total} طلبات",
+    "summary": "· {open} مفتوح · {completed} مكتمل",
+    "clearFilters": "مسح عوامل التصفية",
+    "retry": "إعادة المحاولة",
+    "loadFailed": "تعذّر تحميل طلبات إعادة العمل.",
+    "columns": {
+      "rework": "إعادة العمل",
+      "workOrder": "أمر العمل",
+      "defectType": "نوع العيب",
+      "component": "المكوّن",
+      "assignedTo": "مُسند إلى",
+      "updated": "آخر تحديث",
+      "status": "الحالة",
+      "actions": "الإجراءات"
+    },
+    "emptyMatchTitle": "لا توجد طلبات مطابقة",
+    "emptyMatchHint": "جرّب بحثًا أو حالة أو نوع عيب أو تاريخًا مختلفًا.",
+    "emptyTitle": "لا توجد طلبات إعادة عمل",
+    "emptyHint": "تظهر الطلبات هنا عند إعادة فحص جودة إلى إعادة العمل.",
+    "noComponent": "لم يُسجَّل مكوّن",
+    "noProduct": "لا يوجد منتج",
+    "noDefectType": "لا يوجد نوع عيب",
+    "unassigned": "غير مُسند",
+    "assignAria": "إسناد إعادة العمل {id}",
+    "markCompleteAria": "إتمام إعادة العمل {id}",
+    "reopenAria": "إعادة فتح إعادة العمل {id}",
+    "markComplete": "تعيين كمكتمل",
+    "reopen": "إعادة فتح الطلب",
+    "nobody": "لا أحد بعد",
+    "assignedTo": "مُسند إلى",
+    "toasts": {
+      "completed": "تم إتمام إعادة العمل",
+      "reopened": "تمت إعادة فتح إعادة العمل",
+      "statusFailed": "تعذّر تحديث إعادة العمل",
+      "statusRestored": "تمت استعادة الحالة السابقة.",
+      "assigned": "تم إسناد إعادة العمل",
+      "unassigned": "أُلغي إسناد إعادة العمل",
+      "assignFailed": "تعذّر تحديث الإسناد",
+      "tryAgain": "يرجى المحاولة مرة أخرى."
+    },
+    "assignedToNobody": "مُسند إلى {name}"
+  },
+  "enums": {
+    "reworkStatus": {
+      "open": "مفتوح",
+      "completed": "مكتمل"
+    }
+  }
+}

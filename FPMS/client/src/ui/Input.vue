@@ -8,13 +8,14 @@
     <div class="relative">
       <span
         v-if="$slots.prefix"
-        class="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-fg-subtle"
+        class="pointer-events-none absolute inset-y-0 start-0 grid w-11 place-items-center text-fg-subtle"
       >
         <slot name="prefix" />
       </span>
 
       <input
         :id="fieldId"
+        :dir="dir"
         :name="name"
         :type="type"
         :value="modelValue ?? ''"
@@ -34,8 +35,8 @@
           'focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none',
           'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-subtle',
           'read-only:bg-surface-muted',
-          $slots.prefix ? 'pl-11' : 'pl-3',
-          $slots.suffix ? 'pr-11' : 'pr-3',
+          $slots.prefix ? 'ps-11' : 'ps-3',
+          $slots.suffix ? 'pe-11' : 'pe-3',
           isInvalid
             ? 'border-danger focus:border-danger focus:ring-danger/25'
             : 'border-line-strong hover:border-fg-subtle',
@@ -43,7 +44,7 @@
         @input="onInput"
       />
 
-      <span v-if="$slots.suffix" class="absolute inset-y-0 right-0 grid w-11 place-items-center">
+      <span v-if="$slots.suffix" class="absolute inset-y-0 end-0 grid w-11 place-items-center">
         <slot name="suffix" />
       </span>
     </div>
@@ -69,6 +70,7 @@ const props = withDefaults(
     id?: string
     name?: string
     type?: 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date'
+    dir?: 'ltr' | 'rtl' | 'auto'
     placeholder?: string
     autocomplete?: string
     inputmode?: 'text' | 'email' | 'numeric' | 'tel' | 'url' | 'search'

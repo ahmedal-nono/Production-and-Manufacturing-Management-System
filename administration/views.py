@@ -634,9 +634,18 @@ class UserViewSet(viewsets.ModelViewSet):
                 
         return response
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=['get', 'patch'])
     def me(self, request):
         if request.user.is_authenticated:
+            if request.method == 'PATCH':
+                language = request.data.get('preferred_language')
+                if language not in ('ar', 'en'):
+                    return Response(
+                        {'preferred_language': ['Use "ar" or "en".']},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                request.user.preferred_language = language
+                request.user.save(update_fields=['preferred_language'])
             return Response(UserSerializer(request.user).data)
         return Response({'error': 'Not authenticated'}, status=401)
 

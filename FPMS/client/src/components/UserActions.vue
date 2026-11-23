@@ -1,11 +1,11 @@
 <template>
   <div class="flex items-center gap-0.5 sm:gap-1">
     <!-- Notifications -->
-    <IconButton label="Notifications" @click="openNotifications">
+    <IconButton :label="t('topbar.notifications')" @click="openNotifications">
       <Bell class="size-5" aria-hidden="true" />
       <span
         v-if="notificationStore.unreadCount"
-        class="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-danger-strong px-1 text-xs leading-4 font-semibold text-white"
+        class="absolute -top-0.5 -end-0.5 grid min-w-4 place-items-center rounded-full bg-danger-strong px-1 text-xs leading-4 font-semibold text-white"
       >
         {{ notificationStore.unreadCount > 9 ? '9+' : notificationStore.unreadCount }}
       </span>
@@ -22,12 +22,12 @@
         @click="menuOpen = !menuOpen"
       >
         <Avatar :name="displayName" :src="avatarUrl" size="sm" />
-        <span class="hidden text-left xl:block">
+        <span class="hidden text-start xl:block">
           <span class="block max-w-[150px] truncate text-sm font-medium text-fg">
             {{ displayName }}
           </span>
           <span class="block max-w-[150px] truncate text-xs text-fg-subtle">
-            {{ user?.role || 'Member' }}
+            {{ user?.role ? roleLabel(user.role) : t('profile.member') }}
           </span>
         </span>
         <ChevronDown
@@ -41,8 +41,8 @@
         <div
           v-if="menuOpen"
           role="menu"
-          aria-label="Account menu"
-          class="absolute right-0 z-40 mt-2 w-64 origin-top-right rounded-card border border-line bg-surface p-1.5 shadow-pop"
+          :aria-label="t('profile.accountMenu')"
+          class="absolute end-0 z-40 mt-2 w-64 origin-top rounded-card border border-line bg-surface p-1.5 shadow-pop"
         >
           <div class="mb-1 border-b border-line px-3 py-2">
             <p class="truncate text-sm font-semibold text-fg">{{ displayName }}</p>
@@ -70,14 +70,14 @@
             @click="logout"
           >
             <LogOut class="size-4 shrink-0" aria-hidden="true" />
-            Sign out
+            {{ t('nav.signOut') }}
           </button>
         </div>
       </Transition>
     </div>
 
     <!-- Notifications dialog -->
-    <Popup v-model:visible="showNotifications" title="Notifications" size="md">
+    <Popup v-model:visible="showNotifications" :title="t('notifications.title')" size="md">
       <div v-if="notificationStore.state.loading" class="space-y-3">
         <Skeleton variant="block" height="h-20" />
         <Skeleton variant="block" height="h-20" />
@@ -90,8 +90,8 @@
 
       <div v-else-if="!notificationStore.notifications.length" class="py-10 text-center">
         <Bell class="mx-auto size-8 text-fg-subtle" aria-hidden="true" />
-        <p class="mt-3 text-sm font-medium text-fg">You're all caught up</p>
-        <p class="mt-1 text-sm text-fg-muted">New notifications will appear here.</p>
+        <p class="mt-3 text-sm font-medium text-fg">{{ t('profile.notificationsEmptyTitle') }}</p>
+        <p class="mt-1 text-sm text-fg-muted">{{ t('profile.notificationsEmptyHint') }}</p>
       </div>
 
       <div v-else class="space-y-3">
@@ -109,7 +109,7 @@
     </Popup>
 
     <!-- Profile picture dialog -->
-    <Popup v-model:visible="showProfile" title="Profile settings" size="sm">
+    <Popup v-model:visible="showProfile" :title="t('topbar.profile')" size="sm">
       <div class="flex flex-col items-center gap-4">
         <Avatar
           :name="displayName"
@@ -129,7 +129,7 @@
         <div class="flex w-full flex-col gap-2 sm:flex-row">
           <Button variant="secondary" block @click="triggerFileInput">
             <template #icon><ImagePlus class="size-4" aria-hidden="true" /></template>
-            Choose image
+            {{ t('profile.chooseImage') }}
           </Button>
           <Button
             block
@@ -137,7 +137,7 @@
             :loading="isUpdatingProfile"
             @click="updateProfilePicture"
           >
-            Save image
+            {{ t('profile.saveImage') }}
           </Button>
         </div>
 
@@ -149,31 +149,31 @@
         </p>
 
         <p class="w-full text-xs text-fg-subtle">
-          JPG or PNG. A square image of at least 256px looks best.
+          {{ t('profile.imageHint') }}
         </p>
       </div>
     </Popup>
 
     <!-- Password dialog -->
-    <Popup v-model:visible="showPassword" title="Change password" size="sm">
+    <Popup v-model:visible="showPassword" :title="t('profile.changePassword')" size="sm">
       <form class="space-y-4" @submit.prevent="changePassword">
         <Input
           id="current-password"
           v-model="currentPassword"
           type="password"
-          label="Current password"
+          :label="t('profile.currentPassword')"
           autocomplete="current-password"
-          placeholder="Enter current password"
+          :placeholder="t('profile.currentPlaceholder')"
           required
         />
         <Input
           id="new-password"
           v-model="newPassword"
           type="password"
-          label="New password"
-          hint="At least 8 characters."
+          :label="t('profile.newPassword')"
+          :hint="t('profile.passwordHint')"
           autocomplete="new-password"
-          placeholder="Enter new password"
+          :placeholder="t('profile.newPlaceholder')"
           :minlength="8"
           required
         />
@@ -181,15 +181,15 @@
           id="confirm-password"
           v-model="confirmPassword"
           type="password"
-          label="Confirm new password"
+          :label="t('profile.confirmPassword')"
           autocomplete="new-password"
-          placeholder="Repeat new password"
+          :placeholder="t('profile.confirmPlaceholder')"
           :minlength="8"
           required
           :error="passwordError"
         />
 
-        <Button type="submit" block :loading="isChangingPassword">Update password</Button>
+        <Button type="submit" block :loading="isChangingPassword">{{ t('profile.updatePassword') }}</Button>
 
         <p v-if="passwordSuccess" class="text-sm text-success" role="status">{{ passwordSuccess }}</p>
         <p v-if="passwordApiError" class="text-sm text-danger" role="alert">
@@ -199,30 +199,30 @@
     </Popup>
 
     <!-- Security question dialog -->
-    <Popup v-model:visible="showSecurity" title="Security question" size="sm">
+    <Popup v-model:visible="showSecurity" :title="t('profile.securityQuestion')" size="sm">
       <form class="space-y-4" @submit.prevent="updateSecurityQuestion">
         <div>
           <label for="security-question" class="mb-1.5 block text-sm font-medium text-fg">
-            Security question
+            {{ t('profile.securityQuestion') }}
           </label>
           <select
             id="security-question"
             v-model="selectedSecurityQuestion"
             class="h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-sm text-fg shadow-xs focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none"
           >
-            <option value="" disabled>Select a security question</option>
-            <option value="pet">What's your pet's name?</option>
-            <option value="city">What city were you born in?</option>
-            <option value="mother_maiden">Mother's maiden name?</option>
-            <option value="school">First school name?</option>
+            <option value="" disabled>{{ t('profile.selectQuestion') }}</option>
+            <option value="pet">{{ t('profile.questions.pet') }}</option>
+            <option value="city">{{ t('profile.questions.city') }}</option>
+            <option value="mother_maiden">{{ t('profile.questions.mother_maiden') }}</option>
+            <option value="school">{{ t('profile.questions.school') }}</option>
           </select>
         </div>
 
         <Input
           id="security-answer"
           v-model="securityAnswer"
-          label="Answer"
-          placeholder="Enter your answer"
+          :label="t('profile.answer')"
+          :placeholder="t('profile.answerPlaceholder')"
         />
 
         <Button
@@ -231,7 +231,7 @@
           :disabled="!selectedSecurityQuestion || !securityAnswer"
           :loading="isUpdatingSecurity"
         >
-          Save security question
+          {{ t('profile.saveSecurity') }}
         </Button>
 
         <p v-if="securityMessage" class="text-sm text-success" role="status">
@@ -245,6 +245,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
+import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
 import {
@@ -266,6 +267,7 @@ import Skeleton from '@/ui/Skeleton.vue'
 import { useUserStore } from '@/stores/user'
 import notificationStore from '@/stores/notificationStore'
 import { apiOrigin } from '@/api'
+import { roleLabel } from '@/i18n/helpers'
 
 interface ProfileData {
   profile_pic: string | null
@@ -279,6 +281,7 @@ interface MenuItem {
   action: () => void
 }
 
+const { t } = useI18n()
 const userStore = useUserStore()
 const router = useRouter()
 
@@ -299,11 +302,15 @@ const showProfile = ref(false)
 const showPassword = ref(false)
 const showSecurity = ref(false)
 
-const menuItems: MenuItem[] = [
-  { label: 'Profile picture', icon: UserRound, action: () => (showProfile.value = true) },
-  { label: 'Change password', icon: KeyRound, action: () => (showPassword.value = true) },
-  { label: 'Security question', icon: ShieldQuestion, action: () => (showSecurity.value = true) },
-]
+const menuItems = computed<MenuItem[]>(() => [
+  { label: t('profile.picture'), icon: UserRound, action: () => (showProfile.value = true) },
+  { label: t('profile.changePassword'), icon: KeyRound, action: () => (showPassword.value = true) },
+  {
+    label: t('profile.securityQuestion'),
+    icon: ShieldQuestion,
+    action: () => (showSecurity.value = true),
+  },
+])
 
 function runMenuItem(item: MenuItem) {
   menuOpen.value = false
@@ -381,11 +388,11 @@ async function updateProfilePicture() {
     selectedFile.value = null
     if (fileInput.value) fileInput.value.value = ''
 
-    profileMessage.value = 'Profile picture updated successfully.'
+    profileMessage.value = t('profile.pictureUpdated')
     setTimeout(() => (profileMessage.value = ''), 4000)
   } catch (error) {
     console.error('Error updating profile picture:', error)
-    profileError.value = 'Failed to update profile picture.'
+    profileError.value = t('profile.pictureFailed')
     setTimeout(() => (profileError.value = ''), 4000)
   } finally {
     isUpdatingProfile.value = false
@@ -409,23 +416,23 @@ async function changePassword() {
   passwordSuccess.value = ''
 
   if (!userId.value) {
-    passwordApiError.value = 'You must be signed in to change your password.'
+    passwordApiError.value = t('profile.mustSignIn')
     return
   }
   if (!currentPassword.value) {
-    passwordError.value = 'Current password is required.'
+    passwordError.value = t('profile.currentRequired')
     return
   }
   if (!newPassword.value) {
-    passwordError.value = 'New password is required.'
+    passwordError.value = t('profile.newRequired')
     return
   }
   if (newPassword.value !== confirmPassword.value) {
-    passwordError.value = 'New passwords do not match.'
+    passwordError.value = t('profile.passwordMismatch')
     return
   }
   if (newPassword.value.length < 8) {
-    passwordError.value = 'Password must be at least 8 characters.'
+    passwordError.value = t('profile.passwordTooShort')
     return
   }
 
@@ -445,7 +452,7 @@ async function changePassword() {
       },
     )
 
-    passwordSuccess.value = 'Password changed successfully.'
+    passwordSuccess.value = t('profile.passwordChanged')
     currentPassword.value = ''
     newPassword.value = ''
     confirmPassword.value = ''
@@ -457,7 +464,7 @@ async function changePassword() {
     } else if (error.response?.data?.new_password) {
       passwordError.value = error.response.data.new_password.join(' ')
     } else {
-      passwordApiError.value = error.response?.data?.detail || 'Failed to change password.'
+      passwordApiError.value = error.response?.data?.detail || t('profile.passwordFailed')
     }
   } finally {
     isChangingPassword.value = false
@@ -494,11 +501,11 @@ async function updateSecurityQuestion() {
         },
       },
     )
-    securityMessage.value = 'Security question updated successfully.'
+    securityMessage.value = t('profile.securityUpdated')
     setTimeout(() => (securityMessage.value = ''), 4000)
   } catch (error) {
     console.error('Error updating security question:', error)
-    securityError.value = 'Failed to update security question.'
+    securityError.value = t('profile.securityFailed')
     setTimeout(() => (securityError.value = ''), 4000)
   } finally {
     isUpdatingSecurity.value = false

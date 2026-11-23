@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import notificationStore from '@/stores/notificationStore'
 import { useWorkflowsStore } from '@/stores/useWorkflows'
+import { translate } from '@/i18n'
 
 interface QualityInspection {
   id: string
@@ -47,9 +48,17 @@ export const useQualityInspectionsStore = defineStore('qualityInspections', {
       try {
         await delay(1500) // Simulate API delay
         this.inspections.push(inspection)
-        notificationStore.addNotification('Inspection created successfully!', 'success', 'manager')
+        notificationStore.addNotification(
+          translate('notifications.inspectionCreated'),
+          'success',
+          'manager',
+        )
       } catch (error) {
-        notificationStore.addNotification('Failed to create inspection.', 'error', 'manager')
+        notificationStore.addNotification(
+          translate('notifications.inspectionCreateFailed'),
+          'error',
+          'manager',
+        )
         throw error
       }
     },

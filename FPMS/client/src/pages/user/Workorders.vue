@@ -1,9 +1,6 @@
 <template>
   <div>
-    <PageHeader
-      title="Workorders"
-      description="Work orders, job cards and the instructions operators follow on the floor."
-    />
+    <PageHeader :title="t('workordersPage.title')" :description="t('workordersPage.description')" />
 
     <Tabs :items="tabs" :model-value="current" @update:model-value="setTab" />
 
@@ -24,22 +21,24 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import PageHeader from '@/layouts/PageHeader.vue'
 import Tabs from '@/ui/Tabs.vue'
 import { useTabQuery } from '@/composables/useTabQuery'
 import type { TabItem } from '@/ui/tabs'
 
-const tabs: TabItem[] = [
-  { label: 'Work orders', value: 'work-orders' },
-  { label: 'Job cards', value: 'job-cards' },
-  { label: 'Instructions', value: 'instructions' },
-]
+const { t } = useI18n()
 
-const { current, setTab } = useTabQuery(
-  tabs.map((tab) => tab.value!),
-  'work-orders',
-)
+const TAB_VALUES = ['work-orders', 'job-cards', 'instructions'] as const
+
+const tabs = computed<TabItem[]>(() => [
+  { label: t('workordersPage.tabs.workOrders'), value: 'work-orders' },
+  { label: t('workordersPage.tabs.jobCards'), value: 'job-cards' },
+  { label: t('workordersPage.tabs.instructions'), value: 'instructions' },
+])
+
+const { current, setTab } = useTabQuery([...TAB_VALUES], 'work-orders')
 
 const WorkordersPopup = defineAsyncComponent(
   () => import('@/components/WorkordersPopup.vue'),
