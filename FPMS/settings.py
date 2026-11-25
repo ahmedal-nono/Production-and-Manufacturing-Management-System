@@ -5,6 +5,31 @@ import os
 from datetime import timedelta
 # settings.py
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _load_dotenv(path):
+    """Load ``KEY=VALUE`` lines from a local .env file (no extra packages).
+
+    Real environment variables win, so deployment settings always override the
+    developer's file.
+    """
+    try:
+        with open(path, encoding='utf-8') as handle:
+            for raw_line in handle:
+                line = raw_line.strip()
+                if not line or line.startswith('#') or '=' not in line:
+                    continue
+                key, value = line.split('=', 1)
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                if key:
+                    os.environ.setdefault(key, value)
+    except FileNotFoundError:
+        pass
+
+
+_load_dotenv(os.path.join(BASE_DIR, '.env'))
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 # BACKUP_ROOT = os.path.join(BASE_DIR, 'backups')
@@ -145,11 +170,14 @@ else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.environ.get('DB_NAME', 'FPMSdb'),
+            'NAME': os.environ.get('DB_NAME', 'fpms'),
             'USER': os.environ.get('DB_USER', 'root'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', 'root'),
-            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
             'PORT': os.environ.get('DB_PORT', '3306'),
+            # Django still defaults the client to utf8mb3; use utf8mb4 so
+            # Arabic text and emoji round-trip safely.
+            'OPTIONS': {'charset': 'utf8mb4'},
             # Reuse database connections instead of opening one per request.
             'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
             'CONN_HEALTH_CHECKS': True,

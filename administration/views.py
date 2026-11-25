@@ -25,6 +25,7 @@ import os
 import subprocess
 from pathlib import Path
 from .permissions import IsProductionManager, IsSameUserOrManager, IsAdminRole
+from .mysql_tools import mysql_binary, mysql_env
 from datetime import datetime
 import subprocess
 from .models import BackupConfig, BackupRecord, Department, SystemSetting, HealthMetric, Role, UserProfile, RumMetric, BackgroundJob, BrandingSettings
@@ -47,8 +48,7 @@ class RoleViewSet(viewsets.ModelViewSet):
     queryset = Role.objects.all()
     serializer_class = RoleSerializer
     permission_classes = [IsAdminRole]
-MARIADB_BIN_PATH = r"C:\Program Files\MariaDB 11.6\bin"
-MYSQLDUMP_PATH = os.path.join(MARIADB_BIN_PATH, "mysqldump.exe")
+
 class BackupRecordViewSet(viewsets.ModelViewSet):
     serializer_class = BackupRecordSerializer
     queryset = BackupRecord.objects.all()
@@ -85,19 +85,19 @@ class BackupRecordViewSet(viewsets.ModelViewSet):
         db_settings = settings.DATABASES['default']
         
         command = [
-            MYSQLDUMP_PATH,
+            mysql_binary('mysqldump.exe'),
             f"--user={db_settings['USER']}",
-            f"--password={db_settings['PASSWORD']}",
             f"--host={db_settings['HOST']}",
-            f"--port={db_settings.get('PORT', '3306')}",
+            f"--port={db_settings.get('PORT') or '3306'}",
+            '--single-transaction',
+            '--no-tablespaces',
+            '--default-character-set=utf8mb4',
             db_settings['NAME'],
-            f"--result-file={backup_path}"
+            f"--result-file={backup_path}",
         ]
-        
+
         try:
-            # Set the PATH environment variable temporarily
-            env = os.environ.copy()
-            env['PATH'] = f"{MARIADB_BIN_PATH};{env['PATH']}"
+            env = mysql_env(db_settings)
             
             result = subprocess.run(
                 command,
@@ -180,26 +180,16 @@ class BackupRecordViewSet(viewsets.ModelViewSet):
                 )
 
             db_settings = settings.DATABASES['default']
-            mysql_path = r"C:\Program Files\MariaDB 11.6\bin\mysql.exe"
-            
-            # Method 1: Using command list with shell=False (recommended)
-            command = [
-                mysql_path,
-                f"--user={db_settings['USER']}",
-                f"--password={db_settings['PASSWORD']}",
-                f"--host={db_settings['HOST']}",
-                db_settings['NAME'],
-                f"--execute=source {file_path}"
-            ]
 
-            # Method 2: Alternative approach using file input
-            # command = [
-            #     mysql_path,
-            #     f"--user={db_settings['USER']}",
-            #     f"--password={db_settings['PASSWORD']}",
-            #     f"--host={db_settings['HOST']}",
-            #     db_settings['NAME']
-            # ]
+            command = [
+                mysql_binary('mysql.exe'),
+                f"--user={db_settings['USER']}",
+                f"--host={db_settings['HOST']}",
+                f"--port={db_settings.get('PORT') or '3306'}",
+                '--default-character-set=utf8mb4',
+                db_settings['NAME'],
+                f"--execute=source {file_path}",
+            ]
 
             try:
                 # For Method 1:
@@ -207,6 +197,7 @@ class BackupRecordViewSet(viewsets.ModelViewSet):
                     command,
                     shell=False,
                     check=True,
+                    env=mysql_env(db_settings),
                     stderr=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     text=True,

@@ -3,10 +3,7 @@
 A production and manufacturing management system built with Django and Vue.js. Tracks products through production stages, provides real-time updates, and optimizes workflows with data visualization and modern, responsive design.
 
 backeges you need to install:
-   pip install django
-   pip install  mysql
-   pip install mysql-connector or mysql-connector-python(if mysql-connector didn't work)
-   pip install djangorestframework
+   pip install -r requirements.txt
    activite the virtual environment to run it right 
    tesing git add .
    installing pakage pip install django-extensions to be able to lists of the endpoints ..... run this to see our routes python manage.py show_urls
@@ -14,12 +11,23 @@ backeges you need to install:
 
 ---
 
-## Running locally (SQLite)
+## Running locally (MySQL)
+
+The app uses MySQL 8 by default. Copy `.env.example` to `.env` and fill in the
+connection details (`.env` is git-ignored):
+
+```dotenv
+DB_NAME=fpms
+DB_USER=root
+DB_PASSWORD=change-me
+DB_HOST=127.0.0.1
+DB_PORT=3306
+```
+
+Create the database once with `utf8mb4`, then migrate and start the server:
 
 ```powershell
-# backend
-$env:DB_ENGINE = 'sqlite'
-$env:DB_NAME  = 'C:\path\to\fpms-demo.sqlite3'
+mysql -u root -p -e "CREATE DATABASE fpms CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
 python manage.py migrate
 python manage.py runserver 0.0.0.0:8000
 
@@ -29,9 +37,17 @@ npm install
 npm run dev
 ```
 
-Demo accounts (after running `seed_demo.py`, password `demo1234`):
-`admin@demo.com`, `pm@demo.com`, `planner@demo.com`, `qcm@demo.com`,
-`qci@demo.com`, `supervisor@demo.com`, `operator@demo.com`.
+Create the first administrator with `python manage.py createsuperuser` (the
+login field is the email address).
+
+### SQLite (tests / throwaway runs only)
+
+```powershell
+$env:DB_ENGINE = 'sqlite'
+$env:DB_NAME   = 'C:\path\to\fpms-test.sqlite3'
+python manage.py migrate
+python manage.py test
+```
 
 ## API authentication
 
@@ -161,6 +177,15 @@ python manage.py collectstatic --noinput
 
 ## Tests
 
+Tests run against the database in `.env` and create a temporary `test_` database
+that is dropped afterwards (the MySQL user needs `CREATE` privileges):
+
+```powershell
+python manage.py test
+```
+
+For a throwaway SQLite run instead:
+
 ```powershell
 $env:DB_ENGINE = 'sqlite'
 $env:DB_NAME  = 'C:\path\to\fpms-test.sqlite3'
@@ -169,8 +194,9 @@ python manage.py test
 
 ## MySQL note
 
-If the `administration_notification` table already exists on a MySQL
-database, mark the migration as applied before running `migrate`:
+Fresh databases created with `migrate` need no special handling. Only when the
+`administration_notification` table already exists (a database migrated before
+migration `0005`) should you mark that migration as applied first:
 
 ```bash
 python manage.py migrate administration 0005 --fake

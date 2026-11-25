@@ -26,6 +26,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from .models import BackgroundJob, BackupRecord
+from .mysql_tools import mysql_binary, mysql_env
 
 
 _HANDLERS = {}
@@ -208,22 +209,19 @@ def create_backup_handler(job):
             for line in connection.connection.iterdump():
                 handle.write(f'{line}\n')
     else:
-        bin_path = os.environ.get('MARIADB_BIN_PATH', r'C:\Program Files\MariaDB 11.6\bin')
-        mysqldump = os.environ.get(
-            'MYSQLDUMP_PATH', os.path.join(bin_path, 'mysqldump.exe'))
         command = [
-            mysqldump,
+            mysql_binary('mysqldump.exe'),
             f"--user={db_settings['USER']}",
-            f"--password={db_settings['PASSWORD']}",
             f"--host={db_settings['HOST']}",
-            f"--port={db_settings.get('PORT', '3306')}",
+            f"--port={db_settings.get('PORT') or '3306'}",
+            '--single-transaction',
+            '--no-tablespaces',
+            '--default-character-set=utf8mb4',
             db_settings['NAME'],
             f'--result-file={path}',
         ]
-        env = os.environ.copy()
-        env['PATH'] = f"{bin_path};{env['PATH']}"
         subprocess.run(
-            command, check=True, env=env,
+            command, check=True, env=mysql_env(db_settings),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
 
