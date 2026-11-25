@@ -28,6 +28,38 @@
     </script>
   </head>
   <body>
+    <script>
+      // Apply the cached brand palette before first paint. This runs after the
+      // bundler's stylesheet link, so its `:root` overrides win the cascade.
+      try {
+        var cachedBranding = JSON.parse(localStorage.getItem('fpms-branding') || 'null')
+        var brandHex = function (value) {
+          return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+        }
+        var lightPrimary = brandHex(cachedBranding && cachedBranding.light_primary)
+          ? cachedBranding.light_primary
+          : '#c2410c'
+        var lightSecondary = brandHex(cachedBranding && cachedBranding.light_secondary)
+          ? cachedBranding.light_secondary
+          : '#1e293b'
+        var darkPrimary = brandHex(cachedBranding && cachedBranding.dark_primary)
+          ? cachedBranding.dark_primary
+          : '#fb923c'
+        var darkSecondary = brandHex(cachedBranding && cachedBranding.dark_secondary)
+          ? cachedBranding.dark_secondary
+          : '#0a101c'
+        var brandStyle = document.createElement('style')
+        brandStyle.id = 'fpms-branding-vars'
+        brandStyle.textContent =
+          ':root{--accent:' + lightPrimary + ';--rail:' + lightSecondary + ';--ring:' + lightPrimary + '}' +
+          'html.dark{--accent:' + darkPrimary + ';--rail:' + darkSecondary + ';--ring:' + darkPrimary + '}'
+        document.head.appendChild(brandStyle)
+        var themeColor = document.querySelector('meta[name="theme-color"]')
+        if (themeColor) themeColor.setAttribute('content', lightSecondary)
+      } catch (error) {
+        /* ignore unavailable storage */
+      }
+    </script>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

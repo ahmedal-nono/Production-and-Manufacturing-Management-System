@@ -10,6 +10,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework import viewsets
 from rest_framework import permissions
+from rest_framework.views import APIView
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.filters import SearchFilter
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -25,9 +27,10 @@ from pathlib import Path
 from .permissions import IsProductionManager, IsSameUserOrManager, IsAdminRole
 from datetime import datetime
 import subprocess
-from .models import BackupConfig, BackupRecord, Department, SystemSetting, HealthMetric, Role, UserProfile, RumMetric, BackgroundJob
+from .models import BackupConfig, BackupRecord, Department, SystemSetting, HealthMetric, Role, UserProfile, RumMetric, BackgroundJob, BrandingSettings
 from django.contrib.auth.models import User
-from .serializers import BackupConfigSerializer, BackupRecordSerializer, DepartmentSerializer, SystemSettingSerializer, HealthMetricSerializer, RoleSerializer, UserSerializer, LoginSerializer, UserProfileSerializer, PasswordChangeSerializer, RumMetricSerializer, BackgroundJobSerializer
+from .serializers import BackupConfigSerializer, BackupRecordSerializer, DepartmentSerializer, SystemSettingSerializer, HealthMetricSerializer, RoleSerializer, UserSerializer, LoginSerializer, UserProfileSerializer, PasswordChangeSerializer, RumMetricSerializer, BackgroundJobSerializer, BrandingSettingsSerializer
+from .branding import DEFAULT_BRANDING
 from .jobs import enqueue, run_job
 
 class BackupConfigViewSet(viewsets.ModelViewSet):
@@ -262,6 +265,87 @@ class SystemSettingViewSet(viewsets.ModelViewSet):
     queryset = SystemSetting.objects.all()
     serializer_class = SystemSettingSerializer
     permission_classes = [IsAdminRole]
+
+
+def _branding_payload(branding, include_defaults=False):
+    data = BrandingSettingsSerializer(branding).data
+    data['version'] = int(branding.updated_at.timestamp()) if branding.updated_at else 0
+    if include_defaults:
+        data['defaults'] = dict(DEFAULT_BRANDING)
+    return data
+
+
+class PublicBrandingView(APIView):
+    """Branding for the sign-in screen and the pre-paint cache.
+
+    Only identity and palette values are exposed, never who changed them.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response(_branding_payload(BrandingSettings.load()))
+
+
+class AdminBrandingView(APIView):
+    permission_classes = [IsAdminRole]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get(self, request):
+        return Response(_branding_payload(BrandingSettings.load(), include_defaults=True))
+
+    def patch(self, request):
+        branding = BrandingSettings.load()
+        previous_logo = branding.logo.name if branding.logo else None
+        serializer = BrandingSettingsSerializer(
+            branding, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        branding = serializer.save(updated_by=request.user)
+
+        if previous_logo and previous_logo != (branding.logo.name if branding.logo else None):
+            try:
+                branding.logo.storage.delete(previous_logo)
+            except Exception:
+                pass
+
+        changed = sorted(
+            key for key in request.data.keys()
+            if key in set(BrandingSettingsSerializer.Meta.fields)
+        )
+        log_activity(
+            user=request.user,
+            action='update',
+            model='brandingsettings',
+            object_id=branding.pk,
+            details={
+                'fields': changed,
+                'logo_changed': 'logo' in request.data,
+            },
+            request=request,
+        )
+        return Response(_branding_payload(branding, include_defaults=True))
+
+    def put(self, request):
+        return self.patch(request)
+
+
+class AdminBrandingLogoView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def delete(self, request):
+        branding = BrandingSettings.load()
+        branding.remove_logo()
+        log_activity(
+            user=request.user,
+            action='update',
+            model='brandingsettings',
+            object_id=branding.pk,
+            details={'fields': ['logo'], 'logo_changed': True, 'reset_logo': True},
+            request=request,
+        )
+        return Response(_branding_payload(branding, include_defaults=True))
+
 
 
 

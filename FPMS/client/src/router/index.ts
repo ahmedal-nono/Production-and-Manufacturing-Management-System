@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { canAccess, homeRouteName } from './access'
 import { i18n } from '@/i18n'
+import { brandingName } from '@/branding'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -144,10 +145,13 @@ router.beforeEach((to) => {
   return true
 })
 
-/** Keeps the browser tab title in sync with the active route and language. */
+/** Keeps the browser tab title in sync with the active route, language and brand. */
 export function syncDocumentTitle(to = router.currentRoute.value) {
   const key = to.meta.title
-  document.title = key ? i18n.global.t('app.documentTitle', { page: i18n.global.t(key) }) : 'FPMS'
+  const name = brandingName()
+  document.title = key
+    ? i18n.global.t('app.documentTitle', { page: i18n.global.t(key), name })
+    : name
 }
 
 router.afterEach((to) => {

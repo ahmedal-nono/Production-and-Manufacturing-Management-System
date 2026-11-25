@@ -2,7 +2,7 @@
   "app": {
     "name": "FPMS",
     "tagline": "منظومة الإنتاج",
-    "documentTitle": "{page} · FPMS",
+    "documentTitle": "{page} · {name}",
     "skipToContent": "انتقل إلى المحتوى"
   },
   "language": {

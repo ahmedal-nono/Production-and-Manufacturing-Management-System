@@ -19,15 +19,7 @@
   >
     <!-- Brand -->
     <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
-      <img
-        src="@/assets/FPMS.webp"
-        alt=""
-        class="size-9 shrink-0 rounded-lg bg-white/10 object-contain p-1"
-      />
-      <div class="min-w-0 flex-1">
-        <p class="text-[15px] leading-tight font-semibold text-white">FPMS</p>
-        <p class="truncate text-xs text-rail-muted">{{ t('app.tagline') }}</p>
-      </div>
+      <BrandMark class="min-w-0 flex-1" :show-tagline="true" />
       <IconButton :label="t('nav.closeNavigation')" variant="rail" size="sm" class="lg:hidden" @click="close">
         <X class="size-5" aria-hidden="true" />
       </IconButton>
@@ -77,6 +69,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { LogOut, X } from '@lucide/vue'
 import Avatar from '@/ui/Avatar.vue'
+import BrandMark from '@/ui/BrandMark.vue'
 import IconButton from '@/ui/IconButton.vue'
 import { navIcon } from '@/ui/icons'
 import { groupNavItems, navItemsForRole } from '@/router/navigation'

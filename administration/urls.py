@@ -23,6 +23,10 @@ router.register(r'rum', views.RumMetricViewSet, basename='rum')
 router.register(r'jobs', views.BackgroundJobViewSet, basename='backgroundjob')
 
 urlpatterns = [
+    # Branding routes come first so they never depend on router resolution.
+    path('api/branding/', views.PublicBrandingView.as_view()),
+    path('api/admin/branding/', views.AdminBrandingView.as_view()),
+    path('api/admin/branding/logo/', views.AdminBrandingLogoView.as_view()),
     path('', include(router.urls)),
     path('api/admin/', include(router.urls)),
     # path('login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),

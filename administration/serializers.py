@@ -1,6 +1,7 @@
 # administration/serializers.py
 from rest_framework import serializers
-from .models import User, Department, Role, HealthMetric, BackupConfig, BackupRecord, SystemSetting, ActivityLog, UserProfile, Notification, RumMetric, BackgroundJob
+from .models import User, Department, Role, HealthMetric, BackupConfig, BackupRecord, SystemSetting, ActivityLog, UserProfile, Notification, RumMetric, BackgroundJob, BrandingSettings
+from .branding import is_hex_color, validate_logo_upload
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth import authenticate
 
@@ -114,6 +115,55 @@ class SystemSettingSerializer(serializers.ModelSerializer):
     class Meta:
         model = SystemSetting
         fields = '__all__'
+
+
+class BrandingSettingsSerializer(serializers.ModelSerializer):
+    """Validates the singleton branding row and exposes a cache-busted logo."""
+
+    HEX_FIELDS = (
+        'light_primary',
+        'light_secondary',
+        'dark_primary',
+        'dark_secondary',
+    )
+
+    class Meta:
+        model = BrandingSettings
+        fields = [
+            'company_name',
+            'company_name_ar',
+            'logo',
+            'light_primary',
+            'light_secondary',
+            'dark_primary',
+            'dark_secondary',
+            'updated_at',
+        ]
+        read_only_fields = ['updated_at']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.logo:
+            version = int(instance.updated_at.timestamp()) if instance.updated_at else 0
+            data['logo'] = f'{instance.logo.url}?v={version}'
+        else:
+            data['logo'] = None
+        return data
+
+    def validate_logo(self, value):
+        if value in (None, ''):
+            return None
+        return validate_logo_upload(value)
+
+    def validate(self, attrs):
+        errors = {}
+        for field in self.HEX_FIELDS:
+            if field in attrs and not is_hex_color(attrs[field]):
+                errors[field] = ['Use a hex color such as #c2410c.']
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
 
 class HealthMetricSerializer(serializers.ModelSerializer):
     class Meta:

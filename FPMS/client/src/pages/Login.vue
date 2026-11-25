@@ -21,15 +21,12 @@
       />
 
       <div class="relative flex items-center gap-3">
-        <img
-          src="@/assets/FPMS.webp"
-          alt=""
-          class="size-10 rounded-lg bg-white/10 object-contain p-1"
+        <BrandMark
+          size="lg"
+          tone="rail"
+          :show-tagline="true"
+          :tagline="t('auth.brandLine')"
         />
-        <div>
-          <p class="text-lg leading-tight font-semibold text-white">FPMS</p>
-          <p class="text-xs text-rail-muted">{{ t('auth.brandLine') }}</p>
-        </div>
       </div>
 
       <div class="relative my-auto max-w-md py-12">
@@ -65,16 +62,13 @@
     <!-- Form -->
     <main class="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12">
       <div class="mx-auto w-full max-w-sm">
-        <div class="mb-8 flex items-center gap-3 lg:hidden">
-          <img
-            src="@/assets/FPMS.webp"
-            alt=""
-            class="size-10 rounded-lg bg-surface-muted object-contain p-1"
+        <div class="mb-8 lg:hidden">
+          <BrandMark
+            size="lg"
+            tone="surface"
+            :show-tagline="true"
+            :tagline="t('auth.brandLine')"
           />
-          <div>
-            <p class="text-lg leading-tight font-semibold text-fg">FPMS</p>
-            <p class="text-xs text-fg-subtle">{{ t('auth.brandLine') }}</p>
-          </div>
         </div>
 
         <h1 class="text-2xl font-semibold tracking-tight text-fg">{{ t('auth.title') }}</h1>
@@ -166,6 +160,7 @@ import { useTheme } from '@/composables/useTheme'
 import { applyLocale, useLocale } from '@/composables/useLocale'
 import { isLocale } from '@/i18n'
 import Button from '@/ui/Button.vue'
+import BrandMark from '@/ui/BrandMark.vue'
 import IconButton from '@/ui/IconButton.vue'
 import Input from '@/ui/Input.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'

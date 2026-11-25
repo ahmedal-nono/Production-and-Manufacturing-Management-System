@@ -42,13 +42,15 @@ import IconButton from '@/ui/IconButton.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import UserActions from '@/components/UserActions.vue'
 import { useTheme } from '@/composables/useTheme'
+import { useBranding } from '@/composables/useBranding'
 
 defineEmits<{ 'toggle-sidebar': [] }>()
 
 const { t } = useI18n()
 const route = useRoute()
 const { isDark, toggleTheme } = useTheme()
+const { name: brandName } = useBranding()
 
-const pageTitle = computed(() => (route.meta.title ? t(route.meta.title) : 'FPMS'))
+const pageTitle = computed(() => (route.meta.title ? t(route.meta.title) : brandName.value))
 const groupLabel = computed(() => (route.meta.nav?.group ? t(route.meta.nav.group) : ''))
 </script>

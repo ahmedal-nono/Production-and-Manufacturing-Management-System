@@ -807,7 +807,7 @@
       </div>
 
       <!-- ─── Backup ──────────────────────────────────────────────────── -->
-      <div v-else class="rounded-card border border-line bg-surface p-3 shadow-card sm:p-5">
+      <div v-else-if="current === 'backup'" class="rounded-card border border-line bg-surface p-3 shadow-card sm:p-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-xs text-fg-subtle" aria-live="polite">
             <template v-if="backupLoading">{{ t('administration.backup.working') }}</template>
@@ -976,6 +976,8 @@
           </div>
         </div>
       </div>
+
+      <BrandingSettingsPanel v-else-if="current === 'branding'" />
     </div>
 
     <!-- Create / edit user -->
@@ -1164,6 +1166,7 @@ import {
   EyeOff,
   HardDrive,
   MemoryStick,
+  Palette,
   Pencil,
   RefreshCw,
   RotateCcw,
@@ -1175,6 +1178,7 @@ import {
   X,
 } from '@lucide/vue'
 import PageHeader from '@/layouts/PageHeader.vue'
+import BrandingSettingsPanel from '@/pages/admin/BrandingSettingsPanel.vue'
 import Popup from '@/components/popup.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 import Button from '@/ui/Button.vue'
@@ -1268,9 +1272,13 @@ const tabs = computed<TabItem[]>(() => [
   { label: t('administration.tabs.activity'), value: 'activity' },
   { label: t('administration.tabs.users'), value: 'users' },
   { label: t('administration.tabs.backup'), value: 'backup' },
+  { label: t('administration.tabs.branding'), value: 'branding', icon: Palette },
 ])
 
-const { current, setTab } = useTabQuery(['system', 'activity', 'users', 'backup'], 'system')
+const { current, setTab } = useTabQuery(
+  ['system', 'activity', 'users', 'backup', 'branding'],
+  'system',
+)
 
 const baseURL = adminApiUrl
 const ACTIVITY_LOG_PAGE_SIZE = 3

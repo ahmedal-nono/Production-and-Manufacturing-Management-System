@@ -3,6 +3,8 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.utils import timezone
 
+from .branding import DEFAULT_BRANDING, branding_logo_upload_to
+
 class Department(models.Model):
     name = models.CharField(max_length=100)
     name_ar = models.CharField(max_length=255, blank=True, default='')
@@ -260,3 +262,48 @@ class BackgroundJob(models.Model):
 
     def __str__(self):
         return f'{self.job_type} [{self.status}]'
+
+
+class BrandingSettings(models.Model):
+    """Single-row, system-wide identity: company name, logo and palette."""
+
+    company_name = models.CharField(max_length=120, blank=True, default='')
+    company_name_ar = models.CharField(max_length=120, blank=True, default='')
+    logo = models.FileField(
+        upload_to=branding_logo_upload_to, blank=True, null=True)
+    light_primary = models.CharField(max_length=7, default='#c2410c')
+    light_secondary = models.CharField(max_length=7, default='#1e293b')
+    dark_primary = models.CharField(max_length=7, default='#fb923c')
+    dark_secondary = models.CharField(max_length=7, default='#0a101c')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='branding_updates')
+
+    class Meta:
+        verbose_name = 'Branding settings'
+        verbose_name_plural = 'Branding settings'
+
+    def __str__(self):
+        return self.company_name or self.company_name_ar or 'Branding'
+
+    @classmethod
+    def load(cls):
+        """Return the singleton row, creating it with defaults if needed."""
+        obj, _created = cls.objects.get_or_create(pk=1, defaults=dict(DEFAULT_BRANDING))
+        return obj
+
+    def remove_logo(self, save=True):
+        """Delete the stored logo file and clear the field."""
+        if not self.logo:
+            return
+        storage = self.logo.storage
+        name = self.logo.name
+        self.logo = None
+        if save:
+            self.save(update_fields=['logo', 'updated_at'])
+        try:
+            storage.delete(name)
+        except Exception:
+            # A missing file must not block clearing the setting.
+            pass

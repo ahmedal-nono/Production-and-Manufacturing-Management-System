@@ -2,7 +2,7 @@
   "app": {
     "name": "FPMS",
     "tagline": "Production suite",
-    "documentTitle": "{page} · FPMS",
+    "documentTitle": "{page} · {name}",
     "skipToContent": "Skip to content"
   },
   "language": {

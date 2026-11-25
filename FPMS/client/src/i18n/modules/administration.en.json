@@ -11,7 +11,8 @@
       "system": "System health",
       "activity": "Activity log",
       "users": "Users",
-      "backup": "Backup"
+      "backup": "Backup",
+      "branding": "Identity & theme"
     },
     "health": {
       "title": "System performance",
@@ -195,6 +196,86 @@
         "restoreFailedHint": "Please check the server logs and retry.",
         "tryAgain": "Please try again."
       }
+    },
+    "branding": {
+      "loadFailedTitle": "Identity unavailable",
+      "loadFailedHint": "Could not load the branding settings. Check your connection and retry.",
+      "retry": "Retry",
+      "identity": {
+        "title": "Company identity",
+        "subtitle": "The name and logo shown in the sidebar, sign-in screen and browser tab.",
+        "previewLabel": "Preview",
+        "companyName": "Company name",
+        "nameHint": "Leave blank to keep the default name.",
+        "logo": "Company logo",
+        "logoHint": "Drag a file here or choose one from your device.",
+        "logoLimits": "PNG, JPG, WebP or SVG · up to 2 MB · at least 64×64 px",
+        "upload": "Upload logo",
+        "replace": "Replace logo",
+        "remove": "Remove logo",
+        "errors": {
+          "type": "Use a PNG, JPG, WebP or SVG file.",
+          "size": "The logo must be 2 MB or smaller.",
+          "dimensions": "The logo must be at least {size} pixels.",
+          "read": "This file could not be read as an image.",
+          "uploadFailed": "The logo could not be uploaded. Check its format and size."
+        }
+      },
+      "colors": {
+        "title": "Brand colors",
+        "subtitle": "Primary drives actions and links; secondary paints the sidebar. Other status colors stay fixed.",
+        "light": "Light mode",
+        "lightHint": "Used when the interface is light",
+        "dark": "Dark mode",
+        "darkHint": "Used when the interface is dark",
+        "primary": "Primary color",
+        "secondary": "Secondary color",
+        "primaryHint": "Buttons, links, active items, chart accents and focus rings.",
+        "secondaryHint": "Sidebar background; text and hover shades are derived automatically.",
+        "paletteLabel": "Suggested colors",
+        "pickColor": "Pick {label}",
+        "useColor": "Use {color}",
+        "hexLabel": "Color code in hexadecimal",
+        "invalidHex": "Use a hex color such as #c2410c.",
+        "contrastLabel": "Contrast ratio",
+        "contrast": {
+          "excellent": "Excellent",
+          "good": "Acceptable",
+          "poor": "Weak"
+        },
+        "warning": "Low contrast.",
+        "warningHint": "Some text may be hard to read. You can still save, and text color is adjusted automatically for the best result."
+      },
+      "preview": {
+        "title": "Live preview",
+        "subtitle": "Both themes update as you change the colors.",
+        "light": "Light preview",
+        "dark": "Dark preview",
+        "pageTitle": "Dashboard",
+        "button": "Save",
+        "badge": "Active",
+        "note": "The preview is applied across the app immediately; colors are stored when you save."
+      },
+      "actions": {
+        "save": "Save changes",
+        "reset": "Restore defaults",
+        "revert": "Discard changes"
+      },
+      "toasts": {
+        "saved": "Identity updated",
+        "savedHint": "The new name, logo and colors are now live.",
+        "resetTitle": "Restore the default identity?",
+        "resetMessage": "The company name, logo and colors return to the FPMS defaults. This cannot be undone.",
+        "resetConfirm": "Restore defaults",
+        "saveFailed": "Could not save the identity",
+        "saveFailedHint": "Check the values and try again.",
+        "resetDone": "Default identity restored",
+        "resetDoneHint": "The FPMS name, logo and colors are back."
+      },
+      "unsaved": "You have unsaved changes.",
+      "savedState": "All changes are saved.",
+      "scopePrimary": "Primary color: buttons, links, active navigation, chart accents and focus rings.",
+      "scopeSecondary": "Secondary color: sidebar background, with readable text and hover tones derived automatically."
     }
   },
   "enums": {

@@ -17,13 +17,18 @@ import { createPinia } from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 
 import App from './App.vue'
-import router from './router'
+import router, { syncDocumentTitle } from './router'
 import { i18n } from './i18n'
 import { initLocale } from './composables/useLocale'
 import { initTheme } from './composables/useTheme'
+import { initBranding, loadBranding } from './composables/useBranding'
 
 initTheme()
 initLocale()
+initBranding()
+void loadBranding().then((loaded) => {
+  if (loaded) syncDocumentTitle()
+})
 
 const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)

@@ -473,3 +473,202 @@ class BackgroundJobTests(TestCase):
             record = BackupRecord.objects.get(pk=job.result['backup_id'])
             self.assertGreater(record.file_size, 0)
             self.assertTrue(record.backup_file.storage.exists(record.backup_file.name))
+
+# ---------------------------------------------------------------------------
+# Branding (company identity + palette)
+# ---------------------------------------------------------------------------
+
+import io
+import shutil
+
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+
+from .models import BrandingSettings
+
+
+def _png_bytes(size=64, color='#c2410c'):
+    buffer = io.BytesIO()
+    Image.new('RGB', (size, size), color).save(buffer, format='PNG')
+    return buffer.getvalue()
+
+
+class BrandingApiTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._media_dir = tempfile.mkdtemp()
+        cls._override = override_settings(MEDIA_ROOT=cls._media_dir)
+        cls._override.enable()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._override.disable()
+        shutil.rmtree(cls._media_dir, ignore_errors=True)
+        super().tearDownClass()
+
+    def setUp(self):
+        BrandingSettings.objects.all().delete()
+        admin_role = Role.objects.create(name='admin')
+        self.admin = User.objects.create_user(
+            email='brand-admin@example.com',
+            full_name='Brand Admin',
+            password='secret1234',
+            role=admin_role,
+        )
+        self.regular = User.objects.create_user(
+            email='brand-user@example.com',
+            full_name='Brand User',
+            password='secret1234',
+        )
+        self.client = APIClient()
+
+    def test_public_branding_needs_no_session(self):
+        response = self.client.get('/api/branding/')
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body['company_name'], 'FPMS')
+        self.assertEqual(body['light_primary'], '#c2410c')
+        self.assertIsNone(body['logo'])
+        self.assertNotIn('defaults', body)
+        self.assertNotIn('updated_by', body)
+
+    def test_admin_reads_defaults(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get('/api/admin/branding/')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIn('defaults', response.json())
+
+    def test_non_admin_cannot_write(self):
+        self.client.force_authenticate(user=self.regular)
+        response = self.client.patch(
+            '/api/admin/branding/', {'company_name': 'Acme'}, format='json')
+        self.assertIn(response.status_code, (401, 403))
+        self.assertEqual(
+            BrandingSettings.load().company_name, 'FPMS',
+            'a rejected write must not change the stored identity',
+        )
+
+    def test_admin_updates_identity_and_palette(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.patch(
+            '/api/admin/branding/',
+            {
+                'company_name': 'Al-Nono Industries',
+                'company_name_ar': 'صناعات النونو',
+                'light_primary': '#0f766e',
+                'light_secondary': '#134e4a',
+                'dark_primary': '#5eead4',
+                'dark_secondary': '#042f2e',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body['company_name_ar'], 'صناعات النونو')
+        row = BrandingSettings.load()
+        self.assertEqual(row.light_primary, '#0f766e')
+        self.assertEqual(row.updated_by_id, self.admin.id)
+
+    def test_invalid_hex_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.patch(
+            '/api/admin/branding/', {'light_primary': 'orange'}, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('light_primary', response.json())
+
+    def test_logo_upload_and_delete(self):
+        self.client.force_authenticate(user=self.admin)
+        upload = SimpleUploadedFile(
+            'logo.png', _png_bytes(128), content_type='image/png')
+        response = self.client.patch(
+            '/api/admin/branding/', {'logo': upload}, format='multipart')
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertIsNotNone(body['logo'])
+        self.assertIn('/media/branding/', body['logo'])
+        row = BrandingSettings.load()
+        stored_name = row.logo.name
+        self.assertTrue(row.logo.storage.exists(stored_name))
+
+        response = self.client.delete('/api/admin/branding/logo/')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIsNone(response.json()['logo'])
+        self.assertFalse(row.logo.storage.exists(stored_name))
+
+    def test_uploaded_logo_replaces_the_previous_file(self):
+        self.client.force_authenticate(user=self.admin)
+        self.client.patch(
+            '/api/admin/branding/',
+            {'logo': SimpleUploadedFile(
+                'first.png', _png_bytes(96), content_type='image/png')},
+            format='multipart',
+        )
+        row = BrandingSettings.load()
+        first = row.logo.name
+        self.client.patch(
+            '/api/admin/branding/',
+            {'logo': SimpleUploadedFile(
+                'second.png', _png_bytes(96), content_type='image/png')},
+            format='multipart',
+        )
+        row.refresh_from_db()
+        self.assertNotEqual(row.logo.name, first)
+        self.assertFalse(row.logo.storage.exists(first))
+
+    def test_active_svg_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+        svg = (
+            b'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+            b'<script>alert(1)</script><rect width="64" height="64"/></svg>'
+        )
+        response = self.client.patch(
+            '/api/admin/branding/',
+            {'logo': SimpleUploadedFile('logo.svg', svg, content_type='image/svg+xml')},
+            format='multipart',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(BrandingSettings.load().logo)
+
+    def test_clean_svg_is_accepted(self):
+        self.client.force_authenticate(user=self.admin)
+        svg = (
+            b'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+            b'<rect width="64" height="64" fill="#c2410c"/></svg>'
+        )
+        response = self.client.patch(
+            '/api/admin/branding/',
+            {'logo': SimpleUploadedFile('logo.svg', svg, content_type='image/svg+xml')},
+            format='multipart',
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_oversized_logo_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+        payload = b'x' * (2 * 1024 * 1024 + 1)
+        response = self.client.patch(
+            '/api/admin/branding/',
+            {'logo': SimpleUploadedFile('big.png', payload, content_type='image/png')},
+            format='multipart',
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_undersized_raster_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.patch(
+            '/api/admin/branding/',
+            {'logo': SimpleUploadedFile(
+                'small.png', _png_bytes(32), content_type='image/png')},
+            format='multipart',
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_write_is_recorded_in_activity_log(self):
+        self.client.force_authenticate(user=self.admin)
+        self.client.patch(
+            '/api/admin/branding/', {'company_name': 'Audited Co'}, format='json')
+        entry = ActivityLog.objects.filter(
+            model='brandingsettings', action='update').order_by('-id').first()
+        self.assertIsNotNone(entry)
+        self.assertEqual(entry.user_id, self.admin.id)
