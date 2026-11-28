@@ -10,6 +10,7 @@
         embedded
         :show-production-schedule-popup="true"
       />
+      <CapacityOverview v-else-if="current === 'capacity'" />
       <ProductionOrdersPopup
         v-else-if="current === 'orders'"
         embedded
@@ -37,10 +38,11 @@ import type { TabItem } from '@/ui/tabs'
 
 const { t } = useI18n()
 
-const TAB_VALUES = ['schedule', 'orders', 'products', 'lines', 'workflows', 'boms'] as const
+const TAB_VALUES = ['schedule', 'capacity', 'orders', 'products', 'lines', 'workflows', 'boms'] as const
 
 const tabs = computed<TabItem[]>(() => [
   { label: t('productionPage.tabs.schedule'), value: 'schedule' },
+  { label: t('productionPage.tabs.capacity'), value: 'capacity' },
   { label: t('productionPage.tabs.orders'), value: 'orders' },
   { label: t('productionPage.tabs.products'), value: 'products' },
   { label: t('productionPage.tabs.lines'), value: 'lines' },
@@ -52,6 +54,9 @@ const { current, setTab } = useTabQuery([...TAB_VALUES], 'schedule')
 
 const ProductionSchedulePopup = defineAsyncComponent(
   () => import('@/components/ProductionSchedulePopup.vue'),
+)
+const CapacityOverview = defineAsyncComponent(
+  () => import('@/components/CapacityOverview.vue'),
 )
 const ProductionOrdersPopup = defineAsyncComponent(
   () => import('@/components/ProductionOrdersPopup.vue'),

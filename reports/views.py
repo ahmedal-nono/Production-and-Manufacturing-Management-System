@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.db.models import Count, Avg, Sum, F, Min, Max, Q, Prefetch
 from django.db.models.functions import Cast
 from django.db import models
-from datetime import timedelta
+from datetime import timedelta, date
 from django.utils import timezone
 from django.utils.dateparse import parse_duration
 from django.http import HttpResponse
@@ -37,6 +37,7 @@ from workflow.models import (
     ProductionLog,
     ProductionOrder,
     ProductionOrderStage,
+    Shift,
     Stage,
     Workflow,
 )
@@ -249,23 +250,48 @@ class ProductionKPIReportAPI(APIView):
 
         today = timezone.localdate()
         start_date = today - timedelta(days=days - 1)
+        end_date = today
+        raw_from = request.query_params.get('from')
+        raw_to = request.query_params.get('to')
+        if raw_from or raw_to:
+            try:
+                if raw_from:
+                    start_date = date.fromisoformat(raw_from)
+                if raw_to:
+                    end_date = date.fromisoformat(raw_to)
+            except ValueError:
+                return Response(
+                    {'detail': 'Use YYYY-MM-DD dates.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if end_date < start_date:
+                return Response(
+                    {'detail': 'The end date must be on or after the '
+                               'start date.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        days = (end_date - start_date).days + 1
         lines = ProductionLine.objects.all()
         line_filter = request.query_params.get('production_line')
         if line_filter:
             lines = lines.filter(pk=line_filter)
 
         rows = []
+        shift_minutes_per_day = sum(
+            shift.duration_minutes
+            for shift in Shift.objects.filter(is_active=True)
+        )
         totals = {
             'good': 0, 'scrapped': 0, 'reworked': 0, 'downtime_minutes': 0,
             'run_minutes': 0, 'capacity_units': 0, 'completed_orders': 0,
-            'on_time_orders': 0,
+            'on_time_orders': 0, 'planned_minutes': 0,
         }
 
         for line in lines:
             logs = ProductionLog.objects.filter(
                 production_line=line,
                 date__gte=start_date,
-                date__lte=today,
+                date__lte=end_date,
             )
             good = sum(log.quantity_good for log in logs)
             scrapped = sum(log.quantity_scrapped for log in logs)
@@ -277,7 +303,7 @@ class ProductionKPIReportAPI(APIView):
                 for event in DowntimeEvent.objects.filter(
                     production_line=line,
                     started_at__date__gte=start_date,
-                    started_at__date__lte=today,
+                    started_at__date__lte=end_date,
                 )
             )
 
@@ -286,7 +312,7 @@ class ProductionKPIReportAPI(APIView):
                 actual_start__isnull=False,
                 actual_end__isnull=False,
                 actual_start__date__gte=start_date,
-                actual_start__date__lte=today,
+                actual_start__date__lte=end_date,
             )
             run_minutes = sum(
                 max(0, round(
@@ -299,10 +325,21 @@ class ProductionKPIReportAPI(APIView):
                 (line.units_per_hour or 0) * (run_minutes / 60)
             ) if run_minutes else 0
 
+            planned_minutes = shift_minutes_per_day * days
             availability = (
                 run_minutes / (run_minutes + downtime_minutes)
                 if run_minutes + downtime_minutes else 0
             )
+            if planned_minutes:
+                availability_planned = max(
+                    0.0,
+                    (planned_minutes - downtime_minutes) / planned_minutes,
+                )
+                downtime_rate = min(
+                    1.0, downtime_minutes / planned_minutes)
+            else:
+                availability_planned = availability
+                downtime_rate = 0
             performance = (
                 min(1.0, good / capacity_units) if capacity_units else 0
             )
@@ -313,7 +350,7 @@ class ProductionKPIReportAPI(APIView):
                 production_line=line,
                 status='Completed',
                 actual_end__date__gte=start_date,
-                actual_end__date__lte=today,
+                actual_end__date__lte=end_date,
             )
             completed_count = completed_orders.count()
             on_time_count = completed_orders.filter(
@@ -332,7 +369,11 @@ class ProductionKPIReportAPI(APIView):
                     scrapped * 100 / output, 2) if output else 0,
                 'downtime_minutes': downtime_minutes,
                 'run_minutes': run_minutes,
+                'planned_minutes': planned_minutes,
                 'availability': round(availability * 100, 2),
+                'availability_planned': round(
+                    availability_planned * 100, 2),
+                'downtime_rate': round(downtime_rate * 100, 2),
                 'performance': round(performance * 100, 2),
                 'quality': round(quality * 100, 2),
                 'oee': round(oee * 100, 2),
@@ -352,6 +393,7 @@ class ProductionKPIReportAPI(APIView):
             totals['capacity_units'] += capacity_units
             totals['completed_orders'] += completed_count
             totals['on_time_orders'] += on_time_count
+            totals['planned_minutes'] += planned_minutes
 
         output = totals['good'] + totals['scrapped'] + totals['reworked']
         availability = (
@@ -359,6 +401,17 @@ class ProductionKPIReportAPI(APIView):
             (totals['run_minutes'] + totals['downtime_minutes'])
             if totals['run_minutes'] + totals['downtime_minutes'] else 0
         )
+        if totals['planned_minutes']:
+            availability_planned = max(
+                0.0,
+                (totals['planned_minutes'] - totals['downtime_minutes']) /
+                totals['planned_minutes'],
+            )
+            downtime_rate = min(
+                1.0, totals['downtime_minutes'] / totals['planned_minutes'])
+        else:
+            availability_planned = availability
+            downtime_rate = 0
         performance = (
             min(1.0, totals['good'] / totals['capacity_units'])
             if totals['capacity_units'] else 0
@@ -367,7 +420,7 @@ class ProductionKPIReportAPI(APIView):
 
         return Response({
             'from': start_date,
-            'to': today,
+            'to': end_date,
             'days': days,
             'lines': rows,
             'overall': {
@@ -379,7 +432,11 @@ class ProductionKPIReportAPI(APIView):
                 'scrap_rate': round(
                     totals['scrapped'] * 100 / output, 2) if output else 0,
                 'downtime_minutes': totals['downtime_minutes'],
+                'planned_minutes': totals['planned_minutes'],
                 'availability': round(availability * 100, 2),
+                'availability_planned': round(
+                    availability_planned * 100, 2),
+                'downtime_rate': round(downtime_rate * 100, 2),
                 'performance': round(performance * 100, 2),
                 'quality': round(quality * 100, 2),
                 'oee': round(availability * performance * quality * 100, 2),
@@ -388,6 +445,127 @@ class ProductionKPIReportAPI(APIView):
                     totals['completed_orders'], 2
                 ) if totals['completed_orders'] else 0,
             },
+        })
+
+
+class DowntimeReportAPI(APIView):
+    """Downtime minutes grouped by reason and production line."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        today = timezone.localdate()
+        try:
+            days = max(1, int(request.query_params.get('days', 30)))
+        except (TypeError, ValueError):
+            days = 30
+        start_date = today - timedelta(days=days - 1)
+        end_date = today
+        raw_from = request.query_params.get('from')
+        raw_to = request.query_params.get('to')
+        if raw_from or raw_to:
+            try:
+                if raw_from:
+                    start_date = date.fromisoformat(raw_from)
+                if raw_to:
+                    end_date = date.fromisoformat(raw_to)
+            except ValueError:
+                return Response(
+                    {'detail': 'Use YYYY-MM-DD dates.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if end_date < start_date:
+                return Response(
+                    {'detail': 'The end date must be on or after the '
+                               'start date.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        days = (end_date - start_date).days + 1
+
+        events = DowntimeEvent.objects.select_related(
+            'production_line').filter(
+            started_at__date__gte=start_date,
+            started_at__date__lte=end_date,
+        )
+        line_filter = request.query_params.get('production_line')
+        if line_filter:
+            events = events.filter(production_line_id=line_filter)
+        events = list(events)
+
+        reason_labels = dict(DowntimeEvent.REASON_CHOICES)
+        reason_totals = {}
+        line_totals = {}
+        total_minutes = 0
+        open_events = 0
+
+        for event in events:
+            minutes = event.duration_minutes
+            total_minutes += minutes
+            if event.ended_at is None:
+                open_events += 1
+
+            reason = event.reason
+            reason_row = reason_totals.setdefault(reason, {
+                'reason': reason,
+                'label': reason_labels.get(reason, reason),
+                'minutes': 0,
+                'events': 0,
+            })
+            reason_row['minutes'] += minutes
+            reason_row['events'] += 1
+
+            line = event.production_line
+            line_row = line_totals.setdefault(line.id, {
+                'production_line': line.id,
+                'production_line_name': line.line_name,
+                'production_line_name_ar': line.line_name_ar,
+                'minutes': 0,
+                'events': 0,
+                'reasons': {},
+            })
+            line_row['minutes'] += minutes
+            line_row['events'] += 1
+            line_reason = line_row['reasons'].setdefault(reason, {
+                'reason': reason,
+                'label': reason_labels.get(reason, reason),
+                'minutes': 0,
+                'events': 0,
+            })
+            line_reason['minutes'] += minutes
+            line_reason['events'] += 1
+
+        def share(minutes, base):
+            return round(minutes * 100 / base, 1) if base else 0
+
+        reasons = sorted(
+            reason_totals.values(),
+            key=lambda row: (-row['minutes'], row['label']),
+        )
+        for row in reasons:
+            row['share'] = share(row['minutes'], total_minutes)
+
+        lines = sorted(
+            line_totals.values(), key=lambda row: -row['minutes'])
+        for row in lines:
+            row['share'] = share(row['minutes'], total_minutes)
+            nested = sorted(
+                row.pop('reasons').values(),
+                key=lambda item: -item['minutes'],
+            )
+            for item in nested:
+                item['share'] = share(item['minutes'], row['minutes'])
+            row['reasons'] = nested
+
+        return Response({
+            'from': start_date,
+            'to': end_date,
+            'days': days,
+            'total_minutes': total_minutes,
+            'total_hours': round(total_minutes / 60, 1),
+            'event_count': len(events),
+            'open_events': open_events,
+            'reasons': reasons,
+            'lines': lines,
         })
 
 

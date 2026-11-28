@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 
 from administration.models import User, Role
 from workflow.models import (
-    ProductionLine, ProductionOrder, Product, Workflow, Stage,
+    DowntimeEvent, ProductionLine, ProductionOrder, Product, Workflow, Stage,
 )
 
 
@@ -133,6 +133,85 @@ class OtherReportApiTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         response = self.client.get('/api/reports/export/production/excel/')
         self.assertEqual(response.status_code, 200, response.content)
+
+
+class DowntimeAndKpiReportTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(user=make_user())
+        self.line = make_line('Downtime line')
+
+    def make_event(self, reason, minutes):
+        started = timezone.now()
+        return DowntimeEvent.objects.create(
+            production_line=self.line,
+            reason=reason,
+            started_at=started,
+            ended_at=started + timedelta(minutes=minutes),
+        )
+
+    def test_downtime_report_groups_by_reason_and_line(self):
+        self.make_event('breakdown', 120)
+        self.make_event('breakdown', 30)
+        self.make_event('setup', 60)
+
+        response = self.client.get('/api/reports/downtime/', {'days': 7})
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertEqual(data['total_minutes'], 210)
+        self.assertEqual(data['event_count'], 3)
+        self.assertEqual(data['reasons'][0]['reason'], 'breakdown')
+        self.assertEqual(data['reasons'][0]['minutes'], 150)
+        self.assertEqual(data['reasons'][0]['share'], 71.4)
+        self.assertEqual(data['lines'][0]['production_line'], self.line.pk)
+        nested = {
+            row['reason']: row for row in data['lines'][0]['reasons']
+        }
+        self.assertEqual(nested['breakdown']['minutes'], 150)
+        self.assertEqual(nested['breakdown']['share'], 71.4)
+        self.assertEqual(nested['setup']['share'], 28.6)
+
+    def test_downtime_report_filters_by_line(self):
+        other = make_line('Other line')
+        started = timezone.now()
+        DowntimeEvent.objects.create(
+            production_line=other,
+            reason='utility',
+            started_at=started,
+            ended_at=started + timedelta(minutes=45),
+        )
+        self.make_event('operator', 15)
+
+        response = self.client.get('/api/reports/downtime/', {
+            'days': 7,
+            'production_line': self.line.pk,
+        })
+        data = response.json()
+        self.assertEqual(data['total_minutes'], 15)
+        self.assertEqual(len(data['lines']), 1)
+
+    def test_kpi_uses_planned_shift_minutes_for_availability(self):
+        self.make_event('breakdown', 240)
+        today = timezone.localdate()
+
+        response = self.client.get('/api/reports/production/kpi/', {
+            'from': today.isoformat(),
+            'to': today.isoformat(),
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        row = response.json()['lines'][0]
+        # The three seeded shifts provide 1440 planned minutes per day.
+        self.assertEqual(row['planned_minutes'], 1440)
+        self.assertEqual(row['availability_planned'], 83.33)
+        self.assertEqual(row['downtime_rate'], 16.67)
+
+    def test_kpi_rejects_an_inverted_range(self):
+        today = timezone.localdate()
+        response = self.client.get('/api/reports/production/kpi/', {
+            'from': (today + timedelta(days=1)).isoformat(),
+            'to': today.isoformat(),
+        })
+        self.assertEqual(response.status_code, 400, response.content)
 
 
 class ReportCacheTests(TestCase):

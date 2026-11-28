@@ -1,0 +1,50 @@
+{
+  "insights": {
+    "title": "Production performance",
+    "hint": "OEE combines planned availability, output versus rated speed and first-pass quality.",
+    "filters": {
+      "range": "Period",
+      "line": "Production line",
+      "allLines": "All lines",
+      "refresh": "Refresh"
+    },
+    "ranges": {
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days"
+    },
+    "kpi": {
+      "oee": "OEE",
+      "target": "Target {value}%",
+      "availability": "Availability",
+      "performance": "Performance",
+      "quality": "Quality",
+      "output": "Total output",
+      "good": "Good units",
+      "scrap": "Scrap rate",
+      "downtime": "Downtime",
+      "onTime": "On-time delivery"
+    },
+    "table": {
+      "line": "Line",
+      "output": "Output",
+      "good": "Good",
+      "scrap": "Scrap",
+      "oee": "OEE",
+      "availability": "Availability",
+      "downtime": "Downtime",
+      "onTime": "On time"
+    },
+    "downtime": {
+      "title": "Downtime by reason",
+      "empty": "No downtime recorded in this period.",
+      "events": "{count} event(s)",
+      "open": "{count} still open"
+    },
+    "empty": "No production lines to report on.",
+    "error": "Could not load the production report.",
+    "loading": "Loading performance…",
+    "hours": "{value} h",
+    "units": "{value} units"
+  }
+}

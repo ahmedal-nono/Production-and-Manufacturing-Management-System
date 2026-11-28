@@ -98,11 +98,46 @@ listed roles (the `admin` role and superusers always pass).
 All new screens reuse the existing design tokens, support RTL/LTR and the
 320–1536 px range, and honour the per-user language preference.
 
+## Capacity and performance (phase 2)
+
+### Shift capacity
+
+`GET /api/production-lines/{id}/capacity/?from=YYYY-MM-DD&to=YYYY-MM-DD`
+(default 7 days, maximum 90) returns the planned load of a line per day and
+shift:
+
+* Load is the overlap between each active shift's window and the planned
+  windows of open stage executions (`Pending`, `In Progress`, `On Hold`).
+* Each row carries planned/available minutes, capacity and planned units,
+  `load_percent`, `overloaded` and the number of contributing stages.
+* Overnight shifts are handled by wrapping the window past midnight.
+* The summary aggregates planned/available hours, total load and the number of
+  overloaded shifts.
+
+The UI lives in **Production → Capacity** (`/production?tab=capacity`): line and
+date filters, summary cards, and per-day cards with load bars and overload
+badges.
+
+### OEE and downtime
+
+`GET /api/reports/production/kpi/` now also accepts `from` / `to` and reports
+`planned_minutes` (active shift minutes × days), `availability_planned`
+(planned time minus downtime) and `downtime_rate` alongside the existing
+run-time availability, performance, quality and OEE figures.
+
+`GET /api/reports/downtime/?days=30` (or `from` / `to`, optional
+`production_line`) groups downtime minutes by reason and by line, with event
+counts, shares and open events.
+
+The UI lives in **Reports → Performance** (`/reports?tab=performance`): OEE and
+availability cards, per-line output/quality table (cards on small screens), and
+a downtime-by-reason breakdown.
+
 ## Verification
 
 ```powershell
 .venv\Scripts\python.exe manage.py check
-.venv\Scripts\python.exe manage.py test          # 93 tests
+.venv\Scripts\python.exe manage.py test          # 101 tests
 cd FPMS\client
 npm run build                                    # type-check + production build
 ```

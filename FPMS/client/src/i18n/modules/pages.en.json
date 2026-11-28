@@ -4,6 +4,7 @@
     "description": "Schedule orders and maintain the products, lines, workflows and BOMs behind them.",
     "tabs": {
       "schedule": "Schedule",
+      "capacity": "Capacity",
       "orders": "Orders",
       "products": "Products",
       "lines": "Lines",
@@ -30,6 +31,10 @@
   },
   "reportsPage": {
     "title": "Reports",
-    "description": "Review reported issues and the quality metrics raised from the shop floor."
+    "description": "Production performance, downtime and the issues raised from the shop floor.",
+    "tabs": {
+      "performance": "Performance",
+      "issues": "Reported issues"
+    }
   }
 }

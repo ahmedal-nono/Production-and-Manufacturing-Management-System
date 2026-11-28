@@ -12,6 +12,7 @@ from .models import (
     ProductionLine,
     ProductionLog,
     ProductionOrder,
+    ProductionOrderStage,
     Product,
     Rescheduling,
     Shift,
@@ -94,6 +95,109 @@ class ExecutionFlowTests(TestCase):
     def test_default_shifts_are_seeded(self):
         names = set(Shift.objects.values_list('name', flat=True))
         self.assertTrue({'Day', 'Evening', 'Night'}.issubset(names))
+
+    def test_capacity_loads_open_stage_windows_into_shifts(self):
+        from datetime import datetime, time as dt_time
+
+        day = timezone.localdate() + timedelta(days=1)
+        tz = timezone.get_current_timezone()
+        start = timezone.make_aware(
+            datetime.combine(day, dt_time(8, 0)), tz)
+        end = timezone.make_aware(
+            datetime.combine(day, dt_time(12, 0)), tz)
+        ProductionOrderStage.objects.create(
+            production_order=self.order,
+            stage_name='Cutting',
+            sequence=1,
+            planned_start=start,
+            planned_end=end,
+        )
+
+        response = self.client.get(
+            f'/api/production-lines/{self.line.pk}/capacity/',
+            {'from': day.isoformat(), 'to': day.isoformat()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertEqual(data['summary']['available_minutes'], 1440)
+        self.assertEqual(data['summary']['planned_minutes'], 240)
+        self.assertEqual(data['summary']['load_percent'], 16.7)
+
+        shifts = {row['name']: row for row in data['days'][0]['shifts']}
+        self.assertEqual(shifts['Day']['planned_minutes'], 240)
+        self.assertEqual(shifts['Day']['load_percent'], 50)
+        self.assertFalse(shifts['Day']['overloaded'])
+        self.assertEqual(shifts['Evening']['planned_minutes'], 0)
+        self.assertEqual(shifts['Night']['planned_minutes'], 0)
+
+    def test_capacity_handles_overnight_shift_windows(self):
+        from datetime import datetime, time as dt_time
+
+        day = timezone.localdate() + timedelta(days=1)
+        tz = timezone.get_current_timezone()
+        start = timezone.make_aware(
+            datetime.combine(day, dt_time(23, 0)), tz)
+        end = timezone.make_aware(
+            datetime.combine(day + timedelta(days=1), dt_time(1, 0)), tz)
+        ProductionOrderStage.objects.create(
+            production_order=self.order,
+            stage_name='Night run',
+            sequence=1,
+            planned_start=start,
+            planned_end=end,
+        )
+
+        response = self.client.get(
+            f'/api/production-lines/{self.line.pk}/capacity/',
+            {'from': day.isoformat(), 'to': day.isoformat()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        shifts = {row['name']: row for row in response.json()['days'][0]['shifts']}
+        self.assertEqual(shifts['Night']['planned_minutes'], 120)
+        self.assertEqual(shifts['Night']['load_percent'], 25)
+        self.assertEqual(shifts['Day']['planned_minutes'], 0)
+
+    def test_capacity_flags_overloaded_shifts(self):
+        from datetime import datetime, time as dt_time
+
+        day = timezone.localdate() + timedelta(days=1)
+        tz = timezone.get_current_timezone()
+        start = timezone.make_aware(
+            datetime.combine(day, dt_time(6, 0)), tz)
+        end = timezone.make_aware(
+            datetime.combine(day, dt_time(14, 0)), tz)
+        for sequence in (1, 2):
+            ProductionOrderStage.objects.create(
+                production_order=self.order,
+                stage_name=f'Full day {sequence}',
+                sequence=sequence,
+                planned_start=start,
+                planned_end=end,
+            )
+
+        response = self.client.get(
+            f'/api/production-lines/{self.line.pk}/capacity/',
+            {'from': day.isoformat(), 'to': day.isoformat()},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        day_row = data['days'][0]
+        self.assertTrue(day_row['overloaded'])
+        day_shifts = {row['name']: row for row in day_row['shifts']}
+        self.assertEqual(day_shifts['Day']['load_percent'], 200)
+        self.assertEqual(data['summary']['load_percent'], 66.7)
+        self.assertGreaterEqual(data['summary']['overloaded_shifts'], 1)
+
+    def test_capacity_rejects_an_inverted_range(self):
+        today = timezone.localdate()
+        response = self.client.get(
+            f'/api/production-lines/{self.line.pk}/capacity/',
+            {
+                'from': (today + timedelta(days=2)).isoformat(),
+                'to': today.isoformat(),
+            },
+        )
+        self.assertEqual(response.status_code, 400, response.content)
 
     def test_reschedule_moves_order_and_open_work_orders(self):
         closed = WorkOrder.objects.create(

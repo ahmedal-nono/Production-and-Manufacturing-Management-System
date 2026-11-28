@@ -1,3 +1,5 @@
+import datetime as dt
+
 from django.db.models import Count
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -43,6 +45,52 @@ EXECUTION_ROLES = (
 SHOP_FLOOR_ROLES = (
     'admin', 'production_manager', 'production_planner', 'supervisor',
     'operator')
+CAPACITY_RANGE_DAYS = 90
+
+
+def _parse_capacity_range(request, default_days=7):
+    """Read ``from``/``to`` (YYYY-MM-DD) with a bounded default window."""
+    today = timezone.localdate()
+    start = today
+    end = today + dt.timedelta(days=default_days - 1)
+    raw_start = request.query_params.get('from')
+    raw_end = request.query_params.get('to')
+    if raw_start:
+        try:
+            start = dt.date.fromisoformat(raw_start)
+        except ValueError:
+            raise ValidationError(
+                {'from': 'Use the YYYY-MM-DD format.'})
+    if raw_end:
+        try:
+            end = dt.date.fromisoformat(raw_end)
+        except ValueError:
+            raise ValidationError({'to': 'Use the YYYY-MM-DD format.'})
+    if end < start:
+        raise ValidationError(
+            {'to': 'The end date must be on or after the start date.'})
+    if (end - start).days + 1 > CAPACITY_RANGE_DAYS:
+        raise ValidationError(
+            {'to': f'Request at most {CAPACITY_RANGE_DAYS} days.'})
+    return start, end
+
+
+def _shift_window(day, shift):
+    """Aware start/end for ``shift`` on ``day``; overnight shifts wrap."""
+    tz = timezone.get_current_timezone()
+    start = timezone.make_aware(dt.datetime.combine(day, shift.start_time), tz)
+    end = timezone.make_aware(dt.datetime.combine(day, shift.end_time), tz)
+    if end <= start:
+        end += dt.timedelta(days=1)
+    return start, end
+
+
+def _overlap_minutes(start, end, other_start, other_end):
+    latest = max(start, other_start)
+    earliest = min(end, other_end)
+    if earliest <= latest:
+        return 0.0
+    return (earliest - latest).total_seconds() / 60
 
 
 class InspectionCheckpointViewSet(viewsets.ModelViewSet):
@@ -105,6 +153,148 @@ class ProductionLineViewSet(viewsets.ModelViewSet):
     serializer_class = ProductionLineSerializer
     permission_classes = [RoleWritePermission]
     required_roles = PRODUCTION_ROLES
+
+    @action(detail=True, methods=['get'])
+    def capacity(self, request, pk=None):
+        """Shift load for a line: open stage windows vs. active shift minutes."""
+        line = self.get_object()
+        start_day, end_day = _parse_capacity_range(request)
+        tz = timezone.get_current_timezone()
+        range_start = timezone.make_aware(
+            dt.datetime.combine(start_day, dt.time.min), tz)
+        range_end = timezone.make_aware(
+            dt.datetime.combine(end_day + dt.timedelta(days=1), dt.time.min),
+            tz,
+        )
+
+        shifts = list(Shift.objects.filter(is_active=True))
+        stages = list(
+            ProductionOrderStage.objects.filter(
+                production_order__production_line=line,
+                status__in=('Pending', 'In Progress', 'On Hold'),
+                planned_start__isnull=False,
+                planned_end__isnull=False,
+                planned_end__gt=range_start,
+                planned_start__lt=range_end,
+            ).select_related('production_order')
+        )
+
+        units_per_hour = line.units_per_hour or 0
+        shift_count = len(shifts) or 1
+        fallback_shift_units = (
+            round(line.capacity_limit / shift_count)
+            if line.capacity_limit else 0
+        )
+
+        days = []
+        total_available = 0.0
+        total_planned = 0.0
+        overloaded_shifts = 0
+
+        day = start_day
+        while day <= end_day:
+            shift_rows = []
+            for shift in shifts:
+                window_start, window_end = _shift_window(day, shift)
+                planned_minutes = 0.0
+                stage_hits = 0
+                for stage in stages:
+                    overlap = _overlap_minutes(
+                        window_start,
+                        window_end,
+                        stage.planned_start,
+                        stage.planned_end,
+                    )
+                    if overlap:
+                        planned_minutes += overlap
+                        stage_hits += 1
+
+                available = shift.duration_minutes
+                capacity_units = (
+                    round(units_per_hour * available / 60)
+                    if units_per_hour else fallback_shift_units
+                )
+                if units_per_hour:
+                    planned_units = round(
+                        units_per_hour * planned_minutes / 60)
+                elif available:
+                    planned_units = round(
+                        capacity_units * planned_minutes / available)
+                else:
+                    planned_units = 0
+                load_percent = (
+                    round(planned_minutes * 100 / available, 1)
+                    if available else 0
+                )
+                overloaded = load_percent > 100
+                if overloaded:
+                    overloaded_shifts += 1
+
+                shift_rows.append({
+                    'shift': shift.id,
+                    'name': shift.name,
+                    'name_ar': shift.name_ar,
+                    'start_time': shift.start_time,
+                    'end_time': shift.end_time,
+                    'duration_minutes': available,
+                    'planned_minutes': round(planned_minutes, 1),
+                    'capacity_units': capacity_units,
+                    'planned_units': planned_units,
+                    'load_percent': load_percent,
+                    'overloaded': overloaded,
+                    'stage_count': stage_hits,
+                })
+                total_available += available
+                total_planned += planned_minutes
+
+            day_available = sum(
+                row['duration_minutes'] for row in shift_rows)
+            day_planned = sum(row['planned_minutes'] for row in shift_rows)
+            days.append({
+                'date': day.isoformat(),
+                'available_minutes': day_available,
+                'planned_minutes': round(day_planned, 1),
+                'load_percent': (
+                    round(day_planned * 100 / day_available, 1)
+                    if day_available else 0
+                ),
+                'overloaded': any(row['overloaded'] for row in shift_rows),
+                'shifts': shift_rows,
+            })
+            day += dt.timedelta(days=1)
+
+        return Response({
+            'production_line': line.id,
+            'production_line_name': line.line_name,
+            'production_line_name_ar': line.line_name_ar,
+            'units_per_hour': units_per_hour,
+            'capacity_limit': line.capacity_limit,
+            'from': start_day,
+            'to': end_day,
+            'shifts': [
+                {
+                    'id': shift.id,
+                    'name': shift.name,
+                    'name_ar': shift.name_ar,
+                    'start_time': shift.start_time,
+                    'end_time': shift.end_time,
+                    'duration_minutes': shift.duration_minutes,
+                }
+                for shift in shifts
+            ],
+            'days': days,
+            'summary': {
+                'available_minutes': round(total_available, 1),
+                'planned_minutes': round(total_planned, 1),
+                'available_hours': round(total_available / 60, 1),
+                'planned_hours': round(total_planned / 60, 1),
+                'load_percent': (
+                    round(total_planned * 100 / total_available, 1)
+                    if total_available else 0
+                ),
+                'overloaded_shifts': overloaded_shifts,
+            },
+        })
 
 
 class ShiftViewSet(viewsets.ModelViewSet):

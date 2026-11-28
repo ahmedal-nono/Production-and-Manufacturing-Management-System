@@ -1,0 +1,33 @@
+{
+  "capacity": {
+    "title": "Shift capacity",
+    "hint": "Planned load is the overlap of open production-order stage windows with each active shift. Above 100% means the shift is overbooked.",
+    "filters": {
+      "line": "Production line",
+      "from": "From",
+      "to": "To"
+    },
+    "summary": {
+      "plannedHours": "Planned hours",
+      "availableHours": "Available hours",
+      "load": "Load",
+      "overloaded": "Overloaded shifts"
+    },
+    "shift": {
+      "hours": "{planned} of {available} h",
+      "stages": "{count} stage(s)"
+    },
+    "day": {
+      "load": "Day load"
+    },
+    "overloaded": "Overloaded",
+    "states": {
+      "loading": "Loading capacity…",
+      "emptyLines": "No production lines yet. Create a line to plan capacity.",
+      "noShifts": "No active shifts. Define shifts before planning capacity.",
+      "noLoad": "No planned work in this window.",
+      "error": "Could not load capacity.",
+      "retry": "Retry"
+    }
+  }
+}
