@@ -35,16 +35,23 @@
     "changePhoto": "Change photo",
     "noJobCards": "This work order has no job cards yet. You can still record a defect and a decision.",
     "defectLogging": "Defect logging",
+    "measurements": "Inspection measurements",
+    "measurementsHint": "Quantities recorded for this inspection. An inspected quantity is required to approve.",
     "fields": {
       "defectType": "Defect type",
       "severity": "Severity",
       "affectedComponent": "Affected component",
-      "description": "Description"
+      "description": "Description",
+      "inspectedQuantity": "Inspected quantity",
+      "sampleSize": "Sample size",
+      "defectQuantity": "Defective quantity",
+      "lotNumber": "Lot number"
     },
     "placeholders": {
       "selectType": "Select type",
       "component": "Enter component",
-      "description": "Enter defect details"
+      "description": "Enter defect details",
+      "lotNumber": "e.g. LOT-2026-014"
     },
     "severityLabel": "Defect severity",
     "finalDecision": "Final decision",
@@ -64,6 +71,10 @@
     "jobCardsFailed": "Could not load the job cards for this work order",
     "noSelectedWorkOrder": "No work order selected",
     "decisionRequired": "Please select a final decision (Approve / Rework / Reject)",
+    "answerAllRequired": "Answer every checklist item before approving.",
+    "inspectedRequired": "Record the inspected quantity before approving.",
+    "sampleExceedsInspected": "The sample size cannot exceed the inspected quantity.",
+    "defectsExceedInspected": "Defective units cannot exceed the inspected quantity.",
     "unknownLine": "Unknown"
   },
   "enums": {

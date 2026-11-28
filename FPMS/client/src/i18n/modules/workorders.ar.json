@@ -40,7 +40,10 @@
       "dueDate": "تاريخ الاستحقاق",
       "workInstruction": "تعليمات العمل",
       "productionLine": "خط الإنتاج",
-      "productionOrder": "أمر الإنتاج"
+      "productionOrder": "أمر الإنتاج",
+      "status": "الحالة",
+      "progress": "التقدّم",
+      "jobCards": "بطاقات العمل"
     },
     "placeholders": {
       "name": "اسم أمر العمل",
@@ -81,20 +84,31 @@
       "tryAgain": "يرجى المحاولة مرة أخرى.",
       "linesFailed": "تعذّر تحميل خطوط الإنتاج",
       "ordersFailed": "تعذّر تحميل أوامر الإنتاج",
-      "instructionsFailed": "تعذّر تحميل تعليمات العمل"
+      "instructionsFailed": "تعذّر تحميل تعليمات العمل",
+      "statusUpdated": "تم تحديث حالة أمر العمل",
+      "statusUpdateFailed": "تعذّر تحديث حالة أمر العمل",
+      "jobCardsGenerated": "تم توليد بطاقات العمل",
+      "jobCardsResult": "{created} جديدة، {total} إجمالًا",
+      "jobCardsFailed": "تعذّر توليد بطاقات العمل"
     },
     "deleteTitle": "حذف أمر العمل هذا؟",
     "deleteMessage": "ستُحذف بطاقات العمل والتقدّم المرتبط به. لا يمكن التراجع عن ذلك.",
     "deleteConfirm": "حذف أمر العمل",
     "cancel": "إلغاء",
     "saveChanges": "حفظ التغييرات",
+    "saveStatus": "حفظ الحالة",
+    "generateJobCards": "توليد بطاقات العمل",
     "close": "إغلاق"
   },
   "enums": {
     "workOrderStatus": {
-      "active": "نشط",
-      "completed": "مكتمل",
       "pending": "قيد الانتظار",
+      "released": "مُحرّر",
+      "in_progress": "قيد التنفيذ",
+      "on_hold": "معلّق",
+      "completed": "مكتمل",
+      "cancelled": "ملغى",
+      "active": "نشط",
       "inactive": "غير نشط"
     }
   }

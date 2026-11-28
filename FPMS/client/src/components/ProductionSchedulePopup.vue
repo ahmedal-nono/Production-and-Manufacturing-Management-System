@@ -37,8 +37,8 @@
               <label for="schedule-line" class="sr-only">{{ t('productionSchedule.filterLine') }}</label>
               <select id="schedule-line" v-model="selectedLine" :class="controlClasses">
                 <option value="All Lines">{{ t('productionSchedule.allLines') }}</option>
-                <option v-for="line in productionLines" :key="line" :value="line">
-                  {{ t('productionSchedule.lineOption', { line }) }}
+                <option v-for="line in productionLines" :key="line.id" :value="String(line.id)">
+                  {{ pickLocalized(line.line_name, line.line_name_ar) }}
                 </option>
               </select>
             </div>
@@ -164,7 +164,7 @@
                       {{ formatDateTime(order.start_date) }} → {{ formatDateTime(order.end_date) }}
                     </p>
                     <p class="mt-0.5 text-xs text-fg-subtle lg:hidden">
-                      {{ t('productionSchedule.lineOption', { line: order.production_line }) }}
+                      {{ lineName(order.production_line) }}
                     </p>
                   </td>
                   <td class="max-w-[16rem] px-3 py-3">
@@ -188,7 +188,7 @@
                     {{ formatDateTime(order.end_date) }}
                   </td>
                   <td class="hidden px-3 py-3 whitespace-nowrap text-fg-muted lg:table-cell">
-                    {{ t('productionSchedule.lineOption', { line: order.production_line }) }}
+                    {{ lineName(order.production_line) }}
                   </td>
                   <td class="px-3 py-3">
                     <span
@@ -289,7 +289,7 @@
                 <div>
                   <dt class="text-fg-subtle">{{ t('productionSchedule.columns.line') }}</dt>
                   <dd class="mt-0.5 font-medium text-fg">
-                    {{ t('productionSchedule.lineOption', { line: order.production_line }) }}
+                    {{ lineName(order.production_line) }}
                   </dd>
                 </div>
                 <div>
@@ -339,7 +339,7 @@
             }}
           </p>
           <p class="mt-0.5 text-fg-muted">
-            {{ t('productionSchedule.lineOption', { line: currentOrder?.production_line }) }}
+            {{ lineName(currentOrder?.production_line) }}
           </p>
         </div>
 
@@ -379,8 +379,14 @@
           :label="t('productionSchedule.fields.reason')"
           html-for="reschedule-reason"
           :hint="t('productionSchedule.fields.reasonHint')"
+          :error="formErrors.reason"
         >
-          <select id="reschedule-reason" v-model="reason" :class="controlClasses">
+          <select
+            id="reschedule-reason"
+            v-model="reason"
+            :class="controlClasses"
+            @change="clearFormError('reason')"
+          >
             <option value="">{{ t('productionSchedule.placeholders.selectReason') }}</option>
             <option v-for="item in reasons" :key="item" :value="item">
               {{ enumLabel('rescheduleReason', item) }}
@@ -575,11 +581,18 @@ const emit = defineEmits<{
 const API_BASE_URL = `${baseApiUrl}/`
 
 const userStore = useUserStore()
-const canReschedule = computed(() => userStore.user?.role === 'Production Manager')
+const canReschedule = computed(() =>
+  ['Admin', 'Production Manager', 'Production Planner'].includes(userStore.user?.role ?? ''),
+)
 
 const orders = ref<ProductionOrder[]>([])
 const products = ref<Product[]>([])
-const productionLines = ref<string[]>(['1', '2', '3'])
+interface ProductionLineOption {
+  id: number
+  line_name: string
+  line_name_ar?: string
+}
+const productionLines = ref<ProductionLineOption[]>([])
 // Fetched for parity with the backend flow; the list is not surfaced in the UI.
 const rescheduleRecords = ref<RescheduleRecord[]>([])
 const selectedProductInfo = ref<ProductInfo | null>(null)
@@ -651,6 +664,12 @@ const getProductName = (productId: number) => {
     : t('productionSchedule.unknownProduct')
 }
 
+const lineName = (id?: number | null) => {
+  const line = productionLines.value.find((item) => item.id === id)
+  if (line) return pickLocalized(line.line_name, line.line_name_ar)
+  return id ? String(id) : '—'
+}
+
 const statusTone = (status: string): BadgeTone => {
   switch ((status || '').toLowerCase()) {
     case 'completed':
@@ -687,28 +706,44 @@ const calculateProgress = (order: ProductionOrder) => {
   }
 }
 
-const showProductInfo = (order: ProductionOrder) => {
+const showProductInfo = async (order: ProductionOrder) => {
   selectedProductInfo.value = {
     orderId: order.id,
     productName: getProductName(order.product),
     status: order.status,
-    line: t('productionSchedule.lineOption', { line: order.production_line }),
+    line: lineName(order.production_line),
     quantity: order.quantity,
     progress: calculateProgress(order),
-    stages: [
-      {
-        name: t('productionSchedule.stages.material_preparation'),
-        status: 'Completed',
-        team: t('productionSchedule.teams.team_a'),
-      },
-      {
-        name: t('productionSchedule.stages.assembly_process'),
-        status: order.status === 'Completed' ? 'Completed' : 'In Progress',
-        team: t('productionSchedule.teams.team_b'),
-      },
-    ],
+    stages: [],
   }
   showProductInfoPopup.value = true
+
+  try {
+    const { data } = await axios.get(`${API_BASE_URL}production-order-stages/`, {
+      params: { production_order: order.id },
+    })
+    const rows = Array.isArray(data) ? data : []
+    if (!selectedProductInfo.value || selectedProductInfo.value.orderId !== order.id) return
+    const completed = rows.filter((stage: any) => stage.status === 'Completed').length
+    selectedProductInfo.value = {
+      ...selectedProductInfo.value,
+      progress: rows.length
+        ? Math.round((completed / rows.length) * 100)
+        : calculateProgress(order),
+      stages: rows.map((stage: any) => ({
+        name: pickLocalized(stage.stage_name, stage.stage_name_ar),
+        status: stage.status,
+        team:
+          pickLocalized(
+            stage.assigned_work_center_name,
+            stage.assigned_work_center_name_ar,
+          ) || '—',
+      })),
+    }
+  } catch (error) {
+    // Keep the status-based estimate when stages have not been synced yet.
+    console.error('Error fetching production order stages:', error)
+  }
 }
 
 const clearFormError = (field: string) => {
@@ -721,7 +756,7 @@ const openReschedulePopup = (order: ProductionOrder) => {
   currentOrder.value = order
   newStartTime.value = formatDateForInput(order.start_date)
   newEndTime.value = formatDateForInput(order.end_date)
-  reason.value = ''
+  reason.value = 'Other'
   note.value = ''
   formErrors.value = {}
   showReschedulePopup.value = true
@@ -731,6 +766,7 @@ const validateReschedule = () => {
   const errors: Record<string, string> = {}
   if (!newStartTime.value) errors.start = t('productionSchedule.validation.startRequired')
   if (!newEndTime.value) errors.end = t('productionSchedule.validation.endRequired')
+  if (!reason.value) errors.reason = t('productionSchedule.validation.reasonRequired')
   if (newStartTime.value && newEndTime.value && newEndTime.value <= newStartTime.value) {
     errors.end = t('productionSchedule.validation.endAfterStart')
   }
@@ -752,35 +788,30 @@ const submitReschedule = async () => {
   try {
     isLoading.value = true
 
-    const updatedOrder = {
-      ...currentOrder.value,
-      start_date: newStartTime.value,
-      end_date: newEndTime.value,
-    }
-
-    await axios.put(`${API_BASE_URL}production-orders/${currentOrder.value.id}/`, updatedOrder)
-
-    const rescheduleData = {
-      production_order: currentOrder.value.id,
-      new_start_time: newStartTime.value,
-      new_end_time: newEndTime.value,
+    const orderId = currentOrder.value.id
+    const payload = {
+      production_order: orderId,
+      new_start_time: new Date(newStartTime.value).toISOString(),
+      new_end_time: new Date(newEndTime.value).toISOString(),
       reason_for_rescheduling: reason.value,
       notes: note.value,
     }
 
-    await axios.post(`${API_BASE_URL}rescheduling/`, rescheduleData)
+    // The rescheduling endpoint moves the order (and its open work orders) and
+    // keeps the audit trail in one call.
+    await axios.post(`${API_BASE_URL}rescheduling/`, payload)
 
     await fetchOrders()
     await fetchRescheduleRecords()
 
     showReschedulePopup.value = false
     // Use the stored values so the confirmation matches the list (timezone aware).
-    const saved = orders.value.find((order) => order.id === updatedOrder.id)
+    const saved = orders.value.find((order) => order.id === orderId)
     toast.success(
       t('productionSchedule.rescheduledTitle'),
       t('productionSchedule.rescheduledMessage', {
-        id: updatedOrder.id,
-        date: formatDateTime(saved?.end_date ?? newEndTime.value),
+        id: orderId,
+        date: formatDateTime(saved?.end_date ?? payload.new_end_time),
       }),
     )
   } catch (error) {
@@ -817,6 +848,15 @@ const fetchProducts = async () => {
   }
 }
 
+const fetchProductionLines = async () => {
+  try {
+    const { data } = await axios.get(`${API_BASE_URL}production-lines/`)
+    productionLines.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching production lines:', error)
+  }
+}
+
 const fetchRescheduleRecords = async () => {
   try {
     const response = await axios.get(`${API_BASE_URL}rescheduling/`)
@@ -829,6 +869,7 @@ const fetchRescheduleRecords = async () => {
 onMounted(() => {
   fetchOrders()
   fetchProducts()
+  fetchProductionLines()
   fetchRescheduleRecords()
 })
 </script>

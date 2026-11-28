@@ -362,6 +362,9 @@ import { toast } from '@/composables/useToast'
 import { baseApiUrl } from '@/api'
 import { enumLabel, pickLocalized } from '@/i18n/helpers'
 import { useFormatters } from '@/composables/useFormatters'
+import { useUserStore } from '@/stores/user'
+
+const userStore = useUserStore()
 
 const { t } = useI18n()
 const { date: formatDate, time } = useFormatters()
@@ -439,7 +442,7 @@ const filters = ref({
 })
 
 const statusOptions = computed(() =>
-  ['Not Started', 'In Progress', 'Completed'].map((value) => ({
+  ['Not Started', 'In Progress', 'On Hold', 'Completed', 'Cancelled'].map((value) => ({
     value,
     label: enumLabel('jobCardStatus', value),
   })),
@@ -459,7 +462,9 @@ const fetchJobCards = async () => {
   listError.value = ''
   jobCardsLoading.value = true
   try {
-    const { data } = await axios.get(JOB_CARDS_ENDPOINT)
+    const params =
+      userStore.user?.role === 'Operator' ? { mine: 'true' } : undefined
+    const { data } = await axios.get(JOB_CARDS_ENDPOINT, { params })
     jobCards.value = Array.isArray(data) ? data : []
     lastSynced.value = new Date()
   } catch (error) {

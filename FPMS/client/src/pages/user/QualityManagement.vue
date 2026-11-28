@@ -26,7 +26,13 @@ import type { TabItem } from '@/ui/tabs'
 
 const { t } = useI18n()
 const userStore = useUserStore()
-const isProductionManager = computed(() => userStore.user?.role === 'Production Manager')
+
+/** Execution records quality; production only sees rework requests. */
+const canInspect = computed(() =>
+  ['Admin', 'Quality Control Manager', 'Quality Control Inspector'].includes(
+    userStore.user?.role ?? '',
+  ),
+)
 
 const allTabs = computed<TabItem[]>(() => [
   { label: t('qualityPage.tabs.inspections'), value: 'inspections' },
@@ -34,18 +40,18 @@ const allTabs = computed<TabItem[]>(() => [
 ])
 
 const visibleTabs = computed(() =>
-  isProductionManager.value
+  canInspect.value
     ? allTabs.value
     : allTabs.value.filter((tab) => tab.value !== 'inspections'),
 )
 
 const { current, setTab } = useTabQuery(
   allTabs.value.map((tab) => tab.value!),
-  isProductionManager.value ? 'inspections' : 'rework',
+  canInspect.value ? 'inspections' : 'rework',
 )
 
 const effectiveTab = computed(() =>
-  current.value === 'inspections' && !isProductionManager.value ? 'rework' : current.value,
+  current.value === 'inspections' && !canInspect.value ? 'rework' : current.value,
 )
 
 const QualityInspectionPopup = defineAsyncComponent(

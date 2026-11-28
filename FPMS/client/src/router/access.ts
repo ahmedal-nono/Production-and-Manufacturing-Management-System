@@ -4,12 +4,16 @@
  */
 export const roleHomes: Record<string, string> = {
   Admin: 'dashboard',
-  'Production Manager': 'workcenters',
+  'Production Manager': 'production',
   'Production Planner': 'production',
+  Supervisor: 'execution',
   'Quality Control Manager': 'quality',
-  'Quality Control Inspector': 'reports',
-  Operator: 'quality',
+  'Quality Control Inspector': 'quality',
+  Operator: 'execution',
 }
+
+/** The administrator is never locked out of an operational module. */
+export const ADMIN_ROLE = 'Admin'
 
 export function homeRouteName(role?: string | null): string {
   if (role && roleHomes[role]) return roleHomes[role]
@@ -18,5 +22,6 @@ export function homeRouteName(role?: string | null): string {
 
 export function canAccess(role: string | null | undefined, roles?: string[]): boolean {
   if (!roles || roles.length === 0) return true
+  if (role === ADMIN_ROLE) return true
   return Boolean(role && roles.includes(role))
 }

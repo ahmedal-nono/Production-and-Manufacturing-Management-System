@@ -348,6 +348,63 @@
         </p>
       </section>
 
+      <!-- Measured output -->
+      <section class="mt-5 border-t border-line pt-4">
+        <h3 class="text-sm font-semibold text-fg">{{ t('qualityInspection.measurements') }}</h3>
+        <p class="mt-1 text-xs text-fg-subtle">{{ t('qualityInspection.measurementsHint') }}</p>
+        <div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field
+            :label="t('qualityInspection.fields.inspectedQuantity')"
+            html-for="inspection-inspected-qty"
+          >
+            <input
+              id="inspection-inspected-qty"
+              v-model.number="measurements.inspectedQuantity"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              :class="controlClasses"
+            />
+          </Field>
+
+          <Field :label="t('qualityInspection.fields.sampleSize')" html-for="inspection-sample-size">
+            <input
+              id="inspection-sample-size"
+              v-model.number="measurements.sampleSize"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              :class="controlClasses"
+            />
+          </Field>
+
+          <Field
+            :label="t('qualityInspection.fields.defectQuantity')"
+            html-for="inspection-defect-qty"
+          >
+            <input
+              id="inspection-defect-qty"
+              v-model.number="measurements.defectQuantity"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              :class="controlClasses"
+            />
+          </Field>
+
+          <Field :label="t('qualityInspection.fields.lotNumber')" html-for="inspection-lot-number">
+            <input
+              id="inspection-lot-number"
+              v-model="measurements.lotNumber"
+              type="text"
+              maxlength="64"
+              :placeholder="t('qualityInspection.placeholders.lotNumber')"
+              :class="controlClasses"
+            />
+          </Field>
+        </div>
+      </section>
+
       <!-- Defect logging -->
       <section class="mt-5 border-t border-line pt-4">
         <h3 class="text-sm font-semibold text-fg">{{ t('qualityInspection.defectLogging') }}</h3>
@@ -488,7 +545,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import {
@@ -651,6 +708,13 @@ const defect = ref({
   description: '',
 })
 
+const measurements = ref({
+  inspectedQuantity: 0,
+  sampleSize: 0,
+  defectQuantity: 0,
+  lotNumber: '',
+})
+
 const decision = ref<'' | 'approve' | 'rework' | 'reject'>('')
 const submitting = ref(false)
 const submitError = ref('')
@@ -690,6 +754,12 @@ const openStartInspectionPopup = async (inspection: WorkOrderRow) => {
   submitError.value = ''
   decision.value = ''
   defect.value = { type: '', severity: '', component: '', description: '' }
+  measurements.value = {
+    inspectedQuantity: 0,
+    sampleSize: 0,
+    defectQuantity: 0,
+    lotNumber: '',
+  }
   checklist.value = []
   selectedInspection.value = inspection
   try {
@@ -728,17 +798,54 @@ const submitInspection = async () => {
     return
   }
 
+  if (decision.value === 'approve') {
+    if (checklist.value.some((item) => !item.state)) {
+      submitError.value = t('qualityInspection.answerAllRequired')
+      return
+    }
+    if (!measurements.value.inspectedQuantity) {
+      submitError.value = t('qualityInspection.inspectedRequired')
+      return
+    }
+  }
+
+  if (
+    measurements.value.sampleSize &&
+    measurements.value.inspectedQuantity &&
+    measurements.value.sampleSize > measurements.value.inspectedQuantity
+  ) {
+    submitError.value = t('qualityInspection.sampleExceedsInspected')
+    return
+  }
+  if (
+    measurements.value.inspectedQuantity &&
+    measurements.value.defectQuantity > measurements.value.inspectedQuantity
+  ) {
+    submitError.value = t('qualityInspection.defectsExceedInspected')
+    return
+  }
+
   submitting.value = true
   submitError.value = ''
 
   try {
+    const payload = {
+      inspected_quantity: measurements.value.inspectedQuantity || 0,
+      sample_size: measurements.value.sampleSize || 0,
+      defect_quantity: measurements.value.defectQuantity || 0,
+      lot_number: measurements.value.lotNumber,
+    }
+
+    // Open the inspection as pending: the checklist is filled first and the
+    // quality sign-off is recorded afterwards, so an approval can never skip
+    // an unanswered checkpoint.
     const { data } = await axios.post(`${API_BASE}/inspections/`, {
       work_order: selectedInspection.value.id,
       defect_type: defect.value.type,
       severity: defect.value.severity.toLowerCase(),
       affected_component: defect.value.component,
       description: defect.value.description,
-      final_decision: decision.value,
+      ...payload,
     })
 
     const serverItems: { id: number; job_card: { id: number } }[] = data.checklist_items || []
@@ -757,12 +864,18 @@ const submitInspection = async () => {
           headers: { 'Content-Type': 'multipart/form-data' },
         })
       } else {
-        const payload: Record<string, string> = {}
-        if (row.state) payload.state = row.state
-        if (row.note) payload.note = row.note
-        await axios.patch(`${API_BASE}/checklist/${serverItem.id}/`, payload)
+        const itemPayload: Record<string, string> = {}
+        if (row.state) itemPayload.state = row.state
+        if (row.note) itemPayload.note = row.note
+        await axios.patch(`${API_BASE}/checklist/${serverItem.id}/`, itemPayload)
       }
     }
+
+    // Record the inspector's decision once the checklist is complete.
+    await axios.patch(`${API_BASE}/inspections/${data.id}/`, {
+      final_decision: decision.value,
+      ...payload,
+    })
 
     if (decision.value === 'rework') {
       await reworkStore.fetchReworks()

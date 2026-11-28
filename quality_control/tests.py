@@ -55,7 +55,8 @@ def make_work_order(line=None, steps='Step one\nStep two\n'):
 class QualityControlApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
-        self.client.force_authenticate(user=make_user())
+        self.user = make_user()
+        self.client.force_authenticate(user=self.user)
         self.line = ProductionLine.objects.create(
             line_name='Line A',
             capacity_limit=10,
@@ -90,10 +91,10 @@ class QualityControlApiTests(TestCase):
             'severity': 'major',
             'affected_component': 'Arm',
             'description': 'visible crack',
-            'final_decision': 'approve',
         }, format='json')
         self.assertEqual(response.status_code, 201, response.content)
         inspection = Inspection.objects.get(pk=response.json()['id'])
+        self.assertEqual(inspection.final_decision, 'pending')
         self.assertEqual(inspection.checklist_items.count(), 2)
         self.assertEqual(
             list(inspection.checklist_items.values_list(
@@ -104,11 +105,48 @@ class QualityControlApiTests(TestCase):
     def test_create_inspection_without_defect_fields(self):
         response = self.client.post('/api/inspections/', {
             'work_order': self.order.pk,
-            'final_decision': 'approve',
         }, format='json')
         self.assertEqual(response.status_code, 201, response.content)
         inspection = Inspection.objects.get(pk=response.json()['id'])
         self.assertEqual(inspection.defect_type, '')
+
+    def test_approve_requires_completed_checklist_and_quantity(self):
+        created = self.client.post('/api/inspections/', {
+            'work_order': self.order.pk,
+        }, format='json')
+        self.assertEqual(created.status_code, 201, created.content)
+        inspection_id = created.json()['id']
+
+        premature = self.client.patch(
+            f'/api/inspections/{inspection_id}/',
+            {'final_decision': 'approve', 'inspected_quantity': 10},
+            format='json',
+        )
+        self.assertEqual(premature.status_code, 400, premature.content)
+
+        inspection = Inspection.objects.get(pk=inspection_id)
+        for item in inspection.checklist_items.all():
+            self.client.patch(
+                f'/api/checklist/{item.pk}/', {'state': 'pass'}, format='json')
+
+        approved = self.client.patch(
+            f'/api/inspections/{inspection_id}/',
+            {'final_decision': 'approve', 'inspected_quantity': 10},
+            format='json',
+        )
+        self.assertEqual(approved.status_code, 200, approved.content)
+        inspection.refresh_from_db()
+        self.assertEqual(inspection.final_decision, 'approve')
+        self.assertIsNotNone(inspection.approved_at)
+        self.assertEqual(inspection.approved_by_id, self.user.id)
+
+    def test_approve_on_create_is_rejected(self):
+        response = self.client.post('/api/inspections/', {
+            'work_order': self.order.pk,
+            'final_decision': 'approve',
+        }, format='json')
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(Inspection.objects.exists())
 
     def test_rework_decision_creates_rework_request_once(self):
         inspection = Inspection.objects.create(

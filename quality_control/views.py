@@ -1,15 +1,31 @@
 from django.db.models import Prefetch
 from rest_framework import generics
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from work_instructions.models import WorkOrder
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from administration.models import User
 from administration.permissions import RoleWritePermission
+from work_instructions.models import WorkOrder
 from .models import Inspection, InspectionChecklist, ReworkRequest
-from .serializers import *
+from .serializers import (
+    InspectionChecklistSerializer,
+    InspectionSerializer,
+    ReworkRequestSerializer,
+    WorkOrderDetailSerializer,
+    WorkOrderSerializer,
+)
 
 QUALITY_ROLES = (
     'admin',
+    'quality_control_manager',
+    'quality_control_inspector',
+)
+REWORK_ROLES = (
+    'admin',
     'production_manager',
+    'supervisor',
     'quality_control_manager',
     'quality_control_inspector',
     'operator',
@@ -17,7 +33,8 @@ QUALITY_ROLES = (
 
 
 class WorkOrderListView(generics.ListAPIView):
-    queryset = WorkOrder.objects.select_related('production_line').prefetch_related(
+    queryset = WorkOrder.objects.select_related(
+        'production_line').prefetch_related(
         Prefetch(
             'inspection_set',
             queryset=Inspection.objects.order_by('-updated_at'),
@@ -29,23 +46,46 @@ class WorkOrderListView(generics.ListAPIView):
 
 
 class WorkOrderDetailView(generics.RetrieveAPIView):
-    queryset = WorkOrder.objects.select_related('production_line').prefetch_related(
+    queryset = WorkOrder.objects.select_related(
+        'production_line', 'production_order',
+    ).prefetch_related(
         'job_cards',
         'job_cards__assigned_to',
+        'job_cards__operator',
+        'production_order__stage_executions',
     )
     serializer_class = WorkOrderDetailSerializer
     permission_classes = [IsAuthenticated]
 
 
-class InspectionCreateView(generics.CreateAPIView):
-    queryset = Inspection.objects.all()
+class InspectionListCreateView(generics.ListCreateAPIView):
+    queryset = Inspection.objects.select_related(
+        'work_order', 'stage_execution', 'checkpoint', 'inspector',
+        'approved_by',
+    ).prefetch_related(
+        'checklist_items',
+        'checklist_items__job_card',
+    ).all()
     serializer_class = InspectionSerializer
     permission_classes = [RoleWritePermission]
     required_roles = QUALITY_ROLES
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        work_order = self.request.query_params.get('work_order')
+        decision = self.request.query_params.get('decision')
+        if work_order:
+            queryset = queryset.filter(work_order_id=work_order)
+        if decision:
+            queryset = queryset.filter(final_decision=decision)
+        return queryset
+
 
 class InspectionDetailView(generics.RetrieveUpdateAPIView):
-    queryset = Inspection.objects.select_related('work_order').prefetch_related(
+    queryset = Inspection.objects.select_related(
+        'work_order', 'stage_execution', 'checkpoint', 'inspector',
+        'approved_by',
+    ).prefetch_related(
         'checklist_items',
         'checklist_items__job_card',
     )
@@ -55,8 +95,13 @@ class InspectionDetailView(generics.RetrieveUpdateAPIView):
 
     def perform_update(self, serializer):
         instance = serializer.save()
-        if instance.final_decision == 'rework' and not hasattr(instance, 'rework_request'):
-            ReworkRequest.objects.create(inspection=instance, status='pending')
+        if instance.final_decision == 'rework' and not hasattr(
+                instance, 'rework_request'):
+            ReworkRequest.objects.create(
+                inspection=instance,
+                status='pending',
+                quantity=instance.defect_quantity,
+            )
 
 
 class InspectionChecklistUpdateView(generics.UpdateAPIView):
@@ -69,7 +114,8 @@ class InspectionChecklistUpdateView(generics.UpdateAPIView):
 
 class ReworkRequestListView(generics.ListAPIView):
     queryset = ReworkRequest.objects.select_related(
-        'inspection', 'inspection__work_order'
+        'inspection', 'inspection__work_order', 'assigned_to',
+        'completed_by',
     ).prefetch_related('inspection__checklist_items')
     serializer_class = ReworkRequestSerializer
     permission_classes = [IsAuthenticated]
@@ -77,9 +123,37 @@ class ReworkRequestListView(generics.ListAPIView):
 
 class ReworkRequestUpdateView(generics.UpdateAPIView):
     queryset = ReworkRequest.objects.select_related(
-        'inspection', 'inspection__work_order'
+        'inspection', 'inspection__work_order', 'assigned_to',
+        'completed_by',
     ).prefetch_related('inspection__checklist_items')
     serializer_class = ReworkRequestSerializer
-    fields = ['status']
     permission_classes = [RoleWritePermission]
-    required_roles = QUALITY_ROLES
+    required_roles = REWORK_ROLES
+
+
+class AssigneeListView(APIView):
+    """Lightweight user directory for operators, inspectors and assignees."""
+
+    permission_classes = [IsAuthenticated]
+    allowed_roles = (
+        'admin', 'production_manager', 'production_planner', 'supervisor',
+        'operator', 'quality_control_manager', 'quality_control_inspector',
+    )
+
+    def get(self, request):
+        role = request.query_params.get('role')
+        queryset = User.objects.filter(is_active=True).select_related('role')
+        if role:
+            queryset = queryset.filter(role__name=role)
+        else:
+            queryset = queryset.filter(role__name__in=self.allowed_roles)
+        data = [
+            {
+                'id': user.id,
+                'full_name': user.full_name,
+                'email': user.email,
+                'role': user.role.name if user.role else None,
+            }
+            for user in queryset.order_by('full_name')
+        ]
+        return Response(data)

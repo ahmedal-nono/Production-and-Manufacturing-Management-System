@@ -43,7 +43,7 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: 'nav.items.workcenters',
       layout: 'app',
-      roles: ['Production Manager'],
+      roles: ['Admin', 'Production Manager'],
       nav: { group: 'nav.groups.operations', order: 20, icon: 'Factory' },
     },
   },
@@ -54,7 +54,7 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: 'nav.items.production',
       layout: 'app',
-      roles: ['Production Planner', 'Production Manager'],
+      roles: ['Admin', 'Production Planner', 'Production Manager', 'Supervisor'],
       nav: { group: 'nav.groups.operations', order: 30, icon: 'Workflow' },
     },
   },
@@ -65,8 +65,31 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: 'nav.items.workorders',
       layout: 'app',
-      roles: ['Production Manager'],
+      roles: [
+        'Admin',
+        'Production Manager',
+        'Production Planner',
+        'Supervisor',
+        'Operator',
+      ],
       nav: { group: 'nav.groups.operations', order: 40, icon: 'ClipboardList' },
+    },
+  },
+  {
+    path: '/execution',
+    name: 'execution',
+    component: () => import('@/pages/user/ProductionExecution.vue'),
+    meta: {
+      title: 'nav.items.execution',
+      layout: 'app',
+      roles: [
+        'Admin',
+        'Production Manager',
+        'Production Planner',
+        'Supervisor',
+        'Operator',
+      ],
+      nav: { group: 'nav.groups.operations', order: 45, icon: 'Timer' },
     },
   },
   {
@@ -76,7 +99,14 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: 'nav.items.quality',
       layout: 'app',
-      roles: ['Quality Control Manager', 'Production Manager', 'Operator'],
+      roles: [
+        'Admin',
+        'Quality Control Manager',
+        'Quality Control Inspector',
+        'Production Manager',
+        'Supervisor',
+        'Operator',
+      ],
       nav: { group: 'nav.groups.quality', order: 50, icon: 'ShieldCheck' },
     },
   },
@@ -87,7 +117,14 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: 'nav.items.reports',
       layout: 'app',
-      roles: ['Quality Control Manager', 'Quality Control Inspector', 'Production Manager'],
+      roles: [
+        'Admin',
+        'Quality Control Manager',
+        'Quality Control Inspector',
+        'Production Manager',
+        'Production Planner',
+        'Supervisor',
+      ],
       nav: { group: 'nav.groups.quality', order: 60, icon: 'ChartColumn' },
     },
   },

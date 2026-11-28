@@ -84,6 +84,13 @@ order can be traced back to the planning production order:
 * `GET /api/production-orders/<id>/` includes `work_orders` (ids) and
   `work_orders_count`.
 
+## MES execution
+
+Phases 0 and 1 (roles/governance and the shop-floor execution cycle) are
+documented in [`docs/mes-execution.md`](docs/mes-execution.md): execution models,
+permissions, API endpoints, shift logging, quality sign-off rules and the
+`/execution` UI.
+
 ## Cache, background jobs, CDN and RUM
 
 ### Cache

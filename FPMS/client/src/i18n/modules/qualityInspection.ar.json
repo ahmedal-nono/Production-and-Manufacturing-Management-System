@@ -35,16 +35,23 @@
     "changePhoto": "تغيير الصورة",
     "noJobCards": "لا توجد بطاقات عمل لهذا الأمر بعد. يمكنك مع ذلك تسجيل عيب وقرار.",
     "defectLogging": "تسجيل العيوب",
+    "measurements": "قياسات الفحص",
+    "measurementsHint": "الكميات المسجّلة لهذا الفحص. الكمية المفحوصة مطلوبة للاعتماد.",
     "fields": {
       "defectType": "نوع العيب",
       "severity": "الخطورة",
       "affectedComponent": "المكوّن المتأثر",
-      "description": "الوصف"
+      "description": "الوصف",
+      "inspectedQuantity": "الكمية المفحوصة",
+      "sampleSize": "حجم العينة",
+      "defectQuantity": "الكمية المعيبة",
+      "lotNumber": "رقم الدفعة"
     },
     "placeholders": {
       "selectType": "اختر النوع",
       "component": "أدخل المكوّن",
-      "description": "أدخل تفاصيل العيب"
+      "description": "أدخل تفاصيل العيب",
+      "lotNumber": "مثال: LOT-2026-014"
     },
     "severityLabel": "خطورة العيب",
     "finalDecision": "القرار النهائي",
@@ -64,6 +71,10 @@
     "jobCardsFailed": "تعذّر تحميل بطاقات العمل لهذا الأمر",
     "noSelectedWorkOrder": "لم يتم اختيار أمر عمل",
     "decisionRequired": "يرجى اختيار قرار نهائي (اعتماد / إعادة عمل / رفض)",
+    "answerAllRequired": "أجب عن كل عنصر في قائمة الفحص قبل الاعتماد.",
+    "inspectedRequired": "سجّل الكمية المفحوصة قبل الاعتماد.",
+    "sampleExceedsInspected": "لا يمكن أن يتجاوز حجم العينة الكمية المفحوصة.",
+    "defectsExceedInspected": "لا يمكن أن تتجاوز الكمية المعيبة الكمية المفحوصة.",
     "unknownLine": "غير معروف"
   },
   "enums": {

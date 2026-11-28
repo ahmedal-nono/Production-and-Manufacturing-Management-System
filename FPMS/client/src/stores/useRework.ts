@@ -16,7 +16,8 @@ export interface Rework {
   affectedComponentAr: string
   description: string
   descriptionAr: string
-  assignedTo: string | null
+  assignedTo: number | null
+  assignedToName: string | null
   dueDate: string
   status: 'Open' | 'Completed'
 }
@@ -35,6 +36,9 @@ const SEVERITY_LABELS: Record<string, Rework['defectLevel']> = {
   minor: 'Minor',
 }
 
+/** `in_progress` is still open work; everything else counts as closed. */
+const isOpenStatus = (status: unknown) => ['pending', 'in_progress'].includes(String(status))
+
 const fromApi = (item: any): Rework => ({
   id: String(item.id),
   workOrder: item.workorder_id != null ? `WO-${item.workorder_id}` : '',
@@ -47,13 +51,14 @@ const fromApi = (item: any): Rework => ({
   affectedComponentAr: item.affected_component_ar || '',
   description: item.description || '',
   descriptionAr: item.description_ar || '',
-  assignedTo: null,
-  dueDate: String(item.updated_at || item.created_at || '').split('T')[0],
-  status: item.status === 'pending' ? 'Open' : 'Completed',
+  assignedTo: item.assigned_to ?? null,
+  assignedToName: item.assigned_to_name || null,
+  dueDate: String(item.due_date || item.updated_at || item.created_at || '').split('T')[0],
+  status: isOpenStatus(item.status) ? 'Open' : 'Completed',
 })
 
 const toApiStatus = (status: Rework['status']): string =>
-  status === 'Open' ? 'pending' : 'approved'
+  status === 'Open' ? 'pending' : 'completed'
 
 export const useReworkStore = defineStore('rework', {
   state: (): ReworkState => ({
@@ -89,20 +94,25 @@ export const useReworkStore = defineStore('rework', {
       const previous = this.reworks[index]
       // Apply the change immediately so the UI responds instantly.
       this.reworks[index] = { ...previous, ...updates }
-      if (updates.status) {
-        try {
-          await axios.patch(`${API_URL}${id}/`, { status: toApiStatus(updates.status) })
-        } catch (error) {
-          // Roll back to the previous state when the server rejects the change.
-          this.reworks[index] = previous
-          notificationStore.addNotification(
-            translate('notifications.reworkUpdateFailed'),
-            'error',
-            'manager',
-          )
-          console.error('Failed to update rework status:', error)
-          throw error
-        }
+
+      const payload: Record<string, unknown> = {}
+      if (updates.status) payload.status = toApiStatus(updates.status)
+      if ('assignedTo' in updates) payload.assigned_to = updates.assignedTo
+      if (Object.keys(payload).length === 0) return
+
+      try {
+        const { data } = await axios.patch(`${API_URL}${id}/`, payload)
+        this.reworks[index] = { ...this.reworks[index], ...fromApi(data) }
+      } catch (error) {
+        // Roll back to the previous state when the server rejects the change.
+        this.reworks[index] = previous
+        notificationStore.addNotification(
+          translate('notifications.reworkUpdateFailed'),
+          'error',
+          'manager',
+        )
+        console.error('Failed to update rework:', error)
+        throw error
       }
       notificationStore.addNotification(
         translate('notifications.reworkUpdated'),

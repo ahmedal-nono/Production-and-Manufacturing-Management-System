@@ -32,10 +32,9 @@
         <Field :label="t('common.status')" html-for="work-order-status-filter">
           <select id="work-order-status-filter" v-model="filters.status" :class="controlClasses">
             <option value="All Statuses">{{ t('common.allStatuses') }}</option>
-            <option value="Active">{{ enumLabel('workOrderStatus', 'Active') }}</option>
-            <option value="Completed">{{ enumLabel('workOrderStatus', 'Completed') }}</option>
-            <option value="Pending">{{ enumLabel('workOrderStatus', 'Pending') }}</option>
-            <option value="Inactive">{{ enumLabel('workOrderStatus', 'Inactive') }}</option>
+            <option v-for="status in workOrderStatusOptions" :key="status" :value="status">
+              {{ enumLabel('workOrderStatus', status) }}
+            </option>
           </select>
         </Field>
 
@@ -622,12 +621,40 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <Badge :tone="statusTone(currentWorkOrder?.status)" dot>
-                {{ currentWorkOrder?.status || 'Active' }}
+                {{ enumLabel('workOrderStatus', currentWorkOrder?.status ?? 'Pending') }}
               </Badge>
               <Badge :tone="priorityTone(currentWorkOrder?.priority ?? '')">
                 {{ enumLabel('priority', currentWorkOrder?.priority ?? '') }}
               </Badge>
             </div>
+          </div>
+
+          <div
+            v-if="canChangeStatus"
+            class="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-end"
+          >
+            <Field
+              class="w-full sm:w-48"
+              :label="t('workorders.fields.status')"
+              html-for="wo-status-view"
+            >
+              <select id="wo-status-view" v-model="statusDraft" :class="controlClasses">
+                <option v-for="status in statusOptions" :key="status" :value="status">
+                  {{ enumLabel('workOrderStatus', status) }}
+                </option>
+              </select>
+            </Field>
+            <Button
+              size="sm"
+              :loading="statusSaving"
+              :disabled="!currentWorkOrder || statusDraft === currentWorkOrder.status"
+              @click="saveStatus"
+            >
+              {{ t('workorders.saveStatus') }}
+            </Button>
+            <Button size="sm" variant="secondary" :loading="generatingCards" @click="generateJobCards">
+              {{ t('workorders.generateJobCards') }}
+            </Button>
           </div>
 
           <dl class="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
@@ -659,6 +686,19 @@
               <dt class="text-xs text-fg-subtle">{{ t('workorders.fields.productionOrder') }}</dt>
               <dd class="mt-0.5 text-sm font-medium text-fg">
                 {{ getProductionOrderName(currentWorkOrder?.production_order) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-fg-subtle">{{ t('workorders.fields.progress') }}</dt>
+              <dd class="tabular mt-0.5 text-sm font-medium text-fg">
+                {{ currentWorkOrder?.progress_percent ?? 0 }}%
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-fg-subtle">{{ t('workorders.fields.jobCards') }}</dt>
+              <dd class="tabular mt-0.5 text-sm font-medium text-fg">
+                {{ currentWorkOrder?.completed_job_cards ?? 0 }} /
+                {{ currentWorkOrder?.job_cards_count ?? 0 }}
               </dd>
             </div>
           </dl>
@@ -710,9 +750,28 @@ import { confirmAction } from '@/composables/useConfirm'
 import { baseApiUrl } from '@/api'
 import { enumLabel, pickLocalized } from '@/i18n/helpers'
 import { useFormatters } from '@/composables/useFormatters'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
 const { dateTime: formatDate } = useFormatters()
+const userStore = useUserStore()
+
+const canChangeStatus = computed(() =>
+  ['Admin', 'Production Manager', 'Production Planner', 'Supervisor'].includes(
+    userStore.user?.role ?? '',
+  ),
+)
+const statusOptions = [
+  'Pending',
+  'Released',
+  'In Progress',
+  'On Hold',
+  'Completed',
+  'Cancelled',
+]
+const statusDraft = ref('Pending')
+const statusSaving = ref(false)
+const generatingCards = ref(false)
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -782,6 +841,9 @@ interface WorkOrder {
   production_line: number
   production_order?: number | null
   status?: string
+  progress_percent?: number
+  job_cards_count?: number
+  completed_job_cards?: number
 }
 
 interface ProductionOrder {
@@ -920,10 +982,65 @@ const viewWorkOrder = async (id: number) => {
   try {
     const response = await axios.get(`${WORK_ORDERS_ENDPOINT}${id}/`)
     currentWorkOrder.value = response.data
+    statusDraft.value = response.data.status ?? 'Pending'
     showViewWorkOrderPopup.value = true
   } catch (error) {
     toast.error(t('workorders.toasts.loadOneFailed'))
     console.error('Error fetching work order:', error)
+  }
+}
+
+const extractError = (error: any, fallback: string) => {
+  const data = error?.response?.data
+  if (data && typeof data === 'object') {
+    const message = Object.values(data).flat().join(' ')
+    if (message) return message
+  }
+  return fallback
+}
+
+const saveStatus = async () => {
+  if (!currentWorkOrder.value || statusSaving.value) return
+  statusSaving.value = true
+  try {
+    const { data } = await axios.patch(
+      `${WORK_ORDERS_ENDPOINT}${currentWorkOrder.value.id}/`,
+      { status: statusDraft.value },
+    )
+    currentWorkOrder.value = data
+    statusDraft.value = data.status
+    const index = orders.value.findIndex((order) => order.id === data.id)
+    if (index >= 0) orders.value[index] = data
+    toast.success(
+      t('workorders.toasts.statusUpdated'),
+      enumLabel('workOrderStatus', data.status),
+    )
+  } catch (error) {
+    toast.error(t('workorders.toasts.statusUpdateFailed'), extractError(error, t('workorders.toasts.tryAgain')))
+    console.error('Error updating work order status:', error)
+  } finally {
+    statusSaving.value = false
+  }
+}
+
+const generateJobCards = async () => {
+  if (!currentWorkOrder.value || generatingCards.value) return
+  const id = currentWorkOrder.value.id
+  generatingCards.value = true
+  try {
+    const { data } = await axios.post(`${WORK_ORDERS_ENDPOINT}${id}/generate_job_cards/`)
+    const refreshed = await axios.get(`${WORK_ORDERS_ENDPOINT}${id}/`)
+    currentWorkOrder.value = refreshed.data
+    statusDraft.value = refreshed.data.status
+    toast.success(
+      t('workorders.toasts.jobCardsGenerated'),
+      t('workorders.toasts.jobCardsResult', { created: data.created, total: data.total }),
+    )
+  } catch (error) {
+    toast.error(t('workorders.toasts.jobCardsFailed'), extractError(error, t('workorders.toasts.tryAgain')))
+    console.error('Error generating job cards:', error)
+  } finally {
+    generatingCards.value = false
   }
 }
 
@@ -1054,18 +1171,30 @@ const priorityTone = (priority?: string): BadgeTone => {
   }
 }
 
+const workOrderStatusOptions = [
+  'Pending',
+  'Released',
+  'In Progress',
+  'On Hold',
+  'Completed',
+  'Cancelled',
+]
+
 const statusTone = (status?: string): BadgeTone => {
   switch (status) {
-    case 'Active':
-      return 'success'
-    case 'Completed':
+    case 'Released':
+      return 'accent'
+    case 'In Progress':
       return 'info'
+    case 'Completed':
+      return 'success'
     case 'Pending':
       return 'warning'
-    case 'Inactive':
+    case 'On Hold':
+      return 'warning'
+    case 'Cancelled':
       return 'danger'
     default:
-      // The list treats a missing status as Active.
       return status ? 'neutral' : 'success'
   }
 }

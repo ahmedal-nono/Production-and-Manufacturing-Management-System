@@ -13,6 +13,8 @@ urlpatterns = [
     path('', include(router.urls)),
     path('production/performance/', views.ProductionPerformanceReportAPI.as_view(), 
         name='production-performance'),
+    path('production/kpi/', views.ProductionKPIReportAPI.as_view(),
+        name='production-kpi'),
     path('workflow/analysis/', views.WorkflowAnalysisReportAPI.as_view(), 
         name='workflow-analysis'),
     path('orders/status/', views.ProductionOrderStatusReportAPI.as_view(), 

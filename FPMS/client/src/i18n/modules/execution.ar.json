@@ -1,0 +1,86 @@
+{
+  "executionPage": {
+    "title": "تنفيذ الورشة",
+    "description": "سجّل ما يحدث فعليًا: تقدم المراحل، إنتاج الورديات، الهدر والتوقفات.",
+    "tabs": {
+      "stages": "تنفيذ المراحل",
+      "logs": "إنتاج الورديات",
+      "downtime": "التوقفات"
+    },
+    "filters": {
+      "order": "أمر الإنتاج"
+    },
+    "allOrders": "كل أوامر الإنتاج",
+    "none": "بدون",
+    "selectPlaceholder": "اختر…",
+    "refresh": "تحديث",
+    "loading": "جارٍ التحميل…",
+    "loadFailed": "تعذّر تحميل بيانات التنفيذ.",
+    "emptyStages": "لا توجد مراحل. اختر أمرًا أو زامن مساره أولًا.",
+    "stageSaved": "تم تحديث المرحلة",
+    "stageSaveFailed": "تعذّر تحديث المرحلة",
+    "columns": {
+      "stage": "المرحلة",
+      "workCenter": "مركز العمل",
+      "status": "الحالة",
+      "output": "سليم / تالف",
+      "actualStart": "البدء الفعلي",
+      "actualEnd": "الانتهاء الفعلي",
+      "operator": "المشغّل"
+    },
+    "fields": {
+      "shift": "الوردية",
+      "line": "خط الإنتاج",
+      "good": "سليم",
+      "scrap": "تالف",
+      "rework": "إعادة تشغيل",
+      "reason": "السبب",
+      "startedAt": "وقت البدء",
+      "endedAt": "وقت الانتهاء",
+      "duration": "المدة"
+    },
+    "logForm": {
+      "title": "تسجيل إنتاج الوردية",
+      "hint": "كل قيد يحدّث أمر الإنتاج والمرحلة وأمر العمل تلقائيًا.",
+      "save": "حفظ الإنتاج"
+    },
+    "logList": {
+      "title": "أحدث الإنتاج"
+    },
+    "emptyLogs": "لم يُسجّل أي إنتاج بعد.",
+    "requiredFields": "اختر الوردية وخط الإنتاج أولًا.",
+    "quantityRequired": "أدخل كمية واحدة على الأقل.",
+    "logSaved": "تم تسجيل الإنتاج",
+    "logSaveFailed": "تعذّر حفظ قيد الإنتاج",
+    "downtimeForm": {
+      "title": "تسجيل توقف",
+      "hint": "اترك وقت الانتهاء فارغًا ما دام الخط متوقفًا.",
+      "save": "حفظ التوقف"
+    },
+    "downtimeList": {
+      "title": "أحدث التوقفات"
+    },
+    "emptyDowntime": "لم يُسجّل أي توقف بعد.",
+    "downtimeSaved": "تم تسجيل التوقف",
+    "downtimeSaveFailed": "تعذّر حفظ قيد التوقف"
+  },
+  "enums": {
+    "stageStatus": {
+      "pending": "قيد الانتظار",
+      "in_progress": "قيد التنفيذ",
+      "on_hold": "معلّقة",
+      "completed": "مكتملة",
+      "cancelled": "ملغاة"
+    },
+    "downtimeReason": {
+      "breakdown": "عطل",
+      "setup": "تهيئة / تغيير",
+      "material_shortage": "نقص مواد",
+      "quality": "توقف جودة",
+      "operator": "غياب مشغّل",
+      "planned_maintenance": "صيانة مخططة",
+      "utility": "مرافق / كهرباء",
+      "other": "أخرى"
+    }
+  }
+}

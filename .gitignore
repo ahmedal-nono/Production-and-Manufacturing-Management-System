@@ -215,3 +215,9 @@ cython_debug/
 
 # Collected static files (python manage.py collectstatic)
 staticfiles/
+
+# Python virtual environment
+.venv/
+
+# User uploads (profile pictures, inspection photos)
+media/

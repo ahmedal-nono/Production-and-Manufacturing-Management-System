@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Settings2,
   ShieldCheck,
+  Timer,
   Workflow,
 } from '@lucide/vue'
 
@@ -19,6 +20,7 @@ const registry: Record<string, Component> = {
   ShieldCheck,
   ChartColumn,
   Settings2,
+  Timer,
 }
 
 export function navIcon(name: string): Component {

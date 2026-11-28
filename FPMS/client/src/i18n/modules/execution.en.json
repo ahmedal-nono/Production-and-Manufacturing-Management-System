@@ -1,0 +1,86 @@
+{
+  "executionPage": {
+    "title": "Shop-floor execution",
+    "description": "Record what actually happens: stage progress, shift output, scrap and downtime.",
+    "tabs": {
+      "stages": "Stage execution",
+      "logs": "Shift output",
+      "downtime": "Downtime"
+    },
+    "filters": {
+      "order": "Production order"
+    },
+    "allOrders": "All production orders",
+    "none": "None",
+    "selectPlaceholder": "Select…",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "loadFailed": "Could not load execution data.",
+    "emptyStages": "No stages to show. Choose an order or sync its routing first.",
+    "stageSaved": "Stage updated",
+    "stageSaveFailed": "Could not update the stage",
+    "columns": {
+      "stage": "Stage",
+      "workCenter": "Work center",
+      "status": "Status",
+      "output": "Good / scrap",
+      "actualStart": "Actual start",
+      "actualEnd": "Actual end",
+      "operator": "Operator"
+    },
+    "fields": {
+      "shift": "Shift",
+      "line": "Production line",
+      "good": "Good",
+      "scrap": "Scrap",
+      "rework": "Rework",
+      "reason": "Reason",
+      "startedAt": "Started at",
+      "endedAt": "Ended at",
+      "duration": "Duration"
+    },
+    "logForm": {
+      "title": "Record shift output",
+      "hint": "Every entry updates the production order, the stage and the work order automatically.",
+      "save": "Save output"
+    },
+    "logList": {
+      "title": "Recent output"
+    },
+    "emptyLogs": "No output has been recorded yet.",
+    "requiredFields": "Choose a shift and a production line first.",
+    "quantityRequired": "Enter at least one quantity.",
+    "logSaved": "Output recorded",
+    "logSaveFailed": "Could not save the output record",
+    "downtimeForm": {
+      "title": "Record a stop",
+      "hint": "Leave the end time empty while the line is still stopped.",
+      "save": "Save downtime"
+    },
+    "downtimeList": {
+      "title": "Recent downtime"
+    },
+    "emptyDowntime": "No downtime has been recorded yet.",
+    "downtimeSaved": "Downtime recorded",
+    "downtimeSaveFailed": "Could not save the downtime record"
+  },
+  "enums": {
+    "stageStatus": {
+      "pending": "Pending",
+      "in_progress": "In Progress",
+      "on_hold": "On Hold",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "downtimeReason": {
+      "breakdown": "Breakdown",
+      "setup": "Setup / changeover",
+      "material_shortage": "Material shortage",
+      "quality": "Quality stop",
+      "operator": "No operator",
+      "planned_maintenance": "Planned maintenance",
+      "utility": "Utility / power",
+      "other": "Other"
+    }
+  }
+}

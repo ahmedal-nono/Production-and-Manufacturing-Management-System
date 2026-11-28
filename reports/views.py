@@ -31,7 +31,15 @@ from .serializers import (
     ProductionOrderStatusSerializer,
     StageDurationSerializer
 )
-from workflow.models import ProductionOrder, ProductionLine, Workflow, Stage
+from workflow.models import (
+    DowntimeEvent,
+    ProductionLine,
+    ProductionLog,
+    ProductionOrder,
+    ProductionOrderStage,
+    Stage,
+    Workflow,
+)
 
 REPORTS_ROLES = (
     'admin',
@@ -82,16 +90,26 @@ class ProductionPerformanceReportAPI(APIView):
                         F('productionorder__end_date') - F('productionorder__start_date'),
                         output_field=models.DurationField()
                     )),
-                    delayed_orders=Count('productionorder',
-                                       filter=Q(productionorder__end_date__lt=now) &
-                                               ~Q(productionorder__status='Completed'))
+                    actual_average_duration=Avg(Cast(
+                        F('productionorder__actual_end') - F('productionorder__actual_start'),
+                        output_field=models.DurationField()
+                    )),
+                    delayed_orders=Count(
+                        'productionorder',
+                        filter=Q(
+                            productionorder__end_date__lt=now,
+                            productionorder__status__in=[
+                                'Pending', 'In Progress', 'On Hold'],
+                        ),
+                    )
                 )
 
                 report_data = []
                 for line in lines:
                     total = line.total_orders or 0
                     completed = line.completed_orders or 0
-                    average_duration = line.average_duration
+                    average_duration = line.actual_average_duration \
+                        or line.average_duration
                     if isinstance(average_duration, str):
                         average_duration = parse_duration(average_duration)
                     elif isinstance(average_duration, (int, float)):
@@ -217,6 +235,161 @@ class StageDurationReportAPI(APIView):
                 {'error': f"Failed to generate stage durations report: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+class ProductionKPIReportAPI(APIView):
+    """OEE, first-pass yield, scrap and on-time delivery from real output."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+        try:
+            days = max(1, int(request.query_params.get('days', 30)))
+        except (TypeError, ValueError):
+            days = 30
+
+        today = timezone.localdate()
+        start_date = today - timedelta(days=days - 1)
+        lines = ProductionLine.objects.all()
+        line_filter = request.query_params.get('production_line')
+        if line_filter:
+            lines = lines.filter(pk=line_filter)
+
+        rows = []
+        totals = {
+            'good': 0, 'scrapped': 0, 'reworked': 0, 'downtime_minutes': 0,
+            'run_minutes': 0, 'capacity_units': 0, 'completed_orders': 0,
+            'on_time_orders': 0,
+        }
+
+        for line in lines:
+            logs = ProductionLog.objects.filter(
+                production_line=line,
+                date__gte=start_date,
+                date__lte=today,
+            )
+            good = sum(log.quantity_good for log in logs)
+            scrapped = sum(log.quantity_scrapped for log in logs)
+            reworked = sum(log.quantity_reworked for log in logs)
+            output = good + scrapped + reworked
+
+            downtime_minutes = sum(
+                event.duration_minutes
+                for event in DowntimeEvent.objects.filter(
+                    production_line=line,
+                    started_at__date__gte=start_date,
+                    started_at__date__lte=today,
+                )
+            )
+
+            stages = ProductionOrderStage.objects.filter(
+                production_order__production_line=line,
+                actual_start__isnull=False,
+                actual_end__isnull=False,
+                actual_start__date__gte=start_date,
+                actual_start__date__lte=today,
+            )
+            run_minutes = sum(
+                max(0, round(
+                    (stage.actual_end - stage.actual_start).total_seconds()
+                    / 60))
+                for stage in stages
+            )
+
+            capacity_units = int(
+                (line.units_per_hour or 0) * (run_minutes / 60)
+            ) if run_minutes else 0
+
+            availability = (
+                run_minutes / (run_minutes + downtime_minutes)
+                if run_minutes + downtime_minutes else 0
+            )
+            performance = (
+                min(1.0, good / capacity_units) if capacity_units else 0
+            )
+            quality = (good / output) if output else 0
+            oee = availability * performance * quality
+
+            completed_orders = ProductionOrder.objects.filter(
+                production_line=line,
+                status='Completed',
+                actual_end__date__gte=start_date,
+                actual_end__date__lte=today,
+            )
+            completed_count = completed_orders.count()
+            on_time_count = completed_orders.filter(
+                actual_end__lte=F('end_date')).count()
+
+            rows.append({
+                'production_line': line.id,
+                'production_line_name': line.line_name,
+                'production_line_name_ar': line.line_name_ar,
+                'good_units': good,
+                'scrapped_units': scrapped,
+                'reworked_units': reworked,
+                'total_output': output,
+                'first_pass_yield': round(quality * 100, 2),
+                'scrap_rate': round(
+                    scrapped * 100 / output, 2) if output else 0,
+                'downtime_minutes': downtime_minutes,
+                'run_minutes': run_minutes,
+                'availability': round(availability * 100, 2),
+                'performance': round(performance * 100, 2),
+                'quality': round(quality * 100, 2),
+                'oee': round(oee * 100, 2),
+                'oee_target': line.oee_target,
+                'completed_orders': completed_count,
+                'on_time_orders': on_time_count,
+                'on_time_delivery': round(
+                    on_time_count * 100 / completed_count, 2
+                ) if completed_count else 0,
+            })
+
+            totals['good'] += good
+            totals['scrapped'] += scrapped
+            totals['reworked'] += reworked
+            totals['downtime_minutes'] += downtime_minutes
+            totals['run_minutes'] += run_minutes
+            totals['capacity_units'] += capacity_units
+            totals['completed_orders'] += completed_count
+            totals['on_time_orders'] += on_time_count
+
+        output = totals['good'] + totals['scrapped'] + totals['reworked']
+        availability = (
+            totals['run_minutes'] /
+            (totals['run_minutes'] + totals['downtime_minutes'])
+            if totals['run_minutes'] + totals['downtime_minutes'] else 0
+        )
+        performance = (
+            min(1.0, totals['good'] / totals['capacity_units'])
+            if totals['capacity_units'] else 0
+        )
+        quality = (totals['good'] / output) if output else 0
+
+        return Response({
+            'from': start_date,
+            'to': today,
+            'days': days,
+            'lines': rows,
+            'overall': {
+                'good_units': totals['good'],
+                'scrapped_units': totals['scrapped'],
+                'reworked_units': totals['reworked'],
+                'total_output': output,
+                'first_pass_yield': round(quality * 100, 2),
+                'scrap_rate': round(
+                    totals['scrapped'] * 100 / output, 2) if output else 0,
+                'downtime_minutes': totals['downtime_minutes'],
+                'availability': round(availability * 100, 2),
+                'performance': round(performance * 100, 2),
+                'quality': round(quality * 100, 2),
+                'oee': round(availability * performance * quality * 100, 2),
+                'on_time_delivery': round(
+                    totals['on_time_orders'] * 100 /
+                    totals['completed_orders'], 2
+                ) if totals['completed_orders'] else 0,
+            },
+        })
+
 
 class ExportProductionReportAPI(APIView):
     permission_classes = [IsAuthenticated]

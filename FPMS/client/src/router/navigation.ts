@@ -1,4 +1,5 @@
 import router from '@/router'
+import { canAccess } from './access'
 
 export interface NavItem {
   name: string
@@ -22,11 +23,7 @@ export function navItemsForRole(role?: string | null): NavItem[] {
   return router
     .getRoutes()
     .filter((route) => route.meta.nav && typeof route.name === 'string')
-    .filter((route) => {
-      const roles = route.meta.roles
-      if (!roles || roles.length === 0) return true
-      return Boolean(role && roles.includes(role))
-    })
+    .filter((route) => canAccess(role, route.meta.roles))
     .map((route) => ({
       name: String(route.name),
       path: route.path,

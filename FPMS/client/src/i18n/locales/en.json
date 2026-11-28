@@ -125,6 +125,7 @@
       "workcenters": "Workcenters",
       "production": "Production",
       "workorders": "Work orders",
+      "execution": "Shop-floor execution",
       "quality": "Quality",
       "reports": "Reports",
       "admin": "Administration",

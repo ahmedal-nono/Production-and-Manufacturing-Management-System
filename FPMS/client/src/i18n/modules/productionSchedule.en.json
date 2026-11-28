@@ -66,6 +66,7 @@
       "startRequired": "A new start time is required",
       "endRequired": "A new end time is required",
       "endAfterStart": "The end time must be after the start time",
+      "reasonRequired": "Choose a reason for the reschedule",
       "checkFields": "Check the highlighted fields",
       "incomplete": "The new schedule is incomplete."
     },

@@ -40,7 +40,10 @@
       "dueDate": "Due date",
       "workInstruction": "Work instruction",
       "productionLine": "Production line",
-      "productionOrder": "Production order"
+      "productionOrder": "Production order",
+      "status": "Status",
+      "progress": "Progress",
+      "jobCards": "Job cards"
     },
     "placeholders": {
       "name": "Work order name",
@@ -81,20 +84,31 @@
       "tryAgain": "Please try again.",
       "linesFailed": "Could not load production lines",
       "ordersFailed": "Could not load production orders",
-      "instructionsFailed": "Could not load work instructions"
+      "instructionsFailed": "Could not load work instructions",
+      "statusUpdated": "Work order status updated",
+      "statusUpdateFailed": "Could not update the work order status",
+      "jobCardsGenerated": "Job cards generated",
+      "jobCardsResult": "{created} created, {total} total",
+      "jobCardsFailed": "Could not generate job cards"
     },
     "deleteTitle": "Delete this work order?",
     "deleteMessage": "Its job cards and progress will be removed. This cannot be undone.",
     "deleteConfirm": "Delete work order",
     "cancel": "Cancel",
     "saveChanges": "Save changes",
+    "saveStatus": "Save status",
+    "generateJobCards": "Generate job cards",
     "close": "Close"
   },
   "enums": {
     "workOrderStatus": {
-      "active": "Active",
-      "completed": "Completed",
       "pending": "Pending",
+      "released": "Released",
+      "in_progress": "In Progress",
+      "on_hold": "On Hold",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "active": "Active",
       "inactive": "Inactive"
     }
   }

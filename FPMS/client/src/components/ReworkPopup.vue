@@ -207,13 +207,13 @@
                     @change="assignRework(rework, $event)"
                   >
                     <option value="">{{ t('rework.unassigned') }}</option>
-                    <option v-for="employee in employees" :key="employee.id" :value="employee.name">
-                      {{ employee.name }}
+                    <option v-for="person in assignees" :key="person.id" :value="person.id">
+                      {{ person.full_name }}
                     </option>
                   </select>
                 </template>
                 <span v-else class="text-fg-muted">
-                  {{ rework.assignedTo || t('rework.unassigned') }}
+                  {{ rework.assignedToName || t('rework.unassigned') }}
                 </span>
               </td>
               <td class="hidden whitespace-nowrap px-3 py-3 text-fg-muted xl:table-cell">
@@ -346,8 +346,8 @@
                 @change="assignRework(rework, $event)"
               >
                 <option value="">{{ t('rework.unassigned') }}</option>
-                <option v-for="employee in employees" :key="employee.id" :value="employee.name">
-                  {{ employee.name }}
+                <option v-for="person in assignees" :key="person.id" :value="person.id">
+                  {{ person.full_name }}
                 </option>
               </select>
             </div>
@@ -370,7 +370,7 @@
           </div>
 
           <p v-else class="mt-3 text-xs text-fg-subtle">
-            {{ t('rework.assignedToNobody', { name: rework.assignedTo || t('rework.nobody') }) }}
+            {{ t('rework.assignedToNobody', { name: rework.assignedToName || t('rework.nobody') }) }}
           </p>
         </li>
       </ul>
@@ -381,6 +381,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import axios from 'axios'
 import {
   CheckCircle2,
   CircleAlert,
@@ -399,8 +400,8 @@ import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { useReworkStore, type Rework } from '@/stores/useRework'
-import { useEmployeeStore } from '@/stores/useEmployee'
 import { useUserStore } from '@/stores/user'
+import { baseApiUrl } from '@/api'
 import { enumLabel, pickLocalized } from '@/i18n/helpers'
 import { useFormatters } from '@/composables/useFormatters'
 
@@ -419,13 +420,32 @@ const emitEvent = defineEmits<{
 }>()
 
 const userStore = useUserStore()
-const canManage = computed(() => userStore.user?.role === 'Production Manager')
+const canManage = computed(() =>
+  ['Admin', 'Production Manager', 'Supervisor', 'Quality Control Manager'].includes(
+    userStore.user?.role ?? '',
+  ),
+)
 
 const reworkStore = useReworkStore()
-const employeeStore = useEmployeeStore()
 
 const reworks = computed(() => reworkStore.reworks)
-const employees = computed(() => employeeStore.employees)
+
+interface Assignee {
+  id: number
+  full_name: string
+  role: string | null
+}
+
+const assignees = ref<Assignee[]>([])
+
+const loadAssignees = async () => {
+  try {
+    const { data } = await axios.get(`${baseApiUrl}/assignees/`)
+    assignees.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Failed to load assignees:', error)
+  }
+}
 
 const reworksLoading = ref(false)
 const listError = ref('')
@@ -534,20 +554,28 @@ const toggleStatus = async (rework: Rework) => {
 }
 
 const assignRework = async (rework: Rework, event: Event) => {
-  const value = (event.target as HTMLSelectElement).value
+  const select = event.target as HTMLSelectElement
+  const value = select.value ? Number(select.value) : null
+  const person = assignees.value.find((item) => item.id === value) ?? null
   try {
-    await reworkStore.updateRework(rework.id, { assignedTo: value || null })
+    await reworkStore.updateRework(rework.id, {
+      assignedTo: value,
+      assignedToName: person?.full_name ?? null,
+    })
     toast.success(
       value ? t('rework.toasts.assigned') : t('rework.toasts.unassigned'),
-      value ? `${value} · #${rework.id}` : `#${rework.id}`,
+      value ? `${person?.full_name ?? value} · #${rework.id}` : `#${rework.id}`,
     )
   } catch (error) {
     console.error('Failed to assign rework:', error)
     toast.error(t('rework.toasts.assignFailed'), t('rework.toasts.tryAgain'))
+    // Restore the select to the last saved assignee.
+    select.value = rework.assignedTo != null ? String(rework.assignedTo) : ''
   }
 }
 
 onMounted(() => {
   loadReworks()
+  loadAssignees()
 })
 </script>
