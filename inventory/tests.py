@@ -277,3 +277,69 @@ class OrderMaterialTests(TestCase):
         response = self.client.get(
             '/api/inventory/requirements/', {'shortages': '1'})
         self.assertEqual(response.json(), [])
+
+
+class BomMaterialLinkTests(TestCase):
+    """The BOM editor must keep its inventory links across updates."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(user=make_user())
+        self.material = make_material()
+
+    def test_component_material_survives_bom_update(self):
+        payload = {
+            'name': 'Widget BOM',
+            'name_ar': '',
+            'product_code': 'WGT',
+            'version': '1',
+            'status': 'Approved',
+            'components': [
+                {
+                    'name': 'Steel',
+                    'name_ar': '',
+                    'part_number': 'C-1',
+                    'quantity': 2,
+                    'unit': 'kg',
+                    'unit_cost': '2.50',
+                    'material': self.material.pk,
+                },
+            ],
+        }
+        created = self.client.post('/api/boms/', payload, format='json')
+        self.assertEqual(created.status_code, 201, created.content)
+        bom_id = created.json()['id']
+        self.assertEqual(
+            created.json()['components'][0]['material'], self.material.pk)
+
+        payload['components'][0]['quantity'] = 3
+        payload['components'][0]['material'] = self.material.pk
+        updated = self.client.put(
+            f'/api/boms/{bom_id}/', payload, format='json')
+        self.assertEqual(updated.status_code, 200, updated.content)
+        self.assertEqual(
+            updated.json()['components'][0]['material'], self.material.pk)
+
+    def test_generate_ignores_components_without_material(self):
+        bom = BOM.objects.create(
+            name='Widget BOM', product_code='WGT', version='1',
+            status='Approved')
+        Component.objects.create(
+            bom=bom, name='Steel', part_number='MAT-1', quantity=2,
+            unit='kg', unit_cost=Decimal('2.50'), material=self.material)
+        Component.objects.create(
+            bom=bom, name='Unstocked paint', part_number='PNT-1',
+            quantity=5, unit='l', unit_cost=Decimal('1.00'), material=None)
+
+        order = make_order(quantity=10)
+        order.product.bom = bom
+        order.product.save(update_fields=['bom'])
+
+        response = self.client.post(
+            '/api/inventory/requirements/generate/',
+            {'production_order': order.pk}, format='json')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['created'], 1)
+        requirement = OrderMaterial.objects.get(production_order=order)
+        self.assertEqual(requirement.material, self.material)
+        self.assertEqual(requirement.required_quantity, Decimal('20'))

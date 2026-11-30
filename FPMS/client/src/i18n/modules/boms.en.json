@@ -67,7 +67,11 @@
       "lineTotal": "Line total",
       "estimatedTotal": "Estimated total cost",
       "qty": "Qty",
-      "total": "Total"
+      "total": "Total",
+      "material": "Stock material",
+      "noMaterial": "No link",
+      "materialHint": "Link this component to a stock item so requirements can be generated for production orders.",
+      "inactive": "(inactive)"
     },
     "save": "Create BOM",
     "saveChanges": "Save changes",

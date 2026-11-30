@@ -192,9 +192,11 @@ no external ERP sync.
 
 ### Requirements and consumption
 
-* `Component.material` links a BOM line to an inventory material. BOM explosion
-  creates `OrderMaterial` rows with `required = component.quantity ×
-  order.quantity`.
+* `Component.material` links a BOM line to an inventory material. The link is
+  chosen in the BOM editor (Production → BOMs) as **Stock material**, and is
+  kept on every save. BOM explosion creates `OrderMaterial` rows with
+  `required = component.quantity × order.quantity`; components without a stock
+  link are skipped.
 * Issuing from the requirements tab creates an `issue` movement tied to the
   order (and optionally to a stage execution), then recalculates issued and
   remaining quantities. Returns reverse it.
@@ -215,7 +217,7 @@ mobile cards. The execution page links directly to the order's requirements.
 
 ```powershell
 .venv\Scripts\python.exe manage.py check
-.venv\Scripts\python.exe manage.py test          # 114 tests
+.venv\Scripts\python.exe manage.py test          # 116 tests
 cd FPMS\client
 npm run build                                    # type-check + production build
 ```

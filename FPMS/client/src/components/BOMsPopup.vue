@@ -394,6 +394,9 @@
                   <th scope="col" class="hidden w-36 px-2 py-2 font-semibold lg:table-cell">
                     {{ t('boms.fields.partNumber') }}
                   </th>
+                  <th scope="col" class="hidden w-40 px-2 py-2 font-semibold xl:table-cell">
+                    {{ t('boms.componentsSection.material') }}
+                  </th>
                   <th scope="col" class="w-20 px-2 py-2 font-semibold">{{ t('boms.componentsSection.qty') }}</th>
                   <th scope="col" class="w-24 px-2 py-2 font-semibold">{{ t('boms.fields.unit') }}</th>
                   <th scope="col" class="w-32 px-2 py-2 font-semibold">{{ t('boms.fields.unitCost') }}</th>
@@ -451,6 +454,30 @@
                         {{ compError(index, 'part_number') }}
                       </p>
                     </div>
+
+                    <div class="mt-2 xl:hidden">
+                      <label :for="`bom-component-material-${index}`" class="sr-only">
+                        {{ t('boms.componentsSection.material') }}
+                      </label>
+                      <select
+                        :id="`bom-component-material-${index}`"
+                        v-model="component.material"
+                        :class="controlClasses"
+                        :disabled="materialsLoading"
+                        @change="onMaterialChange(component)"
+                      >
+                        <option :value="null">{{ t('boms.componentsSection.noMaterial') }}</option>
+                        <option
+                          v-for="material in materials"
+                          :key="material.id"
+                          :value="material.id"
+                        >
+                          {{ material.code }} ·
+                          {{ pickLocalized(material.name, material.name_ar) }}
+                          {{ material.is_active ? '' : t('boms.componentsSection.inactive') }}
+                        </option>
+                      </select>
+                    </div>
                   </td>
 
                   <td class="hidden px-2 py-2 align-top lg:table-cell">
@@ -469,6 +496,29 @@
                     <p v-if="compError(index, 'part_number')" class="mt-1 text-xs text-danger">
                       {{ compError(index, 'part_number') }}
                     </p>
+                  </td>
+
+                  <td class="hidden px-2 py-2 align-top xl:table-cell">
+                    <label :for="`bom-component-material-lg-${index}`" class="sr-only">
+                      {{ t('boms.componentsSection.material') }}
+                    </label>
+                    <select
+                      :id="`bom-component-material-lg-${index}`"
+                      v-model="component.material"
+                      :class="controlClasses"
+                      :disabled="materialsLoading"
+                      @change="onMaterialChange(component)"
+                    >
+                      <option :value="null">{{ t('boms.componentsSection.noMaterial') }}</option>
+                      <option
+                        v-for="material in materials"
+                        :key="material.id"
+                        :value="material.id"
+                      >
+                        {{ material.code }} · {{ pickLocalized(material.name, material.name_ar) }}
+                        {{ material.is_active ? '' : t('boms.componentsSection.inactive') }}
+                      </option>
+                    </select>
                   </td>
 
                   <td class="px-2 py-2 align-top">
@@ -495,10 +545,9 @@
                       v-model="component.unit"
                       :class="controlClasses"
                     >
-                      <option value="pc">pc</option>
-                      <option value="kg">kg</option>
-                      <option value="m">m</option>
-                      <option value="l">l</option>
+                      <option v-for="unit in unitOptions(component.unit)" :key="unit" :value="unit">
+                        {{ unit }}
+                      </option>
                     </select>
                   </td>
 
@@ -611,6 +660,33 @@
                 </Field>
 
                 <Field
+                  class="col-span-2"
+                  :label="t('boms.componentsSection.material')"
+                  :html-for="`bom-m-material-${index}`"
+                >
+                  <select
+                    :id="`bom-m-material-${index}`"
+                    v-model="component.material"
+                    :class="controlClasses"
+                    :disabled="materialsLoading"
+                    @change="onMaterialChange(component)"
+                  >
+                    <option :value="null">{{ t('boms.componentsSection.noMaterial') }}</option>
+                    <option
+                      v-for="material in materials"
+                      :key="material.id"
+                      :value="material.id"
+                    >
+                      {{ material.code }} · {{ pickLocalized(material.name, material.name_ar) }}
+                      {{ material.is_active ? '' : t('boms.componentsSection.inactive') }}
+                    </option>
+                  </select>
+                  <p class="mt-1 text-xs text-fg-subtle">
+                    {{ t('boms.componentsSection.materialHint') }}
+                  </p>
+                </Field>
+
+                <Field
                   :label="t('boms.fields.quantity')"
                   :html-for="`bom-m-qty-${index}`"
                   :error="compError(index, 'quantity')"
@@ -632,10 +708,9 @@
                     v-model="component.unit"
                     :class="controlClasses"
                   >
-                    <option value="pc">pc</option>
-                    <option value="kg">kg</option>
-                    <option value="m">m</option>
-                    <option value="l">l</option>
+                    <option v-for="unit in unitOptions(component.unit)" :key="unit" :value="unit">
+                      {{ unit }}
+                    </option>
                   </select>
                 </Field>
 
@@ -742,6 +817,9 @@
               <th scope="col" class="hidden w-40 px-3 py-2 font-semibold lg:table-cell">
                 {{ t('boms.fields.partNumber') }}
               </th>
+              <th scope="col" class="hidden w-40 px-3 py-2 font-semibold lg:table-cell">
+                {{ t('boms.componentsSection.material') }}
+              </th>
               <th scope="col" class="w-16 px-3 py-2 text-end font-semibold">
                 {{ t('boms.componentsSection.qty') }}
               </th>
@@ -756,7 +834,7 @@
           </thead>
           <tbody class="divide-y divide-line">
             <tr v-if="bomForm.components.length === 0">
-              <td colspan="6" class="px-3 py-6 text-center text-sm text-fg-subtle">
+              <td colspan="7" class="px-3 py-6 text-center text-sm text-fg-subtle">
                 {{ t('boms.noComponents') }}
               </td>
             </tr>
@@ -768,9 +846,15 @@
                 <p class="mt-0.5 truncate font-mono text-xs text-fg-subtle lg:hidden">
                   {{ component.partNumber }}
                 </p>
+                <p class="mt-0.5 truncate text-xs text-fg-subtle lg:hidden">
+                  {{ materialLabel(component.material) }}
+                </p>
               </td>
               <td class="hidden px-3 py-2.5 font-mono text-xs text-fg-muted lg:table-cell">
                 {{ component.partNumber }}
+              </td>
+              <td class="hidden px-3 py-2.5 text-xs text-fg-muted lg:table-cell">
+                {{ materialLabel(component.material) }}
               </td>
               <td class="px-3 py-2.5 text-end text-fg-muted tabular-nums">
                 {{ component.quantity }}
@@ -807,6 +891,9 @@
             </p>
           </div>
           <p class="mt-2 text-xs text-fg-muted">
+            {{ materialLabel(component.material) }}
+          </p>
+          <p class="mt-1 text-xs text-fg-muted">
             {{ component.quantity }} {{ component.unit }} ×
             {{ formatCurrency(Number(component.unitCost) || 0) }}
           </p>
@@ -858,6 +945,7 @@ interface BomComponent {
   quantity: number | string
   unit: string
   unit_cost: string
+  material: number | null
 }
 
 interface BomRow {
@@ -878,6 +966,16 @@ interface ProductRow {
   sku: string
 }
 
+interface MaterialRow {
+  id: number
+  name: string
+  name_ar?: string
+  code: string
+  unit: string
+  unit_cost: string
+  is_active: boolean
+}
+
 interface ComponentDraft {
   id?: number
   name: string
@@ -886,6 +984,7 @@ interface ComponentDraft {
   quantity: number | string
   unit: string
   unitCost: number | string
+  material: number | null
 }
 
 interface BomForm {
@@ -907,13 +1006,19 @@ defineProps<{
 const emitEvent = defineEmits(['update:showBOMsPopup'])
 
 const userStore = useUserStore()
-const canManage = computed(() => userStore.user?.role === 'Production Manager')
+const canManage = computed(() => {
+  const raw = userStore.user?.role_key ?? userStore.user?.role ?? ''
+  const role = raw.toLowerCase().replace(/\s+/g, '_')
+  return role === 'admin' || role === 'production_manager'
+})
 
 const boms = ref<BomRow[]>([])
 const bomsLoading = ref(false)
 const listError = ref('')
 const products = ref<ProductRow[]>([])
 const productsLoading = ref(false)
+const materials = ref<MaterialRow[]>([])
+const materialsLoading = ref(false)
 
 const searchQuery = ref('')
 const statusFilter = ref('all')
@@ -1012,6 +1117,41 @@ const fetchProducts = async () => {
   }
 }
 
+const fetchMaterials = async () => {
+  materialsLoading.value = true
+  try {
+    const { data } = await axios.get(`${baseApiUrl}/inventory/materials/`)
+    materials.value = Array.isArray(data) ? data : (data?.results ?? [])
+  } catch (error) {
+    console.error('Error fetching materials:', error)
+  } finally {
+    materialsLoading.value = false
+  }
+}
+
+const unitOptions = (current: string) => {
+  const base = ['pc', 'pcs', 'kg', 'm', 'l']
+  return base.includes(current) || !current ? base : [current, ...base]
+}
+
+const materialLabel = (materialId: number | null) => {
+  if (materialId === null) return t('boms.componentsSection.noMaterial')
+  const material = materials.value.find((entry) => entry.id === materialId)
+  if (!material) return t('boms.componentsSection.noMaterial')
+  return `${material.code} · ${pickLocalized(material.name, material.name_ar)}`
+}
+
+const onMaterialChange = (component: ComponentDraft) => {
+  const material = materials.value.find((entry) => entry.id === component.material)
+  if (!material) return
+  if (!component.name.trim()) component.name = material.name
+  if (!component.nameAr.trim()) component.nameAr = material.name_ar ?? ''
+  if (!component.partNumber.trim()) component.partNumber = material.code
+  component.unit = material.unit
+  const cost = Number.parseFloat(String(material.unit_cost))
+  if (!Number(component.unitCost) && Number.isFinite(cost)) component.unitCost = cost
+}
+
 const fetchBOMById = async (id: number): Promise<BomRow | null> => {
   try {
     const { data } = await axios.get(`${API_BASE_URL}${id}/`)
@@ -1041,6 +1181,7 @@ const toForm = (bom: BomRow): BomForm => ({
       quantity: component.quantity,
       unit: component.unit,
       unitCost: Number.isFinite(cost) ? cost : 0,
+      material: component.material ?? null,
     }
   }),
 })
@@ -1091,6 +1232,7 @@ const addComponent = () => {
     quantity: 1,
     unit: 'pc',
     unitCost: 0,
+    material: null,
   })
 }
 
@@ -1165,6 +1307,7 @@ const saveBOM = async () => {
       quantity: Number(component.quantity),
       unit: component.unit,
       unit_cost: (Number(component.unitCost) || 0).toFixed(2),
+      material: component.material ?? null,
     })),
   }
 
@@ -1241,5 +1384,6 @@ const deleteBOM = async (bom: BomRow) => {
 onMounted(() => {
   fetchBOMs()
   fetchProducts()
+  fetchMaterials()
 })
 </script>
