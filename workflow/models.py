@@ -117,6 +117,11 @@ class Component(models.Model):
     quantity = models.PositiveIntegerField()
     unit = models.CharField(max_length=20)
     unit_cost = models.DecimalField(max_digits=10, decimal_places=2)
+    # Optional link to the stocked material so the BOM can explode into
+    # inventory requirements for a production order.
+    material = models.ForeignKey(
+        'inventory.Material', on_delete=models.SET_NULL, null=True,
+        blank=True, related_name='bom_components')
 
     def __str__(self):
         return self.name

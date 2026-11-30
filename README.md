@@ -86,10 +86,11 @@ order can be traced back to the planning production order:
 
 ## MES execution
 
-Phases 0–2 (roles/governance, the shop-floor execution cycle, and capacity/OEE
-reporting) are documented in [`docs/mes-execution.md`](docs/mes-execution.md):
-execution models, permissions, API endpoints, shift logging, quality sign-off
-rules, shift capacity and the `/execution` UI.
+Phases 0–3 (roles/governance, the shop-floor execution cycle, capacity/OEE
+reporting, and inventory/material control) are documented in
+[`docs/mes-execution.md`](docs/mes-execution.md): execution models, permissions,
+API endpoints, shift logging, quality sign-off rules, shift capacity, the
+`/execution` UI and the `/inventory` stock module.
 
 ## Cache, background jobs, CDN and RUM
 

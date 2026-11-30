@@ -100,13 +100,93 @@
                   </td>
                   <td class="px-3 py-2.5 text-end">
                     <Button size="sm" variant="secondary" :loading="savingStage === stage.id" @click="saveStage(stage)">
-                      {{ t('common.save') }}
+                      {{ t('actions.save') }}
                     </Button>
                   </td>
                 </tr>
               </template>
             </tbody>
           </table>
+        </div>
+
+        <div v-if="selectedOrder" class="mt-4 overflow-hidden rounded-card border border-line">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted/50 px-3 py-2.5">
+            <div>
+              <h2 class="text-sm font-semibold text-fg">{{ t('executionPage.materials.title') }}</h2>
+              <p class="mt-0.5 text-xs text-fg-subtle">{{ t('executionPage.materials.hint') }}</p>
+            </div>
+            <RouterLink
+              :to="{ path: '/inventory', query: { tab: 'requirements', order: String(selectedOrder) } }"
+              class="text-xs font-semibold text-accent hover:underline"
+            >
+              {{ t('executionPage.materials.manage') }}
+            </RouterLink>
+          </div>
+
+          <p v-if="requirementsLoading" class="px-3 py-5 text-sm text-fg-muted">
+            {{ t('executionPage.loading') }}
+          </p>
+          <p v-else-if="requirements.length === 0" class="px-3 py-5 text-sm text-fg-muted">
+            {{ t('executionPage.materials.empty') }}
+          </p>
+          <div v-else class="overflow-x-auto">
+            <table class="w-full min-w-[34rem] text-start text-sm">
+              <thead class="bg-surface-muted text-xs tracking-wide text-fg-muted uppercase">
+                <tr>
+                  <th scope="col" class="px-3 py-2 font-semibold">{{ t('inventory.requirements.columns.material') }}</th>
+                  <th scope="col" class="px-3 py-2 text-end font-semibold">{{ t('executionPage.materials.required') }}</th>
+                  <th scope="col" class="px-3 py-2 text-end font-semibold">{{ t('executionPage.materials.issued') }}</th>
+                  <th scope="col" class="px-3 py-2 text-end font-semibold">{{ t('executionPage.materials.remaining') }}</th>
+                  <th scope="col" class="px-3 py-2 font-semibold">{{ t('inventory.requirements.columns.status') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line">
+                <tr v-for="row in requirements" :key="row.id">
+                  <td class="px-3 py-2.5">
+                    <p class="font-medium text-fg">
+                      <LocalizedText :en="row.material_name" :ar="row.material_name_ar" />
+                    </p>
+                    <p class="tabular mt-0.5 text-xs text-fg-subtle">{{ row.material_code }} · {{ row.unit }}</p>
+                  </td>
+                  <td class="tabular px-3 py-2.5 text-end text-fg">
+                    {{ formatNumber(row.required_quantity, { maximumFractionDigits: 3 }) }}
+                  </td>
+                  <td class="tabular px-3 py-2.5 text-end text-fg-muted">
+                    {{ formatNumber(row.issued_quantity, { maximumFractionDigits: 3 }) }}
+                  </td>
+                  <td
+                    class="tabular px-3 py-2.5 text-end"
+                    :class="Number(row.remaining_quantity) > 0 ? 'text-warning' : 'text-fg-muted'"
+                  >
+                    {{ formatNumber(row.remaining_quantity, { maximumFractionDigits: 3 }) }}
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <Badge :tone="row.is_complete ? 'success' : 'warning'" dot>
+                      {{ row.is_complete ? t('inventory.requirements.status.complete') : t('inventory.requirements.status.open') }}
+                    </Badge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div v-if="stageIssues.length" class="border-t border-line px-3 py-3">
+            <h3 class="text-xs font-semibold tracking-wide text-fg-muted uppercase">
+              {{ t('executionPage.materials.byStage') }}
+            </h3>
+            <ul class="mt-2 grid gap-2 sm:grid-cols-2">
+              <li
+                v-for="row in stageIssues"
+                :key="row.key"
+                class="flex items-center justify-between gap-2 rounded-control border border-line bg-surface-muted/40 px-2.5 py-1.5 text-xs"
+              >
+                <span class="min-w-0 truncate text-fg-muted">{{ row.stage }} · {{ row.code }}</span>
+                <span class="tabular shrink-0 font-medium text-fg">
+                  {{ formatNumber(row.quantity, { maximumFractionDigits: 3 }) }} {{ row.unit }}
+                </span>
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -321,7 +401,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import PageHeader from '@/layouts/PageHeader.vue'
@@ -339,7 +419,7 @@ import { enumLabel, pickLocalized } from '@/i18n/helpers'
 import type { TabItem } from '@/ui/tabs'
 
 const { t } = useI18n()
-const { dateTime: formatDateTime } = useFormatters()
+const { dateTime: formatDateTime, number: formatNumber } = useFormatters()
 
 const API = baseApiUrl
 
@@ -382,6 +462,24 @@ interface Stage {
   actual_end?: string | null
   assigned_work_center_name?: string | null
   assigned_work_center_name_ar?: string | null
+}
+interface Requirement {
+  id: number
+  material_name: string
+  material_name_ar?: string
+  material_code: string
+  unit: string
+  required_quantity: string
+  issued_quantity: string
+  remaining_quantity: string
+  is_complete: boolean
+}
+interface StageIssue {
+  key: string
+  stage: string
+  code: string
+  unit: string
+  quantity: number
 }
 interface ProductionLogRow {
   id: number
@@ -434,6 +532,10 @@ const stageDraft = reactive<Record<number, { status: string; actual_start: strin
 const stagesLoading = ref(false)
 const stagesError = ref('')
 const savingStage = ref<number | null>(null)
+
+const requirements = ref<Requirement[]>([])
+const requirementsLoading = ref(false)
+const stageIssues = ref<StageIssue[]>([])
 
 const logs = ref<ProductionLogRow[]>([])
 const logsLoading = ref(false)
@@ -514,6 +616,68 @@ const loadStages = async () => {
     console.error('Failed to load stages:', error)
   } finally {
     stagesLoading.value = false
+  }
+}
+
+const loadRequirements = async () => {
+  if (!selectedOrder.value) {
+    requirements.value = []
+    return
+  }
+  requirementsLoading.value = true
+  try {
+    const { data } = await axios.get(`${API}/inventory/requirements/`, {
+      params: { production_order: selectedOrder.value },
+    })
+    requirements.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    requirements.value = []
+    console.error('Failed to load material requirements:', error)
+  } finally {
+    requirementsLoading.value = false
+  }
+}
+
+const loadStageIssues = async () => {
+  stageIssues.value = []
+  if (!selectedOrder.value) return
+  try {
+    const { data } = await axios.get(`${API}/inventory/stock-movements/`, {
+      params: { production_order: selectedOrder.value },
+    })
+    const rows: Array<{
+      movement_type: string
+      quantity: string
+      stage_execution: number | null
+      stage_name?: string
+      material: number
+      material_code: string
+      unit: string
+    }> = Array.isArray(data) ? data : []
+    const grouped = new Map<string, StageIssue>()
+    for (const movement of rows) {
+      if (!movement.stage_execution) continue
+      if (movement.movement_type !== 'issue' && movement.movement_type !== 'return') continue
+      const quantity =
+        movement.movement_type === 'issue' ? Number(movement.quantity) : -Number(movement.quantity)
+      const key = `${movement.stage_execution}:${movement.material}`
+      const existing = grouped.get(key)
+      if (existing) {
+        existing.quantity += quantity
+      } else {
+        grouped.set(key, {
+          key,
+          stage: movement.stage_name || '—',
+          code: movement.material_code,
+          unit: movement.unit,
+          quantity,
+        })
+      }
+    }
+    stageIssues.value = [...grouped.values()].filter((row) => Math.abs(row.quantity) > 0)
+  } catch (error) {
+    stageIssues.value = []
+    console.error('Failed to load stage material issues:', error)
   }
 }
 
@@ -636,8 +800,18 @@ const submitDowntime = async () => {
   }
 }
 
+watch(selectedOrder, async () => {
+  await Promise.all([loadRequirements(), loadStageIssues()])
+})
+
 onMounted(async () => {
   await loadReference()
-  await Promise.all([loadStages(), loadLogs(), loadDowntime()])
+  await Promise.all([
+    loadStages(),
+    loadLogs(),
+    loadDowntime(),
+    loadRequirements(),
+    loadStageIssues(),
+  ])
 })
 </script>

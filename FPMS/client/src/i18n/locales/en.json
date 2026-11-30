@@ -126,6 +126,7 @@
       "production": "Production",
       "workorders": "Work orders",
       "execution": "Shop-floor execution",
+      "inventory": "Inventory",
       "quality": "Quality",
       "reports": "Reports",
       "admin": "Administration",

@@ -1,4 +1,4 @@
-# MES execution — phases 0 & 1
+# MES execution — phases 0–3
 
 This document describes the manufacturing execution layer added on top of the
 existing planning modules. Everything runs inside FPMS; there is no external ERP
@@ -12,6 +12,11 @@ integration, and inventory/material data stays in the local database.
 - **Phase 1 — execution cycle:** production order stages, shift-based output
   logging, downtime capture, job-card execution, gated quality inspection, and
   rescheduling that moves both the order and its open work orders.
+- **Phase 2 — capacity and performance:** shift-level capacity against planned
+  stage windows, plus OEE, availability and downtime reporting.
+- **Phase 3 — inventory and materials:** warehouses, materials, stock balances,
+  immutable receipt/issue/return/adjustment movements, reorder-point alerts and
+  per-order material requirements fed by the product BOM.
 
 ## Data model
 
@@ -25,6 +30,12 @@ integration, and inventory/material data stays in the local database.
 | `work_instructions.JobCard` | Gains `operator`, planned/actual timestamps, `quantity_completed` and status transitions. |
 | `quality_control.Inspection` | Gains `approved_by` / `approved_at`; decisions are `pending → approve / reject / rework`. |
 | `quality_control.ReworkRequest` | Statuses are `pending, in_progress, completed, approved, rejected`. |
+| `inventory.Warehouse` | Stock location (`code`, bilingual name/location, `is_active`). |
+| `inventory.Material` | Item master: category (`raw`, `component`, `packaging`, `consumable`), unit, unit cost, reorder point, safety stock. |
+| `inventory.StockBalance` | On-hand quantity per material + warehouse, recalculated by every movement. |
+| `inventory.StockMovement` | Immutable receipt / issue / return / adjustment, optionally linked to a production order and stage execution. |
+| `inventory.OrderMaterial` | Required vs. issued quantity per production order and material; `issued_quantity` is derived from linked issue minus return movements. |
+| `workflow.Component.material` | Optional link from a BOM component to an inventory material, enabling BOM explosion into order requirements. |
 
 Three standard shifts (Day 06:00–14:00, Evening 14:00–22:00, Night 22:00–06:00)
 are created by the `workflow/0011_seed_default_shifts` data migration. Existing
@@ -53,6 +64,19 @@ shifts are never overwritten; the migration is idempotent.
    new window, records the reason, updates the order dates through
    `ProductionOrderSerializer`, and shifts `due_date` of open (non-closed) work
    orders plus planned stage windows.
+6. **Movements are the ledger.** `StockMovement` rows cannot be edited
+   (`PUT`/`PATCH` are rejected). Deleting a movement reverses its effect on the
+   balance, and a balance can never go negative. `receipt`, `issue` and
+   `return` require a positive quantity; `adjustment` accepts a negative one to
+   write stock down.
+7. **Requirements follow the BOM.** `POST /api/inventory/requirements/generate/`
+   explodes the product BOM into `OrderMaterial` rows (`component.quantity ×
+   order.quantity`) for components linked to a material. Re-running it updates
+   required quantities without losing issues.
+8. **Issues update requirements.** Issuing from a requirement creates an
+   `issue` movement for the order (optionally tied to a stage) and recalculates
+   `issued_quantity`; returning stock reverses it. Low-stock flags compare
+   total on-hand against the material reorder point.
 
 ## Permissions
 
@@ -67,6 +91,8 @@ listed roles (the `admin` role and superusers always pass).
 | Work orders | `admin`, `production_manager`, `production_planner`, `supervisor` |
 | Job cards | `admin`, `production_manager`, `supervisor`, `operator` (operators are limited to their own or unassigned cards) |
 | Inspections, checklists, rework | `admin`, `quality_control_manager`, `quality_control_inspector` |
+| Inventory masters (warehouses, materials), requirements | `admin`, `production_manager`, `production_planner`, `supervisor` |
+| Stock movements (receipt / issue / return / adjustment, delete) | `admin`, `production_manager`, `production_planner`, `supervisor`, `operator` |
 
 ## API additions
 
@@ -82,6 +108,14 @@ listed roles (the `admin` role and superusers always pass).
 | `/api/work_orders/{id}/generate_job_cards/` | Generate or top up job cards. |
 | `/api/assignees/` | Lightweight user list (`id`, `full_name`, `email`, `role`) for assignment pickers. |
 | `/api/reports/production/kpi/` | Output, scrap, first-pass yield and downtime KPIs per line for a date range (`?from=&to=`). |
+| `/api/inventory/warehouses/` | Warehouse CRUD. |
+| `/api/inventory/materials/` | Material CRUD with derived `on_hand` / `is_low_stock`; `?low_stock=true` and `?category=` filters. |
+| `/api/inventory/stock-balances/` | On-hand per material/warehouse; filters `material`, `warehouse`, `low_stock`. |
+| `/api/inventory/stock-movements/` | List / create / delete only (no updates); filters `material`, `warehouse`, `movement_type`, `production_order`, `stage_execution`. |
+| `/api/inventory/requirements/` | Order material requirements; filters `production_order`, `shortages=true`. |
+| `/api/inventory/requirements/generate/` | Explode the product BOM into requirements for a production order. |
+| `/api/inventory/requirements/{id}/issue/` | Issue stock against a requirement (warehouse, quantity, optional stage). |
+| `/api/inventory/summary/` | Stock value, material/warehouse counts, low-stock count and open shortages. |
 
 ## UI
 
@@ -92,6 +126,12 @@ listed roles (the `admin` role and superusers always pass).
   the work-order view.
 - `/quality` — inspections tab for quality roles, with the measurements section
   and the pending → decision lifecycle.
+- `/inventory` — **Inventory** page (Admin, Production Manager, Production
+  Planner, Supervisor, Operator): stock balances with reorder alerts, movement
+  ledger and entry form, material and warehouse management, and order material
+  requirements with BOM explosion and issuing.
+- `/execution` also shows material consumption for the selected order: required
+  vs. issued quantities per material and a per-stage breakdown of issued stock.
 - Assignment pickers use `/api/assignees/`; the placeholder employee store was
   removed.
 
@@ -133,11 +173,49 @@ The UI lives in **Reports → Performance** (`/reports?tab=performance`): OEE an
 availability cards, per-line output/quality table (cards on small screens), and
 a downtime-by-reason breakdown.
 
+## Inventory and materials (phase 3)
+
+The `inventory` app owns every material and stock figure inside FPMS. There is
+no external ERP sync.
+
+### Stock rules
+
+* A movement is posted once and never edited; correcting a mistake means
+  deleting it (the balance is reversed) and recording a new one.
+* Balances are per material + warehouse and can never go negative. An issue
+  larger than the available quantity is rejected with a clear message.
+* `receipt`, `issue` and `return` require a positive quantity. `adjustment`
+  accepts a negative quantity to write stock down.
+* A material is **low stock** when its total on-hand (all warehouses) is at or
+  below its reorder point; a reorder point of `0` disables the alert.
+* Stock value is on-hand × unit cost, summarised on the inventory page.
+
+### Requirements and consumption
+
+* `Component.material` links a BOM line to an inventory material. BOM explosion
+  creates `OrderMaterial` rows with `required = component.quantity ×
+  order.quantity`.
+* Issuing from the requirements tab creates an `issue` movement tied to the
+  order (and optionally to a stage execution), then recalculates issued and
+  remaining quantities. Returns reverse it.
+* The **Order materials** tab lists requirements with progress bars, highlights
+  shortages, and disables issuing once a line is complete.
+* The execution page shows the same requirements for the selected order, plus
+  net issued quantities grouped by stage so shop-floor users can see what each
+  stage consumed.
+
+### UI
+
+`/inventory` has five tabs — **Stock**, **Movements**, **Materials**,
+**Warehouses** and **Order materials** — with summary cards (stock value,
+materials, low stock, open shortages), search/filters, responsive tables and
+mobile cards. The execution page links directly to the order's requirements.
+
 ## Verification
 
 ```powershell
 .venv\Scripts\python.exe manage.py check
-.venv\Scripts\python.exe manage.py test          # 101 tests
+.venv\Scripts\python.exe manage.py test          # 114 tests
 cd FPMS\client
 npm run build                                    # type-check + production build
 ```

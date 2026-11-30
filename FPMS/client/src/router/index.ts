@@ -93,6 +93,23 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/inventory',
+    name: 'inventory',
+    component: () => import('@/pages/user/Inventory.vue'),
+    meta: {
+      title: 'nav.items.inventory',
+      layout: 'app',
+      roles: [
+        'Admin',
+        'Production Manager',
+        'Production Planner',
+        'Supervisor',
+        'Operator',
+      ],
+      nav: { group: 'nav.groups.operations', order: 48, icon: 'Boxes' },
+    },
+  },
+  {
     path: '/quality',
     name: 'quality',
     component: () => import('@/pages/user/QualityManagement.vue'),

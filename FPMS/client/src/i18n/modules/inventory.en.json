@@ -1,0 +1,237 @@
+{
+  "inventory": {
+    "title": "Inventory",
+    "description": "Track materials, stock balances and the issues that feed production orders.",
+    "tabs": {
+      "stock": "Stock",
+      "movements": "Movements",
+      "materials": "Materials",
+      "warehouses": "Warehouses",
+      "requirements": "Order materials"
+    },
+    "summary": {
+      "stockValue": "Stock value",
+      "materials": "Materials",
+      "lowStock": "Low stock",
+      "openShortages": "Open shortages",
+      "shortageUnits": "{value} units short",
+      "warehouses": "Warehouses"
+    },
+    "filters": {
+      "warehouse": "Warehouse",
+      "allWarehouses": "All warehouses",
+      "category": "Category",
+      "allCategories": "All categories",
+      "lowStockOnly": "Low stock only",
+      "type": "Movement type",
+      "allTypes": "All types",
+      "order": "Production order",
+      "allOrders": "All orders",
+      "refresh": "Refresh",
+      "clear": "Clear filters"
+    },
+    "stock": {
+      "search": "Search material or warehouse",
+      "columns": {
+        "material": "Material",
+        "warehouse": "Warehouse",
+        "onHand": "On hand",
+        "reorder": "Reorder point",
+        "value": "Value",
+        "status": "Status"
+      },
+      "status": {
+        "ok": "In stock",
+        "low": "Low stock"
+      },
+      "emptyTitle": "No stock recorded yet",
+      "emptyHint": "Receive materials into a warehouse to see balances here.",
+      "emptyMatchTitle": "No balances match these filters",
+      "emptyMatchHint": "Try another warehouse or clear the filters.",
+      "loading": "Loading stock…",
+      "error": "Could not load the stock balances.",
+      "retry": "Retry",
+      "showing": "Showing {shown} of {total} balance(s)"
+    },
+    "materials": {
+      "search": "Search by code or name",
+      "new": "New material",
+      "createTitle": "New material",
+      "editTitle": "Edit material",
+      "create": "Create material",
+      "saveChanges": "Save changes",
+      "columns": {
+        "material": "Material",
+        "category": "Category",
+        "onHand": "On hand",
+        "reorder": "Reorder point",
+        "unitCost": "Unit cost",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "fields": {
+        "name": "Name",
+        "code": "Code",
+        "category": "Category",
+        "unit": "Unit",
+        "unitCost": "Unit cost",
+        "reorderPoint": "Reorder point",
+        "safetyStock": "Safety stock",
+        "active": "Active",
+        "notes": "Notes"
+      },
+      "hints": {
+        "code": "Unique code used by movements, BOM components and reports.",
+        "reorderPoint": "The material is flagged when the total on hand reaches this quantity. Zero disables the alert."
+      },
+      "categories": {
+        "raw": "Raw material",
+        "component": "Component",
+        "packaging": "Packaging",
+        "consumable": "Consumable"
+      },
+      "status": {
+        "ok": "In stock",
+        "low": "Low stock",
+        "inactive": "Inactive"
+      },
+      "emptyTitle": "No materials yet",
+      "emptyHint": "Add the raw materials and components your orders consume.",
+      "emptyMatchTitle": "No materials match these filters",
+      "emptyMatchHint": "Try another category or clear the filters.",
+      "created": "Material created",
+      "updated": "Material updated",
+      "deleted": "Material deleted",
+      "deleteTitle": "Delete material",
+      "deleteMessage": "Delete {name}? Its stock balances and movements are kept only if no movement references it.",
+      "saveFailed": "Could not save the material.",
+      "deleteFailed": "Could not delete the material.",
+      "loadFailed": "Could not load materials.",
+      "showing": "Showing {shown} of {total} material(s)"
+    },
+    "warehouses": {
+      "search": "Search by code, name or location",
+      "new": "New warehouse",
+      "createTitle": "New warehouse",
+      "editTitle": "Edit warehouse",
+      "create": "Create warehouse",
+      "saveChanges": "Save changes",
+      "columns": {
+        "warehouse": "Warehouse",
+        "location": "Location",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "fields": {
+        "name": "Name",
+        "code": "Code",
+        "location": "Location",
+        "active": "Active"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "emptyTitle": "No warehouses yet",
+      "emptyHint": "Create at least one warehouse before receiving stock.",
+      "emptyMatchTitle": "No warehouses match this search",
+      "emptyMatchHint": "Try another code or clear the search.",
+      "created": "Warehouse created",
+      "updated": "Warehouse updated",
+      "deleted": "Warehouse deleted",
+      "deleteTitle": "Delete warehouse",
+      "deleteMessage": "Delete {name}? Warehouses that already hold stock cannot be removed.",
+      "saveFailed": "Could not save the warehouse.",
+      "deleteFailed": "Could not delete the warehouse.",
+      "loadFailed": "Could not load warehouses.",
+      "showing": "Showing {shown} of {total} warehouse(s)"
+    },
+    "movements": {
+      "new": "Record movement",
+      "createTitle": "Record stock movement",
+      "columns": {
+        "date": "Date",
+        "type": "Type",
+        "material": "Material",
+        "warehouse": "Warehouse",
+        "quantity": "Quantity",
+        "order": "Production order",
+        "reference": "Reference",
+        "user": "Recorded by"
+      },
+      "types": {
+        "receipt": "Receipt",
+        "issue": "Issue",
+        "return": "Return",
+        "adjustment": "Adjustment"
+      },
+      "fields": {
+        "type": "Movement type",
+        "material": "Material",
+        "warehouse": "Warehouse",
+        "quantity": "Quantity",
+        "unitCost": "Unit cost",
+        "order": "Production order",
+        "stage": "Stage",
+        "reference": "Reference",
+        "notes": "Notes"
+      },
+      "hints": {
+        "adjustment": "Use a negative quantity to decrease the balance.",
+        "order": "Optional. Link the movement to the order that consumes the material.",
+        "stage": "Optional. Link the issue to the stage that consumes it."
+      },
+      "noOrder": "No order",
+      "noStage": "No stage",
+      "available": "On hand: {value} {unit}",
+      "emptyTitle": "No movements yet",
+      "emptyHint": "Record a receipt, issue or adjustment to start the stock ledger.",
+      "emptyMatchTitle": "No movements match these filters",
+      "emptyMatchHint": "Try another type, warehouse or clear the filters.",
+      "created": "Movement recorded",
+      "deleteTitle": "Delete movement",
+      "deleteMessage": "Delete this movement? The stock balance will be reversed.",
+      "deleted": "Movement deleted",
+      "saveFailed": "Could not record the movement.",
+      "deleteFailed": "Could not delete the movement.",
+      "loadFailed": "Could not load movements.",
+      "showing": "Showing {shown} of {total} movement(s)"
+    },
+    "requirements": {
+      "orderLabel": "Production order",
+      "selectOrder": "Select a production order",
+      "generate": "Explode BOM",
+      "generateHint": "Create the material requirements from the product BOM.",
+      "generated": "Requirements updated from the BOM",
+      "noBom": "This order's product has no BOM with linked materials.",
+      "columns": {
+        "material": "Material",
+        "required": "Required",
+        "issued": "Issued",
+        "remaining": "Remaining",
+        "progress": "Progress",
+        "status": "Status"
+      },
+      "status": {
+        "complete": "Issued",
+        "open": "Open"
+      },
+      "emptyTitle": "No requirements for this order",
+      "emptyHint": "Explode the BOM or add requirement lines to plan material consumption.",
+      "noOrderTitle": "Choose an order",
+      "noOrderHint": "Select a production order to review and issue its materials.",
+      "issue": "Issue",
+      "issueTitle": "Issue material",
+      "issueFields": {
+        "warehouse": "Warehouse",
+        "quantity": "Quantity",
+        "stage": "Stage",
+        "notes": "Notes"
+      },
+      "issued": "Material issued",
+      "issueFailed": "Could not issue the material.",
+      "loadFailed": "Could not load the requirements.",
+      "showing": "Showing {shown} of {total} requirement(s)"
+    }
+  }
+}

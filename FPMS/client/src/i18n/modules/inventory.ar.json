@@ -1,0 +1,237 @@
+{
+  "inventory": {
+    "title": "المخزون",
+    "description": "متابعة المواد وأرصدة المخزون وعمليات الصرف التي تغذي أوامر الإنتاج.",
+    "tabs": {
+      "stock": "الأرصدة",
+      "movements": "الحركات",
+      "materials": "المواد",
+      "warehouses": "المخازن",
+      "requirements": "مواد الأوامر"
+    },
+    "summary": {
+      "stockValue": "قيمة المخزون",
+      "materials": "المواد",
+      "lowStock": "مواد تحت حد الطلب",
+      "openShortages": "نواقص مفتوحة",
+      "shortageUnits": "ناقص {value} وحدة",
+      "warehouses": "المخازن"
+    },
+    "filters": {
+      "warehouse": "المخزن",
+      "allWarehouses": "كل المخازن",
+      "category": "الفئة",
+      "allCategories": "كل الفئات",
+      "lowStockOnly": "النواقص فقط",
+      "type": "نوع الحركة",
+      "allTypes": "كل الأنواع",
+      "order": "أمر الإنتاج",
+      "allOrders": "كل الأوامر",
+      "refresh": "تحديث",
+      "clear": "مسح الفلاتر"
+    },
+    "stock": {
+      "search": "ابحث عن مادة أو مخزن",
+      "columns": {
+        "material": "المادة",
+        "warehouse": "المخزن",
+        "onHand": "المتاح",
+        "reorder": "حد إعادة الطلب",
+        "value": "القيمة",
+        "status": "الحالة"
+      },
+      "status": {
+        "ok": "متوفر",
+        "low": "مخزون منخفض"
+      },
+      "emptyTitle": "لا توجد أرصدة مسجّلة بعد",
+      "emptyHint": "استلم مواد إلى أحد المخازن لتظهر الأرصدة هنا.",
+      "emptyMatchTitle": "لا توجد أرصدة مطابقة لهذه الفلاتر",
+      "emptyMatchHint": "جرّب مخزنًا آخر أو امسح الفلاتر.",
+      "loading": "جارٍ تحميل الأرصدة…",
+      "error": "تعذّر تحميل أرصدة المخزون.",
+      "retry": "إعادة المحاولة",
+      "showing": "عرض {shown} من {total} رصيدًا"
+    },
+    "materials": {
+      "search": "ابحث بالرمز أو الاسم",
+      "new": "مادة جديدة",
+      "createTitle": "مادة جديدة",
+      "editTitle": "تعديل المادة",
+      "create": "إنشاء المادة",
+      "saveChanges": "حفظ التغييرات",
+      "columns": {
+        "material": "المادة",
+        "category": "الفئة",
+        "onHand": "المتاح",
+        "reorder": "حد إعادة الطلب",
+        "unitCost": "تكلفة الوحدة",
+        "status": "الحالة",
+        "actions": "إجراءات"
+      },
+      "fields": {
+        "name": "الاسم",
+        "code": "الرمز",
+        "category": "الفئة",
+        "unit": "الوحدة",
+        "unitCost": "تكلفة الوحدة",
+        "reorderPoint": "حد إعادة الطلب",
+        "safetyStock": "مخزون الأمان",
+        "active": "نشطة",
+        "notes": "ملاحظات"
+      },
+      "hints": {
+        "code": "رمز فريد تستخدمه الحركات ومكونات قوائم المواد والتقارير.",
+        "reorderPoint": "تُعلَّم المادة عند وصول إجمالي المتاح إلى هذه الكمية. القيمة صفر تعطّل التنبيه."
+      },
+      "categories": {
+        "raw": "مادة خام",
+        "component": "مكوّن",
+        "packaging": "تغليف",
+        "consumable": "مستهلك"
+      },
+      "status": {
+        "ok": "متوفر",
+        "low": "مخزون منخفض",
+        "inactive": "غير نشطة"
+      },
+      "emptyTitle": "لا توجد مواد بعد",
+      "emptyHint": "أضف المواد الخام والمكونات التي تستهلكها أوامر الإنتاج.",
+      "emptyMatchTitle": "لا توجد مواد مطابقة لهذه الفلاتر",
+      "emptyMatchHint": "جرّب فئة أخرى أو امسح الفلاتر.",
+      "created": "تم إنشاء المادة",
+      "updated": "تم تحديث المادة",
+      "deleted": "تم حذف المادة",
+      "deleteTitle": "حذف المادة",
+      "deleteMessage": "حذف {name}؟ لا يمكن حذف مادة مرتبطة بحركات مخزون.",
+      "saveFailed": "تعذّر حفظ المادة.",
+      "deleteFailed": "تعذّر حذف المادة.",
+      "loadFailed": "تعذّر تحميل المواد.",
+      "showing": "عرض {shown} من {total} مادة"
+    },
+    "warehouses": {
+      "search": "ابحث بالرمز أو الاسم أو الموقع",
+      "new": "مخزن جديد",
+      "createTitle": "مخزن جديد",
+      "editTitle": "تعديل المخزن",
+      "create": "إنشاء المخزن",
+      "saveChanges": "حفظ التغييرات",
+      "columns": {
+        "warehouse": "المخزن",
+        "location": "الموقع",
+        "status": "الحالة",
+        "actions": "إجراءات"
+      },
+      "fields": {
+        "name": "الاسم",
+        "code": "الرمز",
+        "location": "الموقع",
+        "active": "نشط"
+      },
+      "status": {
+        "active": "نشط",
+        "inactive": "غير نشط"
+      },
+      "emptyTitle": "لا توجد مخازن بعد",
+      "emptyHint": "أنشئ مخزنًا واحدًا على الأقل قبل استلام المخزون.",
+      "emptyMatchTitle": "لا توجد مخازن مطابقة لهذا البحث",
+      "emptyMatchHint": "جرّب رمزًا آخر أو امسح البحث.",
+      "created": "تم إنشاء المخزن",
+      "updated": "تم تحديث المخزن",
+      "deleted": "تم حذف المخزن",
+      "deleteTitle": "حذف المخزن",
+      "deleteMessage": "حذف {name}؟ لا يمكن حذف مخزن يحتوي على مخزون.",
+      "saveFailed": "تعذّر حفظ المخزن.",
+      "deleteFailed": "تعذّر حذف المخزن.",
+      "loadFailed": "تعذّر تحميل المخازن.",
+      "showing": "عرض {shown} من {total} مخزن"
+    },
+    "movements": {
+      "new": "تسجيل حركة",
+      "createTitle": "تسجيل حركة مخزون",
+      "columns": {
+        "date": "التاريخ",
+        "type": "النوع",
+        "material": "المادة",
+        "warehouse": "المخزن",
+        "quantity": "الكمية",
+        "order": "أمر الإنتاج",
+        "reference": "المرجع",
+        "user": "سجّلها"
+      },
+      "types": {
+        "receipt": "استلام",
+        "issue": "صرف",
+        "return": "إرجاع",
+        "adjustment": "تسوية"
+      },
+      "fields": {
+        "type": "نوع الحركة",
+        "material": "المادة",
+        "warehouse": "المخزن",
+        "quantity": "الكمية",
+        "unitCost": "تكلفة الوحدة",
+        "order": "أمر الإنتاج",
+        "stage": "المرحلة",
+        "reference": "المرجع",
+        "notes": "ملاحظات"
+      },
+      "hints": {
+        "adjustment": "استخدم كمية سالبة لتخفيض الرصيد.",
+        "order": "اختياري. اربط الحركة بأمر الإنتاج الذي يستهلك المادة.",
+        "stage": "اختياري. اربط الصرف بالمرحلة التي تستهلك المادة."
+      },
+      "noOrder": "بدون أمر",
+      "noStage": "بدون مرحلة",
+      "available": "المتاح: {value} {unit}",
+      "emptyTitle": "لا توجد حركات بعد",
+      "emptyHint": "سجّل استلامًا أو صرفًا أو تسوية لبدء دفتر المخزون.",
+      "emptyMatchTitle": "لا توجد حركات مطابقة لهذه الفلاتر",
+      "emptyMatchHint": "جرّب نوعًا أو مخزنًا آخر أو امسح الفلاتر.",
+      "created": "تم تسجيل الحركة",
+      "deleteTitle": "حذف الحركة",
+      "deleteMessage": "حذف هذه الحركة؟ سيُعكس أثرها على رصيد المخزون.",
+      "deleted": "تم حذف الحركة",
+      "saveFailed": "تعذّر تسجيل الحركة.",
+      "deleteFailed": "تعذّر حذف الحركة.",
+      "loadFailed": "تعذّر تحميل الحركات.",
+      "showing": "عرض {shown} من {total} حركة"
+    },
+    "requirements": {
+      "orderLabel": "أمر الإنتاج",
+      "selectOrder": "اختر أمر إنتاج",
+      "generate": "تفجير قائمة المواد",
+      "generateHint": "إنشاء متطلبات المواد من قائمة مواد المنتج.",
+      "generated": "تم تحديث المتطلبات من قائمة المواد",
+      "noBom": "لا توجد قائمة مواد مرتبطة بمنتج هذا الأمر.",
+      "columns": {
+        "material": "المادة",
+        "required": "المطلوب",
+        "issued": "المصروف",
+        "remaining": "المتبقي",
+        "progress": "التقدم",
+        "status": "الحالة"
+      },
+      "status": {
+        "complete": "مصروف",
+        "open": "مفتوح"
+      },
+      "emptyTitle": "لا توجد متطلبات لهذا الأمر",
+      "emptyHint": "فجّر قائمة المواد أو أضف بنود متطلبات لتخطيط استهلاك المواد.",
+      "noOrderTitle": "اختر أمرًا",
+      "noOrderHint": "اختر أمر إنتاج لمراجعة مواده وصرفها.",
+      "issue": "صرف",
+      "issueTitle": "صرف مادة",
+      "issueFields": {
+        "warehouse": "المخزن",
+        "quantity": "الكمية",
+        "stage": "المرحلة",
+        "notes": "ملاحظات"
+      },
+      "issued": "تم صرف المادة",
+      "issueFailed": "تعذّر صرف المادة.",
+      "loadFailed": "تعذّر تحميل المتطلبات.",
+      "showing": "عرض {shown} من {total} متطلبًا"
+    }
+  }
+}

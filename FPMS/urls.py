@@ -31,4 +31,5 @@ urlpatterns = [
     path('api/', include('work_instructions.urls')),
     path('api/', include('quality_control.urls')),
     path('api/reports/', include('reports.urls')),
+    path('api/inventory/', include('inventory.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

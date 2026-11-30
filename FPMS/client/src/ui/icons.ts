@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import {
+  Boxes,
   ChartColumn,
   Circle,
   ClipboardList,
@@ -21,6 +22,7 @@ const registry: Record<string, Component> = {
   ChartColumn,
   Settings2,
   Timer,
+  Boxes,
 }
 
 export function navIcon(name: string): Component {

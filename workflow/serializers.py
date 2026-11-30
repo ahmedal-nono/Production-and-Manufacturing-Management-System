@@ -129,6 +129,7 @@ class ComponentSerializer(serializers.ModelSerializer):
             'quantity',
             'unit',
             'unit_cost',
+            'material',
         ]
 
 

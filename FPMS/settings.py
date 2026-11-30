@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     'psutil',
     'rest_framework_simplejwt',
     'reports',
+    'inventory',
     'corsheaders',  # Add this line
 
 ]

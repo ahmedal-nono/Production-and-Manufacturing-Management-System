@@ -19,6 +19,16 @@
     "emptyStages": "No stages to show. Choose an order or sync its routing first.",
     "stageSaved": "Stage updated",
     "stageSaveFailed": "Could not update the stage",
+    "materials": {
+      "title": "Material consumption",
+      "hint": "Issued quantities follow the stock issues recorded against this order.",
+      "empty": "No material requirements for this order yet. Explode the BOM in Inventory.",
+      "manage": "Open inventory",
+      "required": "Required",
+      "issued": "Issued",
+      "remaining": "Remaining",
+      "byStage": "Issued by stage"
+    },
     "columns": {
       "stage": "Stage",
       "workCenter": "Work center",
