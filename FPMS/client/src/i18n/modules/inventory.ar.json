@@ -146,6 +146,35 @@
       "loadFailed": "تعذّر تحميل المخازن.",
       "showing": "عرض {shown} من {total} مخزن"
     },
+    "transfer": {
+      "action": "تحويل",
+      "title": "تحويل مخزون",
+      "submit": "تحويل",
+      "fields": {
+        "material": "المادة",
+        "from": "من مخزن",
+        "to": "إلى مخزن",
+        "quantity": "الكمية",
+        "reference": "المرجع",
+        "notes": "ملاحظات"
+      },
+      "done": "تم تحويل المخزون",
+      "failed": "تعذّر تحويل المخزون."
+    },
+    "stocktake": {
+      "action": "جرد",
+      "title": "جرد المخزون",
+      "submit": "تسجيل الجرد",
+      "systemQuantity": "رصيد النظام: {value} {unit}",
+      "difference": "الفرق",
+      "hint": "أدخل الكمية المعدودة فعليًا. يُسجّل الفرق كتسوية على الرصيد.",
+      "fields": {
+        "counted": "الكمية المعدودة",
+        "notes": "ملاحظات"
+      },
+      "done": "تم تسجيل الجرد",
+      "failed": "تعذّر تسجيل الجرد."
+    },
     "movements": {
       "new": "تسجيل حركة",
       "createTitle": "تسجيل حركة مخزون",
@@ -222,6 +251,17 @@
       "noOrderHint": "اختر أمر إنتاج لمراجعة مواده وصرفها.",
       "issue": "صرف",
       "issueTitle": "صرف مادة",
+      "return": "إرجاع",
+      "returnTitle": "إرجاع مادة",
+      "issuedUnits": "المصروف: {value} {unit}",
+      "returnHint": "يمكن إرجاع {value} {unit} كحد أقصى.",
+      "returnTooMuch": "المصروف {value} {unit} فقط.",
+      "returned": "تم إرجاع المادة",
+      "returnFailed": "تعذّر إرجاع المادة.",
+      "overIssueTitle": "صرف أكثر من المطلوب؟",
+      "overIssueMessage": "تتجاوز هذه الكمية المتبقي المطلوب ({value} {unit}). ستُسجّل الزيادة كصرف زائد.",
+      "overIssueConfirm": "صرف على أي حال",
+      "overIssueNotAllowed": "تتجاوز هذه الكمية المتبقي المطلوب ({value} {unit}). اطلب من مدير أو مشرف اعتماد الصرف الزائد.",
       "issueFields": {
         "warehouse": "المخزن",
         "quantity": "الكمية",

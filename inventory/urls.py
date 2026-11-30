@@ -7,6 +7,8 @@ from .views import (
     OrderMaterialViewSet,
     StockBalanceViewSet,
     StockMovementViewSet,
+    StocktakeAPI,
+    StockTransferAPI,
     WarehouseViewSet,
 )
 
@@ -22,5 +24,7 @@ router.register(
 
 urlpatterns = [
     path('summary/', InventorySummaryAPI.as_view(), name='inventory-summary'),
+    path('transfers/', StockTransferAPI.as_view(), name='stock-transfer'),
+    path('stocktakes/', StocktakeAPI.as_view(), name='stocktake'),
     path('', include(router.urls)),
 ]

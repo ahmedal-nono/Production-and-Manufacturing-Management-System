@@ -126,9 +126,10 @@ class StockMovementSerializer(serializers.ModelSerializer):
             'unit_cost', 'production_order', 'production_order_number',
             'production_order_name', 'work_order', 'work_order_number',
             'stage_execution', 'stage_name', 'reference', 'notes',
-            'notes_ar', 'created_by', 'created_by_name', 'created_at',
+            'notes_ar', 'transfer_group', 'created_by', 'created_by_name',
+            'created_at',
         ]
-        read_only_fields = ['created_by', 'created_at']
+        read_only_fields = ['created_by', 'created_at', 'transfer_group']
 
     def validate(self, attrs):
         stage = attrs.get('stage_execution')

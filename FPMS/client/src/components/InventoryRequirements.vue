@@ -109,9 +109,17 @@
                   </Badge>
                 </td>
                 <td v-if="canManage" class="px-4 py-3">
-                  <div class="flex justify-end">
+                  <div class="flex flex-wrap justify-end gap-2">
                     <Button size="sm" :disabled="row.is_complete" @click="openIssue(row)">
                       {{ t('inventory.requirements.issue') }}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      :disabled="Number(row.issued_quantity) <= 0"
+                      @click="openReturn(row)"
+                    >
+                      {{ t('inventory.requirements.return') }}
                     </Button>
                   </div>
                 </td>
@@ -147,16 +155,28 @@
                 <dd class="tabular mt-0.5 text-warning">{{ formatNumber(row.remaining_quantity, { maximumFractionDigits: 3 }) }}</dd>
               </div>
             </dl>
-            <Button v-if="canManage" size="sm" class="w-full" :disabled="row.is_complete" @click="openIssue(row)">
-              {{ t('inventory.requirements.issue') }}
-            </Button>
+            <div class="flex flex-wrap gap-2">
+              <Button v-if="canManage" size="sm" class="flex-1" :disabled="row.is_complete" @click="openIssue(row)">
+                {{ t('inventory.requirements.issue') }}
+              </Button>
+              <Button
+                v-if="canManage"
+                variant="secondary"
+                size="sm"
+                class="flex-1"
+                :disabled="Number(row.issued_quantity) <= 0"
+                @click="openReturn(row)"
+              >
+                {{ t('inventory.requirements.return') }}
+              </Button>
+            </div>
           </li>
         </ul>
       </template>
     </div>
 
     <Popup
-      :title="t('inventory.requirements.issueTitle')"
+      :title="mode === 'return' ? t('inventory.requirements.returnTitle') : t('inventory.requirements.issueTitle')"
       size="md"
       :visible="showIssue"
       @update:visible="closeIssue"
@@ -167,9 +187,18 @@
             <LocalizedText :en="activeRequirement.material_name" :ar="activeRequirement.material_name_ar" />
           </p>
           <p class="tabular mt-1 text-xs text-fg-subtle">
-            {{ activeRequirement.material_code }} · {{ t('inventory.requirements.columns.remaining') }}:
-            {{ formatNumber(activeRequirement.remaining_quantity, { maximumFractionDigits: 3 }) }}
-            {{ activeRequirement.unit }}
+            {{ activeRequirement.material_code }} ·
+            <template v-if="mode === 'return'">
+              {{ t('inventory.requirements.issuedUnits', {
+                value: formatNumber(activeRequirement.issued_quantity, { maximumFractionDigits: 3 }),
+                unit: activeRequirement.unit,
+              }) }}
+            </template>
+            <template v-else>
+              {{ t('inventory.requirements.columns.remaining') }}:
+              {{ formatNumber(activeRequirement.remaining_quantity, { maximumFractionDigits: 3 }) }}
+              {{ activeRequirement.unit }}
+            </template>
           </p>
         </div>
 
@@ -186,7 +215,7 @@
           :label="t('inventory.requirements.issueFields.quantity')"
           html-for="issue-quantity"
           required
-          :hint="issueAvailableHint"
+          :hint="mode === 'return' ? returnHint : issueAvailableHint"
           :error="errors.quantity"
         >
           <input
@@ -220,7 +249,7 @@
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" :disabled="saving" @click="closeIssue">{{ t('actions.cancel') }}</Button>
           <Button type="submit" form="issue-form" :loading="saving">
-            {{ t('inventory.requirements.issue') }}
+            {{ mode === 'return' ? t('inventory.requirements.return') : t('inventory.requirements.issue') }}
           </Button>
         </div>
       </template>
@@ -243,6 +272,7 @@ import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses } from '@/ui/field'
 import { useFormatters } from '@/composables/useFormatters'
 import { toast } from '@/composables/useToast'
+import { confirmAction } from '@/composables/useConfirm'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
 import { pickLocalized } from '@/i18n/helpers'
@@ -291,13 +321,18 @@ const { t } = useI18n()
 const route = useRoute()
 const { number: formatNumber } = useFormatters()
 const userStore = useUserStore()
+const roleKey = computed(() => {
+  const raw = userStore.user?.role_key ?? userStore.user?.role ?? ''
+  return raw.toLowerCase().replace(/\s+/g, '_')
+})
 
 const API = baseApiUrl
 
 const canManage = computed(() =>
-  ['Admin', 'Production Manager', 'Production Planner', 'Supervisor'].includes(
-    userStore.user?.role ?? '',
-  ),
+  ['admin', 'production_manager', 'production_planner', 'supervisor'].includes(roleKey.value),
+)
+const canOverride = computed(() =>
+  ['admin', 'production_manager', 'supervisor'].includes(roleKey.value),
 )
 
 const orders = ref<Order[]>([])
@@ -310,6 +345,7 @@ const generating = ref(false)
 const error = ref('')
 
 const showIssue = ref(false)
+const mode = ref<'issue' | 'return'>('issue')
 const activeRequirement = ref<Requirement | null>(null)
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
@@ -326,6 +362,16 @@ const issueAvailableHint = computed(() => {
   if (available.value === null || !activeRequirement.value) return ''
   return t('inventory.movements.available', {
     value: formatNumber(available.value, { maximumFractionDigits: 3 }),
+    unit: activeRequirement.value.unit,
+  })
+})
+
+const returnHint = computed(() => {
+  if (!activeRequirement.value) return ''
+  return t('inventory.requirements.returnHint', {
+    value: formatNumber(activeRequirement.value.issued_quantity, {
+      maximumFractionDigits: 3,
+    }),
     unit: activeRequirement.value.unit,
   })
 })
@@ -398,13 +444,14 @@ const generate = async () => {
   }
 }
 
-const openIssue = async (row: Requirement) => {
+const openDialog = async (row: Requirement, nextMode: 'issue' | 'return') => {
+  mode.value = nextMode
   activeRequirement.value = row
   errors.value = {}
   available.value = null
   Object.assign(issueForm, {
     warehouse: warehouses.value[0]?.id ?? '',
-    quantity: row.remaining_quantity,
+    quantity: nextMode === 'issue' ? row.remaining_quantity : '',
     stage_execution: '',
     notes: '',
   })
@@ -412,9 +459,13 @@ const openIssue = async (row: Requirement) => {
   await loadAvailability()
 }
 
+const openIssue = (row: Requirement) => openDialog(row, 'issue')
+const openReturn = (row: Requirement) => openDialog(row, 'return')
+
 const closeIssue = () => {
   showIssue.value = false
   activeRequirement.value = null
+  mode.value = 'issue'
   errors.value = {}
 }
 
@@ -460,6 +511,40 @@ const submitIssue = async () => {
     return
   }
 
+  const currentMode = mode.value
+
+  if (currentMode === 'return' && quantity > Number(requirement.issued_quantity)) {
+    errors.value.quantity = t('inventory.requirements.returnTooMuch', {
+      value: formatNumber(requirement.issued_quantity, { maximumFractionDigits: 3 }),
+      unit: requirement.unit,
+    })
+    toast.error(t('validation.fixErrors'))
+    return
+  }
+
+  let allowOverIssue = false
+  if (currentMode === 'issue' && quantity > Number(requirement.remaining_quantity)) {
+    if (!canOverride.value) {
+      errors.value.quantity = t('inventory.requirements.overIssueNotAllowed', {
+        value: formatNumber(requirement.remaining_quantity, { maximumFractionDigits: 3 }),
+        unit: requirement.unit,
+      })
+      toast.error(t('validation.fixErrors'))
+      return
+    }
+    const confirmed = await confirmAction({
+      title: t('inventory.requirements.overIssueTitle'),
+      message: t('inventory.requirements.overIssueMessage', {
+        value: formatNumber(requirement.remaining_quantity, { maximumFractionDigits: 3 }),
+        unit: requirement.unit,
+      }),
+      confirmLabel: t('inventory.requirements.overIssueConfirm'),
+      tone: 'danger',
+    })
+    if (!confirmed) return
+    allowOverIssue = true
+  }
+
   saving.value = true
   try {
     const payload: Record<string, unknown> = {
@@ -470,15 +555,23 @@ const submitIssue = async () => {
     if (issueForm.stage_execution) {
       payload.stage_execution = Number(issueForm.stage_execution)
     }
+    if (allowOverIssue) payload.allow_over_issue = true
+    const endpoint = currentMode === 'return' ? 'return' : 'issue'
     const { data } = await axios.post(
-      `${API}/inventory/requirements/${requirement.id}/issue/`,
+      `${API}/inventory/requirements/${requirement.id}/${endpoint}/`,
       payload,
     )
     const index = requirements.value.findIndex((row) => row.id === requirement.id)
     if (index !== -1) requirements.value[index] = data
-    toast.success(t('inventory.requirements.issued'), requirement.material_code)
+    toast.success(
+      currentMode === 'return'
+        ? t('inventory.requirements.returned')
+        : t('inventory.requirements.issued'),
+      requirement.material_code,
+    )
     showIssue.value = false
     activeRequirement.value = null
+    mode.value = 'issue'
   } catch (value) {
     const payload = (value as { response?: { data?: unknown } })?.response?.data
     if (payload && typeof payload === 'object') {
@@ -486,7 +579,11 @@ const submitIssue = async () => {
         errors.value[field] = Array.isArray(message) ? message.join(' ') : String(message)
       }
     }
-    toast.error(t('inventory.requirements.issueFailed'))
+    toast.error(
+      currentMode === 'return'
+        ? t('inventory.requirements.returnFailed')
+        : t('inventory.requirements.issueFailed'),
+    )
   } finally {
     saving.value = false
   }

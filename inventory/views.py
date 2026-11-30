@@ -1,6 +1,8 @@
+import uuid
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.db.models import DecimalField, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
@@ -34,6 +36,7 @@ from .serializers import (
 INVENTORY_ROLES = (
     'admin', 'production_manager', 'production_planner', 'supervisor')
 MOVEMENT_ROLES = INVENTORY_ROLES + ('operator',)
+OVER_ISSUE_ROLES = ('admin', 'production_manager', 'supervisor')
 
 QUANTITY_FIELD = DecimalField(max_digits=14, decimal_places=3)
 
@@ -43,6 +46,22 @@ def _decimal(value, field):
         return Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError):
         raise ValidationError({field: 'Enter a valid number.'})
+
+
+def _can_over_issue(user):
+    """Over-issuing above the requirement needs a supervisor-level role."""
+    if not (user and user.is_authenticated):
+        return False
+    if getattr(user, 'is_superuser', False):
+        return True
+    role = getattr(user, 'role', None)
+    return bool(role and role.name in OVER_ISSUE_ROLES)
+
+
+def _movement_error(error):
+    if hasattr(error, 'message_dict'):
+        return ValidationError(error.message_dict)
+    return ValidationError({'detail': error.messages})
 
 
 def materials_with_stock():
@@ -222,6 +241,16 @@ class OrderMaterialViewSet(viewsets.ModelViewSet):
             raise ValidationError(
                 {'quantity': 'Enter a quantity greater than zero.'})
 
+        remaining = requirement.remaining_quantity
+        if quantity > remaining:
+            allow = request.data.get('allow_over_issue') in (
+                True, 'true', 'True', '1', 1)
+            if not (allow and _can_over_issue(request.user)):
+                raise ValidationError({'quantity': (
+                    f'Quantity exceeds the remaining requirement of '
+                    f'{remaining} {requirement.material.unit}. Reduce it, or '
+                    'request an authorised over-issue.')})
+
         warehouse_id = request.data.get('warehouse')
         if not warehouse_id:
             raise ValidationError({'warehouse': 'Select a warehouse.'})
@@ -260,6 +289,188 @@ class OrderMaterialViewSet(viewsets.ModelViewSet):
             self.get_serializer(requirement).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=['post'], url_path='return')
+    def return_stock(self, request, pk=None):
+        """Return previously issued material back to a warehouse."""
+        requirement = self.get_object()
+        quantity = _decimal(request.data.get('quantity'), 'quantity')
+        if quantity <= 0:
+            raise ValidationError(
+                {'quantity': 'Enter a quantity greater than zero.'})
+        if quantity > requirement.issued_quantity:
+            raise ValidationError({'quantity': (
+                f'Only {requirement.issued_quantity} '
+                f'{requirement.material.unit} were issued for this line.')})
+
+        warehouse_id = request.data.get('warehouse')
+        if not warehouse_id:
+            raise ValidationError({'warehouse': 'Select a warehouse.'})
+        warehouse = get_object_or_404(Warehouse, pk=warehouse_id)
+
+        stage = None
+        stage_id = request.data.get('stage_execution')
+        if stage_id:
+            stage = get_object_or_404(ProductionOrderStage, pk=stage_id)
+            if stage.production_order_id != requirement.production_order_id:
+                raise ValidationError({
+                    'stage_execution':
+                        'The stage does not belong to this order.'})
+
+        try:
+            StockMovement.objects.create(
+                material=requirement.material,
+                warehouse=warehouse,
+                movement_type='return',
+                quantity=quantity,
+                unit_cost=requirement.material.unit_cost,
+                production_order=requirement.production_order,
+                stage_execution=stage,
+                reference=(
+                    f'RET-{requirement.production_order.order_number}'),
+                notes=request.data.get('notes', '') or '',
+                notes_ar=request.data.get('notes_ar', '') or '',
+                created_by=request.user,
+            )
+        except DjangoValidationError as error:
+            raise _movement_error(error)
+
+        requirement.refresh_from_db()
+        return Response(
+            self.get_serializer(requirement).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class StockTransferAPI(APIView):
+    """Move stock between warehouses as a linked issue + receipt pair."""
+
+    permission_classes = [RoleWritePermission]
+    required_roles = MOVEMENT_ROLES
+
+    def post(self, request, *args, **kwargs):
+        material_id = request.data.get('material')
+        from_id = request.data.get('from_warehouse')
+        to_id = request.data.get('to_warehouse')
+        missing = {}
+        if not material_id:
+            missing['material'] = 'Select a material.'
+        if not from_id:
+            missing['from_warehouse'] = 'Select the source warehouse.'
+        if not to_id:
+            missing['to_warehouse'] = 'Select the destination warehouse.'
+        if missing:
+            raise ValidationError(missing)
+        if str(from_id) == str(to_id):
+            raise ValidationError({
+                'to_warehouse':
+                    'Choose a destination different from the source.'})
+
+        material = get_object_or_404(Material, pk=material_id)
+        source = get_object_or_404(Warehouse, pk=from_id)
+        destination = get_object_or_404(Warehouse, pk=to_id)
+        quantity = _decimal(request.data.get('quantity'), 'quantity')
+        if quantity <= 0:
+            raise ValidationError(
+                {'quantity': 'Enter a quantity greater than zero.'})
+
+        group = uuid.uuid4()
+        reference = (request.data.get('reference') or '').strip() or (
+            f'TR-{group.hex[:8].upper()}')
+        notes = request.data.get('notes', '') or ''
+        notes_ar = request.data.get('notes_ar', '') or ''
+
+        try:
+            with transaction.atomic():
+                issued = StockMovement.objects.create(
+                    material=material,
+                    warehouse=source,
+                    movement_type='issue',
+                    quantity=quantity,
+                    unit_cost=material.unit_cost,
+                    reference=reference,
+                    notes=notes,
+                    notes_ar=notes_ar,
+                    transfer_group=group,
+                    created_by=request.user,
+                )
+                received = StockMovement.objects.create(
+                    material=material,
+                    warehouse=destination,
+                    movement_type='receipt',
+                    quantity=quantity,
+                    unit_cost=material.unit_cost,
+                    reference=reference,
+                    notes=notes,
+                    notes_ar=notes_ar,
+                    transfer_group=group,
+                    created_by=request.user,
+                )
+        except DjangoValidationError as error:
+            raise _movement_error(error)
+
+        return Response({
+            'transfer_group': str(group),
+            'movements': StockMovementSerializer(
+                [issued, received], many=True).data,
+        }, status=status.HTTP_201_CREATED)
+
+
+class StocktakeAPI(APIView):
+    """Record a counted quantity and post the difference as an adjustment."""
+
+    permission_classes = [RoleWritePermission]
+    required_roles = INVENTORY_ROLES
+
+    def post(self, request, *args, **kwargs):
+        material_id = request.data.get('material')
+        warehouse_id = request.data.get('warehouse')
+        if not material_id:
+            raise ValidationError({'material': 'Select a material.'})
+        if not warehouse_id:
+            raise ValidationError({'warehouse': 'Select a warehouse.'})
+
+        material = get_object_or_404(Material, pk=material_id)
+        warehouse = get_object_or_404(Warehouse, pk=warehouse_id)
+        counted = _decimal(
+            request.data.get('counted_quantity'), 'counted_quantity')
+        if counted < 0:
+            raise ValidationError(
+                {'counted_quantity': 'The counted quantity cannot be negative.'})
+
+        reference = (request.data.get('reference') or '').strip() or (
+            f'COUNT-{timezone.localdate():%Y%m%d}')
+        notes = request.data.get('notes', '') or ''
+
+        with transaction.atomic():
+            balance, _ = StockBalance.objects.select_for_update(
+            ).get_or_create(
+                material=material,
+                warehouse=warehouse,
+                defaults={'quantity': Decimal('0')},
+            )
+            difference = counted - balance.quantity
+            movement = None
+            if difference != 0:
+                movement = StockMovement.objects.create(
+                    material=material,
+                    warehouse=warehouse,
+                    movement_type='adjustment',
+                    quantity=difference,
+                    unit_cost=material.unit_cost,
+                    reference=reference,
+                    notes=notes,
+                    created_by=request.user,
+                )
+            balance.refresh_from_db()
+
+        return Response({
+            'difference': str(difference),
+            'movement': (
+                StockMovementSerializer(movement).data
+                if movement is not None else None),
+            'balance': StockBalanceSerializer(balance).data,
+        }, status=status.HTTP_201_CREATED)
 
 
 class InventorySummaryAPI(APIView):

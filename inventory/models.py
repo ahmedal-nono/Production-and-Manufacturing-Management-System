@@ -143,6 +143,10 @@ class StockMovement(models.Model):
     reference = models.CharField(max_length=120, blank=True, default='')
     notes = models.TextField(blank=True, default='')
     notes_ar = models.TextField(blank=True, default='')
+    # Both legs of a warehouse-to-warehouse transfer share this UUID so the
+    # pair can be deleted (and reversed) together.
+    transfer_group = models.UUIDField(
+        null=True, blank=True, editable=False, db_index=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
         blank=True, related_name='stock_movements')
@@ -216,8 +220,15 @@ class StockMovement(models.Model):
         order_id = self.production_order_id
         material_id = self.material_id
         with transaction.atomic():
-            self._apply_balance(-self.signed_quantity)
-            super().delete(*args, **kwargs)
+            siblings = []
+            if self.transfer_group:
+                siblings = list(
+                    StockMovement.objects.select_for_update()
+                    .filter(transfer_group=self.transfer_group)
+                    .exclude(pk=self.pk))
+            for movement in [self, *siblings]:
+                movement._apply_balance(-movement.signed_quantity)
+                super(StockMovement, movement).delete()
             OrderMaterial.sync_for(order_id, material_id)
 
 

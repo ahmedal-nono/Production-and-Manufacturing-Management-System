@@ -115,6 +115,9 @@ listed roles (the `admin` role and superusers always pass).
 | `/api/inventory/requirements/` | Order material requirements; filters `production_order`, `shortages=true`. |
 | `/api/inventory/requirements/generate/` | Explode the product BOM into requirements for a production order. |
 | `/api/inventory/requirements/{id}/issue/` | Issue stock against a requirement (warehouse, quantity, optional stage). |
+| `/api/inventory/requirements/{id}/return/` | Return issued stock to a warehouse; reduces the issued quantity. |
+| `/api/inventory/transfers/` | Move stock between warehouses as a linked issue + receipt pair. |
+| `/api/inventory/stocktakes/` | Post a counted quantity and adjust the balance by the difference. |
 | `/api/inventory/summary/` | Stock value, material/warehouse counts, low-stock count and open shortages. |
 
 ## UI
@@ -189,6 +192,14 @@ no external ERP sync.
 * A material is **low stock** when its total on-hand (all warehouses) is at or
   below its reorder point; a reorder point of `0` disables the alert.
 * Stock value is on-hand × unit cost, summarised on the inventory page.
+* Issuing above the remaining requirement is blocked by default. An explicit
+  `allow_over_issue=true` is accepted only for `admin`, `production_manager`
+  and `supervisor`; the UI asks those roles to confirm before sending it.
+* A warehouse transfer creates one `issue` and one `receipt` that share a
+  `transfer_group` UUID. Deleting either leg deletes and reverses both.
+* A stocktake compares the counted quantity with the system balance and posts
+  the difference as a single `adjustment` movement (`COUNT-YYYYMMDD`). A zero
+  difference posts nothing.
 
 ### Requirements and consumption
 
@@ -211,13 +222,16 @@ no external ERP sync.
 `/inventory` has five tabs — **Stock**, **Movements**, **Materials**,
 **Warehouses** and **Order materials** — with summary cards (stock value,
 materials, low stock, open shortages), search/filters, responsive tables and
-mobile cards. The execution page links directly to the order's requirements.
+mobile cards. The Stock tab offers **Transfer** (between warehouses) and a
+per-row **Count** (stocktake) action. Order materials supports **Issue** and
+**Return**, and asks for confirmation before an authorised over-issue. The
+execution page links directly to the order's requirements.
 
 ## Verification
 
 ```powershell
 .venv\Scripts\python.exe manage.py check
-.venv\Scripts\python.exe manage.py test          # 116 tests
+.venv\Scripts\python.exe manage.py test          # 133 tests
 cd FPMS\client
 npm run build                                    # type-check + production build
 ```

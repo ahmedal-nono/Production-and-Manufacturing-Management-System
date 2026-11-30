@@ -15,7 +15,8 @@ from workflow.models import (
     Product,
 )
 
-from .models import Material, OrderMaterial, StockBalance, Warehouse
+from .models import (
+    Material, OrderMaterial, StockBalance, StockMovement, Warehouse)
 
 
 def make_user(role_name='production_manager'):
@@ -343,3 +344,249 @@ class BomMaterialLinkTests(TestCase):
         requirement = OrderMaterial.objects.get(production_order=order)
         self.assertEqual(requirement.material, self.material)
         self.assertEqual(requirement.required_quantity, Decimal('20'))
+
+
+class RequirementFixture(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.user = make_user()
+        self.client.force_authenticate(user=self.user)
+        self.warehouse = make_warehouse()
+        self.material = make_material()
+        self.order = make_order(quantity=10)
+
+        bom = BOM.objects.create(
+            name='Widget BOM', product_code='WGT', version='1',
+            status='Approved')
+        Component.objects.create(
+            bom=bom, name='Steel', part_number='MAT-1', quantity=2,
+            unit='kg', unit_cost=Decimal('2.50'), material=self.material)
+        self.order.product.bom = bom
+        self.order.product.save(update_fields=['bom'])
+
+        StockBalance.objects.create(
+            material=self.material, warehouse=self.warehouse,
+            quantity=Decimal('100'))
+        response = self.client.post(
+            '/api/inventory/requirements/generate/',
+            {'production_order': self.order.pk}, format='json')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.requirement = OrderMaterial.objects.get(
+            production_order=self.order)
+
+    def issue(self, quantity, **extra):
+        payload = {
+            'warehouse': self.warehouse.pk,
+            'quantity': str(quantity),
+        }
+        payload.update(extra)
+        return self.client.post(
+            f'/api/inventory/requirements/{self.requirement.pk}/issue/',
+            payload, format='json')
+
+    def return_stock(self, quantity, **extra):
+        payload = {
+            'warehouse': self.warehouse.pk,
+            'quantity': str(quantity),
+        }
+        payload.update(extra)
+        return self.client.post(
+            f'/api/inventory/requirements/{self.requirement.pk}/return/',
+            payload, format='json')
+
+
+class ReturnStockTests(RequirementFixture):
+    def test_return_reduces_issued_and_restores_stock(self):
+        self.assertEqual(self.issue(8).status_code, 201)
+        response = self.return_stock(3)
+        self.assertEqual(response.status_code, 201, response.content)
+        data = response.json()
+        self.assertEqual(Decimal(data['issued_quantity']), Decimal('5'))
+        self.assertEqual(Decimal(data['remaining_quantity']), Decimal('15'))
+        balance = StockBalance.objects.get(
+            material=self.material, warehouse=self.warehouse)
+        self.assertEqual(balance.quantity, Decimal('95'))
+        self.assertTrue(self.order.material_movements.filter(
+            movement_type='return', quantity=Decimal('3')).exists())
+
+    def test_return_cannot_exceed_issued_quantity(self):
+        self.assertEqual(self.issue(4).status_code, 201)
+        response = self.return_stock(5)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn('quantity', response.json())
+        self.requirement.refresh_from_db()
+        self.assertEqual(self.requirement.issued_quantity, Decimal('4'))
+
+    def test_return_rejects_a_stage_from_another_order(self):
+        self.assertEqual(self.issue(4).status_code, 201)
+        other = make_order()
+        foreign_stage = ProductionOrderStage.objects.create(
+            production_order=other, stage_name='Other', sequence=1)
+        response = self.return_stock(1, stage_execution=foreign_stage.pk)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn('stage_execution', response.json())
+
+
+class OverIssueTests(RequirementFixture):
+    def test_issue_above_requirement_is_blocked_by_default(self):
+        response = self.issue(21)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn('quantity', response.json())
+        self.requirement.refresh_from_db()
+        self.assertEqual(self.requirement.issued_quantity, Decimal('0'))
+
+    def test_exact_remaining_quantity_is_allowed(self):
+        response = self.issue(20)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            Decimal(response.json()['remaining_quantity']), Decimal('0'))
+
+    def test_manager_can_authorise_an_over_issue(self):
+        response = self.issue(21, allow_over_issue=True)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            Decimal(response.json()['issued_quantity']), Decimal('21'))
+
+    def test_planner_cannot_authorise_an_over_issue(self):
+        planner = make_user('production_planner')
+        self.client.force_authenticate(user=planner)
+        response = self.issue(21, allow_over_issue=True)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.requirement.refresh_from_db()
+        self.assertEqual(self.requirement.issued_quantity, Decimal('0'))
+
+
+class TransferTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(user=make_user())
+        self.material = make_material()
+        self.source = make_warehouse('MAIN')
+        self.destination = Warehouse.objects.create(
+            name='Line store', name_ar='مخزن الخط', code='LINE')
+        StockBalance.objects.create(
+            material=self.material, warehouse=self.source,
+            quantity=Decimal('100'))
+
+    def transfer(self, quantity, **extra):
+        payload = {
+            'material': self.material.pk,
+            'from_warehouse': self.source.pk,
+            'to_warehouse': self.destination.pk,
+            'quantity': str(quantity),
+        }
+        payload.update(extra)
+        return self.client.post(
+            '/api/inventory/transfers/', payload, format='json')
+
+    def balance(self, warehouse):
+        return StockBalance.objects.get(
+            material=self.material, warehouse=warehouse).quantity
+
+    def test_transfer_moves_stock_and_links_both_legs(self):
+        response = self.transfer(30)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(self.balance(self.source), Decimal('70'))
+        self.assertEqual(self.balance(self.destination), Decimal('30'))
+        group = response.json()['transfer_group']
+        self.assertEqual(
+            StockMovement.objects.filter(transfer_group=group).count(), 2)
+
+    def test_transfer_rejects_the_same_warehouse(self):
+        response = self.transfer(5, to_warehouse=self.source.pk)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn('to_warehouse', response.json())
+
+    def test_transfer_rejects_insufficient_stock_without_partial_move(self):
+        response = self.transfer(500)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(self.balance(self.source), Decimal('100'))
+        self.assertFalse(StockBalance.objects.filter(
+            material=self.material, warehouse=self.destination).exists())
+
+    def test_deleting_one_leg_deletes_and_reverses_the_pair(self):
+        response = self.transfer(25)
+        self.assertEqual(response.status_code, 201, response.content)
+        group = response.json()['transfer_group']
+        movement = StockMovement.objects.filter(
+            transfer_group=group, warehouse=self.source).get()
+
+        delete = self.client.delete(
+            f'/api/inventory/stock-movements/{movement.pk}/')
+        self.assertEqual(delete.status_code, 204, delete.content)
+        self.assertFalse(
+            StockMovement.objects.filter(transfer_group=group).exists())
+        self.assertEqual(self.balance(self.source), Decimal('100'))
+        self.assertEqual(self.balance(self.destination), Decimal('0'))
+
+
+class StocktakeTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(user=make_user())
+        self.material = make_material()
+        self.warehouse = make_warehouse()
+        self.balance = StockBalance.objects.create(
+            material=self.material, warehouse=self.warehouse,
+            quantity=Decimal('50'))
+
+    def stocktake(self, counted, **extra):
+        payload = {
+            'material': self.material.pk,
+            'warehouse': self.warehouse.pk,
+            'counted_quantity': str(counted),
+        }
+        payload.update(extra)
+        return self.client.post(
+            '/api/inventory/stocktakes/', payload, format='json')
+
+    def test_negative_difference_posts_a_downward_adjustment(self):
+        response = self.stocktake(45)
+        self.assertEqual(response.status_code, 201, response.content)
+        data = response.json()
+        self.assertEqual(Decimal(data['difference']), Decimal('-5'))
+        self.assertEqual(data['movement']['movement_type'], 'adjustment')
+        self.assertEqual(
+            Decimal(data['movement']['quantity']), Decimal('-5'))
+        self.balance.refresh_from_db()
+        self.assertEqual(self.balance.quantity, Decimal('45'))
+
+    def test_positive_difference_posts_an_upward_adjustment(self):
+        response = self.stocktake(60)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(Decimal(response.json()['difference']), Decimal('10'))
+        self.balance.refresh_from_db()
+        self.assertEqual(self.balance.quantity, Decimal('60'))
+
+    def test_matching_count_posts_no_movement(self):
+        response = self.stocktake(50)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertIsNone(response.json()['movement'])
+        self.assertFalse(self.material.movements.exists())
+
+    def test_stocktake_rejects_a_negative_count(self):
+        response = self.stocktake(-1)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn('counted_quantity', response.json())
+
+    def test_operator_cannot_post_a_stocktake(self):
+        self.client.force_authenticate(user=make_user('operator'))
+        response = self.stocktake(50)
+        self.assertEqual(response.status_code, 403, response.content)
+
+    def test_counting_an_untracked_material_creates_the_balance(self):
+        other = make_material(code='MAT-2')
+        response = self.client.post(
+            '/api/inventory/stocktakes/',
+            {
+                'material': other.pk,
+                'warehouse': self.warehouse.pk,
+                'counted_quantity': '3',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            StockBalance.objects.get(
+                material=other, warehouse=self.warehouse).quantity,
+            Decimal('3'))

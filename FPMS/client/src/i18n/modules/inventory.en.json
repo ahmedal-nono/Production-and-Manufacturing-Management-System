@@ -146,6 +146,35 @@
       "loadFailed": "Could not load warehouses.",
       "showing": "Showing {shown} of {total} warehouse(s)"
     },
+    "transfer": {
+      "action": "Transfer",
+      "title": "Transfer stock",
+      "submit": "Transfer",
+      "fields": {
+        "material": "Material",
+        "from": "From warehouse",
+        "to": "To warehouse",
+        "quantity": "Quantity",
+        "reference": "Reference",
+        "notes": "Notes"
+      },
+      "done": "Stock transferred",
+      "failed": "Could not transfer the stock."
+    },
+    "stocktake": {
+      "action": "Count",
+      "title": "Stocktake",
+      "submit": "Post count",
+      "systemQuantity": "System: {value} {unit}",
+      "difference": "Difference",
+      "hint": "Enter the physically counted quantity. The difference is posted as an adjustment.",
+      "fields": {
+        "counted": "Counted quantity",
+        "notes": "Notes"
+      },
+      "done": "Stocktake recorded",
+      "failed": "Could not record the stocktake."
+    },
     "movements": {
       "new": "Record movement",
       "createTitle": "Record stock movement",
@@ -222,6 +251,17 @@
       "noOrderHint": "Select a production order to review and issue its materials.",
       "issue": "Issue",
       "issueTitle": "Issue material",
+      "return": "Return",
+      "returnTitle": "Return material",
+      "issuedUnits": "Issued: {value} {unit}",
+      "returnHint": "At most {value} {unit} can be returned.",
+      "returnTooMuch": "Only {value} {unit} were issued.",
+      "returned": "Material returned",
+      "returnFailed": "Could not return the material.",
+      "overIssueTitle": "Issue more than required?",
+      "overIssueMessage": "This exceeds the remaining requirement of {value} {unit}. The extra quantity will be recorded as an over-issue.",
+      "overIssueConfirm": "Issue anyway",
+      "overIssueNotAllowed": "This exceeds the remaining requirement of {value} {unit}. Ask a manager or supervisor to authorise an over-issue.",
       "issueFields": {
         "warehouse": "Warehouse",
         "quantity": "Quantity",
