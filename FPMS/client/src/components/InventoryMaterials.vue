@@ -35,7 +35,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="tabular text-xs text-fg-subtle" aria-live="polite">
-        {{ t('inventory.materials.showing', { shown: filteredMaterials.length, total: materials.length }) }}
+        {{ t('inventory.materials.showing', { shown: materials.length, total }) }}
       </p>
       <Button v-if="hasFilters" variant="ghost" size="sm" @click="clearFilters">
         <template #icon><X class="size-4" aria-hidden="true" /></template>
@@ -54,7 +54,7 @@
       <p v-if="loading" class="px-4 py-6 text-sm text-fg-muted">{{ t('common.loading') }}</p>
 
       <EmptyState
-        v-else-if="filteredMaterials.length === 0"
+        v-else-if="materials.length === 0"
         :icon="Package"
         :title="hasFilters ? t('inventory.materials.emptyMatchTitle') : t('inventory.materials.emptyTitle')"
         :description="hasFilters ? t('inventory.materials.emptyMatchHint') : t('inventory.materials.emptyHint')"
@@ -84,7 +84,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="material in filteredMaterials" :key="material.id" class="transition-colors hover:bg-surface-muted/60">
+              <tr v-for="material in materials" :key="material.id" class="transition-colors hover:bg-surface-muted/60">
                 <td class="px-4 py-3">
                   <p class="font-medium text-fg">
                     <LocalizedText :en="material.name" :ar="material.name_ar" />
@@ -131,7 +131,7 @@
         </div>
 
         <ul class="divide-y divide-line sm:hidden">
-          <li v-for="material in filteredMaterials" :key="material.id" class="space-y-2 px-4 py-3">
+          <li v-for="material in materials" :key="material.id" class="space-y-2 px-4 py-3">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="font-medium text-fg">
@@ -162,6 +162,14 @@
           </li>
         </ul>
       </template>
+
+      <Pagination
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        @update:page="setPage"
+        @update:page-size="setPageSize"
+      />
     </div>
 
     <Popup
@@ -311,10 +319,12 @@ import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import Field from '@/ui/Field.vue'
 import LocalizedText from '@/ui/LocalizedText.vue'
+import Pagination from '@/ui/Pagination.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { useFormatters } from '@/composables/useFormatters'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
 import { pickLocalized } from '@/i18n/helpers'
@@ -359,18 +369,41 @@ const userStore = useUserStore()
 const API = baseApiUrl
 const MATERIALS_URL = `${API}/inventory/materials/`
 
+const roleKey = computed(() => {
+  const raw = userStore.user?.role_key ?? userStore.user?.role ?? ''
+  return raw.toLowerCase().replace(/\s+/g, '_')
+})
+
 const canManage = computed(() =>
-  ['Admin', 'Production Manager', 'Production Planner', 'Supervisor'].includes(
-    userStore.user?.role ?? '',
+  ['admin', 'production_manager', 'production_planner', 'supervisor'].includes(
+    roleKey.value,
   ),
 )
 
-const materials = ref<Material[]>([])
-const loading = ref(false)
-const error = ref('')
 const search = ref('')
 const categoryFilter = ref('')
 const lowOnly = ref(false)
+
+const {
+  items: materials,
+  total,
+  page,
+  pageSize,
+  loading,
+  failed,
+  load,
+  reload,
+  setPage,
+  setPageSize,
+} = usePaginatedList<Material>(MATERIALS_URL, () => ({
+  search: search.value.trim() || undefined,
+  category: categoryFilter.value || undefined,
+  low_stock: lowOnly.value ? '1' : undefined,
+}))
+
+const error = computed(() =>
+  failed.value ? t('inventory.materials.loadFailed') : '',
+)
 
 const showDialog = ref(false)
 const editingId = ref<number | null>(null)
@@ -408,35 +441,10 @@ const statusLabel = (material: Material) => {
     : t('inventory.materials.status.ok')
 }
 
-const filteredMaterials = computed(() => {
-  const query = search.value.trim().toLowerCase()
-  return materials.value.filter((material) => {
-    if (categoryFilter.value && material.category !== categoryFilter.value) return false
-    if (lowOnly.value && !material.is_low_stock) return false
-    if (!query) return true
-    return [material.name, material.name_ar, material.code].some((value) =>
-      (value ?? '').toLowerCase().includes(query),
-    )
-  })
-})
-
 const clearFilters = () => {
   search.value = ''
   categoryFilter.value = ''
   lowOnly.value = false
-}
-
-const load = async () => {
-  loading.value = true
-  error.value = ''
-  try {
-    const { data } = await axios.get(MATERIALS_URL)
-    materials.value = Array.isArray(data) ? data : []
-  } catch {
-    error.value = t('inventory.materials.loadFailed')
-  } finally {
-    loading.value = false
-  }
 }
 
 const clearError = (field: string) => {
@@ -525,7 +533,7 @@ const submit = async () => {
       toast.success(t('inventory.materials.created'), payload.code)
     }
     showDialog.value = false
-    await load()
+    await (editingId.value ? load() : reload())
   } catch (value) {
     applyApiErrors((value as { response?: { data?: unknown } })?.response?.data)
     toast.error(t('inventory.materials.saveFailed'))

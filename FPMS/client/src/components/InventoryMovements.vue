@@ -44,7 +44,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="tabular text-xs text-fg-subtle" aria-live="polite">
-        {{ t('inventory.movements.showing', { shown: filteredMovements.length, total: movements.length }) }}
+        {{ t('inventory.movements.showing', { shown: movements.length, total }) }}
       </p>
       <Button v-if="hasFilters" variant="ghost" size="sm" @click="clearFilters">
         <template #icon><X class="size-4" aria-hidden="true" /></template>
@@ -63,7 +63,7 @@
       <p v-if="loading" class="px-4 py-6 text-sm text-fg-muted">{{ t('common.loading') }}</p>
 
       <EmptyState
-        v-else-if="filteredMovements.length === 0"
+        v-else-if="movements.length === 0"
         :icon="ArrowLeftRight"
         :title="hasFilters ? t('inventory.movements.emptyMatchTitle') : t('inventory.movements.emptyTitle')"
         :description="hasFilters ? t('inventory.movements.emptyMatchHint') : t('inventory.movements.emptyHint')"
@@ -88,11 +88,11 @@
                 <th scope="col" class="px-3 py-2.5 text-end font-semibold">{{ t('inventory.movements.columns.quantity') }}</th>
                 <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('inventory.movements.columns.order') }}</th>
                 <th scope="col" class="px-3 py-2.5 font-semibold">{{ t('inventory.movements.columns.user') }}</th>
-                <th v-if="canRecord" scope="col" class="px-3 py-2.5 text-end font-semibold">{{ t('inventory.materials.columns.actions') }}</th>
+                <th v-if="canDelete" scope="col" class="px-3 py-2.5 text-end font-semibold">{{ t('inventory.materials.columns.actions') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="movement in filteredMovements" :key="movement.id" class="transition-colors hover:bg-surface-muted/60">
+              <tr v-for="movement in movements" :key="movement.id" class="transition-colors hover:bg-surface-muted/60">
                 <td class="whitespace-nowrap px-4 py-3 text-xs text-fg-muted">
                   {{ dateTime(movement.created_at) }}
                 </td>
@@ -123,7 +123,7 @@
                   <span v-else>—</span>
                 </td>
                 <td class="px-3 py-3 text-xs text-fg-muted">{{ movement.created_by_name || '—' }}</td>
-                <td v-if="canRecord" class="px-3 py-3">
+                <td v-if="canDelete" class="px-3 py-3">
                   <div class="flex justify-end">
                     <IconButton
                       :label="t('actions.delete')"
@@ -141,7 +141,7 @@
         </div>
 
         <ul class="divide-y divide-line lg:hidden">
-          <li v-for="movement in filteredMovements" :key="movement.id" class="space-y-2 px-4 py-3">
+          <li v-for="movement in movements" :key="movement.id" class="space-y-2 px-4 py-3">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="font-medium text-fg">
@@ -160,11 +160,19 @@
                 {{ Number(movement.signed_quantity) > 0 ? '+' : '' }}{{ formatNumber(movement.signed_quantity, { maximumFractionDigits: 3 }) }}
                 {{ movement.unit }}
               </p>
-              <Button v-if="canRecord" variant="danger" size="sm" @click="remove(movement)">{{ t('actions.delete') }}</Button>
+              <Button v-if="canDelete" variant="danger" size="sm" @click="remove(movement)">{{ t('actions.delete') }}</Button>
             </div>
           </li>
         </ul>
       </template>
+
+      <Pagination
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        @update:page="setPage"
+        @update:page-size="setPageSize"
+      />
     </div>
 
     <Popup
@@ -285,10 +293,12 @@ import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import Field from '@/ui/Field.vue'
 import LocalizedText from '@/ui/LocalizedText.vue'
+import Pagination from '@/ui/Pagination.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { useFormatters } from '@/composables/useFormatters'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
 import { pickLocalized } from '@/i18n/helpers'
@@ -366,23 +376,52 @@ const userStore = useUserStore()
 const API = baseApiUrl
 const MOVEMENTS_URL = `${API}/inventory/stock-movements/`
 
+const roleKey = computed(() => {
+  const raw = userStore.user?.role_key ?? userStore.user?.role ?? ''
+  return raw.toLowerCase().replace(/\s+/g, '_')
+})
+
 const canRecord = computed(() =>
-  ['Admin', 'Production Manager', 'Production Planner', 'Supervisor', 'Operator'].includes(
-    userStore.user?.role ?? '',
+  ['admin', 'production_manager', 'production_planner', 'supervisor', 'operator'].includes(
+    roleKey.value,
   ),
 )
+const canDelete = computed(() =>
+  ['admin', 'production_manager', 'supervisor'].includes(roleKey.value),
+)
 
-const movements = ref<Movement[]>([])
 const materials = ref<Material[]>([])
 const warehouses = ref<WarehouseRow[]>([])
 const orders = ref<Order[]>([])
 const stages = ref<Stage[]>([])
-const loading = ref(false)
-const error = ref('')
+const metaFailed = ref(false)
 const search = ref('')
 const typeFilter = ref('')
 const warehouseFilter = ref<number | string>('')
 const orderFilter = ref<number | string>('')
+
+const {
+  items: movements,
+  total,
+  page,
+  pageSize,
+  loading,
+  failed,
+  load,
+  reload,
+  setPage,
+  setPageSize,
+} = usePaginatedList<Movement>(MOVEMENTS_URL, () => ({
+  search: search.value.trim() || undefined,
+  movement_type: typeFilter.value || undefined,
+  warehouse: warehouseFilter.value || undefined,
+  production_order: orderFilter.value || undefined,
+}))
+
+const error = computed(() => {
+  if (metaFailed.value) return t('inventory.movements.loadFailed')
+  return failed.value ? t('inventory.movements.loadFailed') : ''
+})
 
 const showDialog = ref(false)
 const saving = ref(false)
@@ -433,26 +472,6 @@ const availableHint = computed(() => {
   })
 })
 
-const filteredMovements = computed(() => {
-  const query = search.value.trim().toLowerCase()
-  return movements.value.filter((movement) => {
-    if (typeFilter.value && movement.movement_type !== typeFilter.value) return false
-    if (warehouseFilter.value && movement.warehouse !== Number(warehouseFilter.value)) return false
-    if (orderFilter.value && movement.production_order !== Number(orderFilter.value)) return false
-    if (!query) return true
-    return [
-      movement.material_name,
-      movement.material_name_ar,
-      movement.material_code,
-      movement.warehouse_name,
-      movement.warehouse_name_ar,
-      movement.warehouse_code,
-      movement.reference,
-      movement.production_order_number,
-    ].some((value) => (value ?? '').toLowerCase().includes(query))
-  })
-})
-
 const clearFilters = () => {
   search.value = ''
   typeFilter.value = ''
@@ -460,26 +479,25 @@ const clearFilters = () => {
   orderFilter.value = ''
 }
 
-const loadAll = async () => {
-  loading.value = true
-  error.value = ''
+const loadMeta = async () => {
+  metaFailed.value = false
   try {
-    const [movementsResponse, materialsResponse, warehousesResponse, ordersResponse] =
+    const [materialsResponse, warehousesResponse, ordersResponse] =
       await Promise.all([
-        axios.get(MOVEMENTS_URL),
         axios.get(`${API}/inventory/materials/`),
         axios.get(`${API}/inventory/warehouses/`),
         axios.get(`${API}/production-orders/`),
       ])
-    movements.value = Array.isArray(movementsResponse.data) ? movementsResponse.data : []
     materials.value = Array.isArray(materialsResponse.data) ? materialsResponse.data : []
     warehouses.value = Array.isArray(warehousesResponse.data) ? warehousesResponse.data : []
     orders.value = Array.isArray(ordersResponse.data) ? ordersResponse.data : []
   } catch {
-    error.value = t('inventory.movements.loadFailed')
-  } finally {
-    loading.value = false
+    metaFailed.value = true
   }
+}
+
+const loadAll = async () => {
+  await Promise.all([loadMeta(), reload()])
 }
 
 const loadAvailability = async () => {
@@ -577,7 +595,7 @@ const submit = async () => {
     await axios.post(MOVEMENTS_URL, payload)
     toast.success(t('inventory.movements.created'))
     showDialog.value = false
-    await loadAll()
+    await reload()
   } catch (value) {
     applyApiErrors((value as { response?: { data?: unknown } })?.response?.data)
     toast.error(t('inventory.movements.saveFailed'))
@@ -598,7 +616,7 @@ const remove = async (movement: Movement) => {
   try {
     await axios.delete(`${MOVEMENTS_URL}${movement.id}/`)
     toast.success(t('inventory.movements.deleted'))
-    await loadAll()
+    await load()
   } catch {
     toast.error(t('inventory.movements.deleteFailed'))
   }

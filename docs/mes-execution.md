@@ -200,6 +200,10 @@ no external ERP sync.
 * A stocktake compares the counted quantity with the system balance and posts
   the difference as a single `adjustment` movement (`COUNT-YYYYMMDD`). A zero
   difference posts nothing.
+* Recording a movement needs `admin`, `production_manager`,
+  `production_planner`, `supervisor` or `operator`; deleting one is limited to
+  `admin`, `production_manager` and `supervisor`. The UI hides the delete
+  column for the other roles.
 
 ### Requirements and consumption
 
@@ -227,11 +231,23 @@ per-row **Count** (stocktake) action. Order materials supports **Issue** and
 **Return**, and asks for confirmation before an authorised over-issue. The
 execution page links directly to the order's requirements.
 
+### Pagination and filtering
+
+Stock balances, movements, materials and warehouses use the shared
+`composables/usePaginatedList.ts` and `ui/Pagination.vue`. Filters (search,
+category, warehouse, movement type, low stock, production order) are sent to
+the API; the composable debounces input by 300 ms, cancels stale requests and
+returns to page 1 whenever a filter changes. Pages request 25 rows by default
+(25/50/100 selectable) and are rendered with a "Showing X–Y of Z" counter that
+matches the API `count`. The API opts into pagination only when `page` or
+`page_size` is sent, so older callers still receive a plain list. The **Order
+materials** tab stays scoped to the selected order and is not paginated.
+
 ## Verification
 
 ```powershell
 .venv\Scripts\python.exe manage.py check
-.venv\Scripts\python.exe manage.py test          # 133 tests
+.venv\Scripts\python.exe manage.py test          # 138 tests
 cd FPMS\client
 npm run build                                    # type-check + production build
 ```

@@ -62,6 +62,14 @@
     "of": "of",
     "results": "Results",
     "resultCount": "{count} result | {count} results",
+    "pagination": {
+      "label": "Pagination",
+      "showing": "Showing {from}–{to} of {total}",
+      "pageSize": "Rows per page",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}"
+    },
     "status": "Status",
     "priority": "Priority",
     "name": "Name",

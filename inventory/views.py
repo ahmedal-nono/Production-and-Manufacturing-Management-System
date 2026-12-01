@@ -15,7 +15,8 @@ from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from administration.permissions import RoleWritePermission
+from administration.permissions import (
+    RoleWritePermission, StockMovementPermission)
 from workflow.models import ProductionOrder, ProductionOrderStage
 
 from .models import (
@@ -92,7 +93,14 @@ class MaterialViewSet(viewsets.ModelViewSet):
     search_fields = ['name', 'name_ar', 'code']
 
     def get_queryset(self):
-        return materials_with_stock().order_by('code', 'name')
+        queryset = materials_with_stock().order_by('code', 'name')
+        low_only = self.request.query_params.get('low_stock')
+        if low_only and low_only.lower() in ('1', 'true', 'yes'):
+            queryset = queryset.filter(
+                reorder_point__gt=0,
+                on_hand_total__lte=F('reorder_point'),
+            )
+        return queryset
 
     @action(detail=False, methods=['get'], url_path='low-stock')
     def low_stock(self, request):
@@ -139,8 +147,7 @@ class StockMovementViewSet(viewsets.ModelViewSet):
         'stage_execution', 'created_by',
     ).all()
     serializer_class = StockMovementSerializer
-    permission_classes = [RoleWritePermission]
-    required_roles = MOVEMENT_ROLES
+    permission_classes = [StockMovementPermission]
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
     filter_backends = (DjangoFilterBackend, SearchFilter)
     filterset_fields = [

@@ -80,14 +80,14 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <p class="text-sm font-semibold text-fg">{{ t('inventory.tabs.stock') }}</p>
         <p class="tabular text-xs text-fg-subtle" aria-live="polite">
-          {{ t('inventory.stock.showing', { shown: filteredBalances.length, total: balances.length }) }}
+          {{ t('inventory.stock.showing', { shown: balances.length, total }) }}
         </p>
       </div>
 
       <p v-if="loading" class="px-4 py-6 text-sm text-fg-muted">{{ t('inventory.stock.loading') }}</p>
 
       <EmptyState
-        v-else-if="filteredBalances.length === 0"
+        v-else-if="balances.length === 0"
         :icon="Boxes"
         :title="hasFilters ? t('inventory.stock.emptyMatchTitle') : t('inventory.stock.emptyTitle')"
         :description="hasFilters ? t('inventory.stock.emptyMatchHint') : t('inventory.stock.emptyHint')"
@@ -112,7 +112,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="balance in filteredBalances" :key="balance.id" class="transition-colors hover:bg-surface-muted/60">
+              <tr v-for="balance in balances" :key="balance.id" class="transition-colors hover:bg-surface-muted/60">
                 <td class="px-4 py-3">
                   <p class="font-medium text-fg">
                     <LocalizedText :en="balance.material_name" :ar="balance.material_name_ar" />
@@ -151,7 +151,7 @@
         </div>
 
         <ul class="divide-y divide-line sm:hidden">
-          <li v-for="balance in filteredBalances" :key="balance.id" class="space-y-2 px-4 py-3">
+          <li v-for="balance in balances" :key="balance.id" class="space-y-2 px-4 py-3">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="font-medium text-fg">
@@ -185,6 +185,14 @@
           </li>
         </ul>
       </template>
+
+      <Pagination
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        @update:page="setPage"
+        @update:page-size="setPageSize"
+      />
     </div>
 
     <Popup
@@ -358,9 +366,11 @@ import Badge from '@/ui/Badge.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import Field from '@/ui/Field.vue'
 import LocalizedText from '@/ui/LocalizedText.vue'
+import Pagination from '@/ui/Pagination.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { useFormatters } from '@/composables/useFormatters'
 import { toast } from '@/composables/useToast'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
 import { pickLocalized } from '@/i18n/helpers'
@@ -421,14 +431,34 @@ const canManage = computed(() =>
 )
 
 const summary = ref<Summary | null>(null)
-const balances = ref<Balance[]>([])
 const warehouses = ref<Warehouse[]>([])
 const materials = ref<Material[]>([])
-const loading = ref(false)
-const error = ref('')
+const metaFailed = ref(false)
 const search = ref('')
 const warehouseFilter = ref<number | string>('')
 const lowOnly = ref(false)
+
+const {
+  items: balances,
+  total,
+  page,
+  pageSize,
+  loading,
+  failed,
+  load,
+  reload,
+  setPage,
+  setPageSize,
+} = usePaginatedList<Balance>(`${API}/inventory/stock-balances/`, () => ({
+  search: search.value.trim() || undefined,
+  warehouse: warehouseFilter.value || undefined,
+  low_stock: lowOnly.value ? '1' : undefined,
+}))
+
+const error = computed(() => {
+  if (metaFailed.value) return t('inventory.stock.error')
+  return failed.value ? t('inventory.stock.error') : ''
+})
 
 const showTransfer = ref(false)
 const transferSaving = ref(false)
@@ -454,23 +484,6 @@ const hasFilters = computed(
 )
 
 const isLow = (balance: Balance) => balance.is_low_stock
-
-const filteredBalances = computed(() => {
-  const query = search.value.trim().toLowerCase()
-  return balances.value.filter((balance) => {
-    if (warehouseFilter.value && balance.warehouse !== Number(warehouseFilter.value)) return false
-    if (lowOnly.value && !isLow(balance)) return false
-    if (!query) return true
-    return [
-      balance.material_name,
-      balance.material_name_ar,
-      balance.material_code,
-      balance.warehouse_name,
-      balance.warehouse_name_ar,
-      balance.warehouse_code,
-    ].some((value) => (value ?? '').toLowerCase().includes(query))
-  })
-})
 
 const clearFilters = () => {
   search.value = ''
@@ -634,27 +647,26 @@ const submitStocktake = async () => {
   }
 }
 
-const loadAll = async () => {
-  loading.value = true
-  error.value = ''
+const loadMeta = async () => {
+  metaFailed.value = false
   try {
-    const [summaryResponse, balancesResponse, warehousesResponse, materialsResponse] = await Promise.all([
+    const [summaryResponse, warehousesResponse, materialsResponse] = await Promise.all([
       axios.get(`${API}/inventory/summary/`),
-      axios.get(`${API}/inventory/stock-balances/`),
       axios.get(`${API}/inventory/warehouses/`),
       axios.get(`${API}/inventory/materials/`),
     ])
     summary.value = summaryResponse.data
-    balances.value = Array.isArray(balancesResponse.data) ? balancesResponse.data : []
     warehouses.value = Array.isArray(warehousesResponse.data) ? warehousesResponse.data : []
     materials.value = Array.isArray(materialsResponse.data)
       ? materialsResponse.data
       : (materialsResponse.data?.results ?? [])
   } catch {
-    error.value = t('inventory.stock.error')
-  } finally {
-    loading.value = false
+    metaFailed.value = true
   }
+}
+
+const loadAll = async () => {
+  await Promise.all([loadMeta(), reload()])
 }
 
 onMounted(loadAll)

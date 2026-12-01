@@ -62,6 +62,14 @@
     "of": "من",
     "results": "النتائج",
     "resultCount": "{count} نتيجة",
+    "pagination": {
+      "label": "ترقيم الصفحات",
+      "showing": "عرض {from}–{to} من {total}",
+      "pageSize": "عدد الصفوف",
+      "previous": "السابق",
+      "next": "التالي",
+      "pageOf": "الصفحة {page} من {pages}"
+    },
     "status": "الحالة",
     "priority": "الأولوية",
     "name": "الاسم",

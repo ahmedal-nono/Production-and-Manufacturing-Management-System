@@ -40,6 +40,34 @@ class RoleWritePermission(permissions.BasePermission):
         return role in required
 
 
+class StockMovementPermission(permissions.BasePermission):
+    """Recording stock movements is open to operators; deleting is not.
+
+    Reading stays available to every authenticated user, recording is limited
+    to the operational roles, and deleting/undoing a movement is limited to
+    supervisors and above so a posted transaction cannot be erased by whoever
+    entered it.
+    """
+
+    record_roles = (
+        'admin', 'production_manager', 'production_planner', 'supervisor',
+        'operator')
+    delete_roles = ('admin', 'production_manager', 'supervisor')
+
+    def has_permission(self, request, view):
+        user = getattr(request, 'user', None)
+        if not (user and user.is_authenticated):
+            return False
+        if request.method in SAFE_METHODS:
+            return True
+        if _is_admin(user):
+            return True
+        role = user.role.name if user.role else None
+        if request.method == 'DELETE':
+            return role in self.delete_roles
+        return role in self.record_roles
+
+
 class IsProductionManager(permissions.BasePermission):
     def has_permission(self, request, view):
         return (request.user and

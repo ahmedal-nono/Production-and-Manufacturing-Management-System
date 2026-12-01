@@ -20,7 +20,7 @@
     </div>
 
     <p class="tabular text-xs text-fg-subtle" aria-live="polite">
-      {{ t('inventory.warehouses.showing', { shown: filteredWarehouses.length, total: warehouses.length }) }}
+      {{ t('inventory.warehouses.showing', { shown: warehouses.length, total }) }}
     </p>
 
     <p v-if="error" class="rounded-card border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
@@ -34,7 +34,7 @@
       <p v-if="loading" class="px-4 py-6 text-sm text-fg-muted">{{ t('common.loading') }}</p>
 
       <EmptyState
-        v-else-if="filteredWarehouses.length === 0"
+        v-else-if="warehouses.length === 0"
         :icon="Warehouse"
         :title="search.trim() ? t('inventory.warehouses.emptyMatchTitle') : t('inventory.warehouses.emptyTitle')"
         :description="search.trim() ? t('inventory.warehouses.emptyMatchHint') : t('inventory.warehouses.emptyHint')"
@@ -58,7 +58,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="warehouse in filteredWarehouses" :key="warehouse.id" class="transition-colors hover:bg-surface-muted/60">
+              <tr v-for="warehouse in warehouses" :key="warehouse.id" class="transition-colors hover:bg-surface-muted/60">
                 <td class="px-4 py-3">
                   <p class="font-medium text-fg">
                     <LocalizedText :en="warehouse.name" :ar="warehouse.name_ar" />
@@ -94,7 +94,7 @@
         </div>
 
         <ul class="divide-y divide-line sm:hidden">
-          <li v-for="warehouse in filteredWarehouses" :key="warehouse.id" class="space-y-2 px-4 py-3">
+          <li v-for="warehouse in warehouses" :key="warehouse.id" class="space-y-2 px-4 py-3">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="font-medium text-fg">
@@ -113,6 +113,14 @@
           </li>
         </ul>
       </template>
+
+      <Pagination
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        @update:page="setPage"
+        @update:page-size="setPageSize"
+      />
     </div>
 
     <Popup
@@ -191,9 +199,11 @@ import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import Field from '@/ui/Field.vue'
 import LocalizedText from '@/ui/LocalizedText.vue'
+import Pagination from '@/ui/Pagination.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
 import { confirmAction } from '@/composables/useConfirm'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 import { useUserStore } from '@/stores/user'
 import { baseApiUrl } from '@/api'
 import { pickLocalized } from '@/i18n/helpers'
@@ -223,16 +233,37 @@ const userStore = useUserStore()
 const API = baseApiUrl
 const WAREHOUSES_URL = `${API}/inventory/warehouses/`
 
+const roleKey = computed(() => {
+  const raw = userStore.user?.role_key ?? userStore.user?.role ?? ''
+  return raw.toLowerCase().replace(/\s+/g, '_')
+})
+
 const canManage = computed(() =>
-  ['Admin', 'Production Manager', 'Production Planner', 'Supervisor'].includes(
-    userStore.user?.role ?? '',
+  ['admin', 'production_manager', 'production_planner', 'supervisor'].includes(
+    roleKey.value,
   ),
 )
 
-const warehouses = ref<WarehouseRow[]>([])
-const loading = ref(false)
-const error = ref('')
 const search = ref('')
+
+const {
+  items: warehouses,
+  total,
+  page,
+  pageSize,
+  loading,
+  failed,
+  load,
+  reload,
+  setPage,
+  setPageSize,
+} = usePaginatedList<WarehouseRow>(WAREHOUSES_URL, () => ({
+  search: search.value.trim() || undefined,
+}))
+
+const error = computed(() =>
+  failed.value ? t('inventory.warehouses.loadFailed') : '',
+)
 
 const showDialog = ref(false)
 const editingId = ref<number | null>(null)
@@ -249,28 +280,6 @@ const emptyForm = (): WarehouseForm => ({
 })
 
 const form = reactive<WarehouseForm>(emptyForm())
-
-const filteredWarehouses = computed(() => {
-  const query = search.value.trim().toLowerCase()
-  if (!query) return warehouses.value
-  return warehouses.value.filter((warehouse) =>
-    [warehouse.name, warehouse.name_ar, warehouse.code, warehouse.location, warehouse.location_ar]
-      .some((value) => (value ?? '').toLowerCase().includes(query)),
-  )
-})
-
-const load = async () => {
-  loading.value = true
-  error.value = ''
-  try {
-    const { data } = await axios.get(WAREHOUSES_URL)
-    warehouses.value = Array.isArray(data) ? data : []
-  } catch {
-    error.value = t('inventory.warehouses.loadFailed')
-  } finally {
-    loading.value = false
-  }
-}
 
 const clearError = (field: string) => {
   delete errors.value[field]
@@ -343,7 +352,7 @@ const submit = async () => {
       toast.success(t('inventory.warehouses.created'), payload.code)
     }
     showDialog.value = false
-    await load()
+    await (editingId.value ? load() : reload())
   } catch (value) {
     applyApiErrors((value as { response?: { data?: unknown } })?.response?.data)
     toast.error(t('inventory.warehouses.saveFailed'))

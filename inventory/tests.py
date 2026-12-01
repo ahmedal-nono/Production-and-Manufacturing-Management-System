@@ -131,6 +131,76 @@ class StockMovementTests(TestCase):
         }, format='json')
         self.assertEqual(response.status_code, 403, response.content)
 
+    def test_operator_cannot_delete_a_movement(self):
+        operator = make_user('operator')
+        self.client.force_authenticate(user=operator)
+        created = self.post(quantity='3').json()
+        response = self.client.delete(f"{self.url}{created['id']}/")
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertTrue(
+            StockMovement.objects.filter(pk=created['id']).exists())
+        self.assertEqual(self.balance(), Decimal('3'))
+
+    def test_supervisor_can_delete_a_movement(self):
+        supervisor = make_user('supervisor')
+        self.client.force_authenticate(user=supervisor)
+        created = self.post(quantity='5').json()
+        response = self.client.delete(f"{self.url}{created['id']}/")
+        self.assertEqual(response.status_code, 204, response.content)
+        self.assertFalse(
+            StockMovement.objects.filter(pk=created['id']).exists())
+        self.assertEqual(self.balance(), Decimal('0'))
+
+
+class PaginationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(user=make_user())
+        self.warehouse = make_warehouse()
+        self.materials = []
+        for index in range(3):
+            material = make_material(
+                code=f'MAT-{index}', reorder_point='10')
+            StockBalance.objects.create(
+                material=material, warehouse=self.warehouse,
+                quantity=Decimal('20') if index else Decimal('4'))
+            self.materials.append(material)
+
+    def test_page_param_returns_the_envelope(self):
+        response = self.client.get(
+            '/api/inventory/stock-balances/',
+            {'page': 1, 'page_size': 2})
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertEqual(
+            set(data), {'count', 'next', 'previous', 'results'})
+        self.assertEqual(data['count'], 3)
+        self.assertEqual(len(data['results']), 2)
+        self.assertIsNotNone(data['next'])
+        self.assertIsNone(data['previous'])
+
+    def test_requests_without_page_keep_the_plain_list(self):
+        response = self.client.get('/api/inventory/stock-balances/')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIsInstance(response.json(), list)
+        self.assertEqual(len(response.json()), 3)
+
+    def test_low_stock_filters_combine_with_pagination(self):
+        response = self.client.get(
+            '/api/inventory/stock-balances/',
+            {'low_stock': '1', 'page': 1, 'page_size': 25})
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertEqual(data['count'], 1)
+        self.assertEqual(
+            data['results'][0]['material_code'], self.materials[0].code)
+
+        materials = self.client.get(
+            '/api/inventory/materials/',
+            {'low_stock': '1', 'page': 1, 'page_size': 25})
+        self.assertEqual(materials.status_code, 200, materials.content)
+        self.assertEqual(materials.json()['count'], 1)
+
 
 class InventoryCatalogTests(TestCase):
     def setUp(self):
