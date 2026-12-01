@@ -3,8 +3,25 @@ from pathlib import Path
 import importlib.util
 import os
 from datetime import timedelta
+
+from django.core.exceptions import ImproperlyConfigured
+
 # settings.py
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _env_bool(name, default=False):
+    """Read a boolean flag such as ``DEBUG=0`` or ``HTTPS=true``."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_list(name):
+    """Read a comma-separated list, ignoring empty entries."""
+    return [item.strip() for item in os.environ.get(name, '').split(',')
+            if item.strip()]
 
 
 def _load_dotenv(path):
@@ -42,12 +59,30 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-5q$w7@k3fr8oex8qa=r0uwdzjw7vndyi61$252p50-4x18ito$'
+# The development fallback below is public on purpose: it keeps throwaway
+# local runs working. With DEBUG=False the key must come from the environment.
+_DEV_SECRET_KEY = (
+    'django-insecure-5q$w7@k3fr8oex8qa=r0uwdzjw7vndyi61$252p50-4x18ito$')
+SECRET_KEY = os.environ.get('SECRET_KEY') or _DEV_SECRET_KEY
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = _env_bool('DEBUG', True)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS')
+if DEBUG and not ALLOWED_HOSTS:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'testserver']
+
+# Reverse proxies and the production hostname, e.g.
+#   CSRF_TRUSTED_ORIGINS=https://fpms.example.com
+CSRF_TRUSTED_ORIGINS = _env_list('CSRF_TRUSTED_ORIGINS')
+
+if not DEBUG:
+    if SECRET_KEY == _DEV_SECRET_KEY:
+        raise ImproperlyConfigured(
+            'Set a unique SECRET_KEY in the environment when DEBUG=False.')
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            'Set ALLOWED_HOSTS in the environment when DEBUG=False.')
 
 
 # Application definition
@@ -120,20 +155,33 @@ _WHITENOISE_ENABLED = _WHITENOISE_AVAILABLE and (
 if _WHITENOISE_ENABLED:
     MIDDLEWARE.insert(2, 'whitenoise.middleware.WhiteNoiseMiddleware')
 
-# 3. Configure allowed origins (choose one option below)
-# Option A: Allow all origins (for development only)
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS: cross-origin requests are never open by default. Development allows the
+# Vite dev server; production must list explicit origins (or serve the SPA from
+# the same origin as the API and leave this empty).
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = _env_list('CORS_ALLOWED_ORIGINS') or (
+    ['http://localhost:5173', 'http://127.0.0.1:5173'] if DEBUG else [])
 
-# Option B: Allow only specific origins (recommended)
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",  # Your Vue.js/React frontend
-    "http://127.0.0.1:5173",  # Alternative localhost
-    "http://127.0.0.1:*",  # Alternative localhost
-    # Add production domains later (e.g., "https://yourdomain.com")
-]
+# Cookies/auth headers are needed by the SPA and the admin session.
+CORS_ALLOW_CREDENTIALS = True
 
-# 4. (Optional) Allow cookies/auth headers
-CORS_ALLOW_CREDENTIALS = True  # Only needed if frontend sends credentials
+# ---------------------------------------------------------------------------
+# HTTPS hardening: set HTTPS=1 on the production deployment. HSTS is only sent
+# when HTTPS=1. Set USE_X_FORWARDED_PROTO=1 behind a trusted reverse proxy that
+# overwrites X-Forwarded-Proto (never trust the header from clients directly).
+# ---------------------------------------------------------------------------
+HTTPS = _env_bool('HTTPS', False)
+if HTTPS:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(
+        os.environ.get('SECURE_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = _env_bool('SECURE_HSTS_PRELOAD', False)
+    SECURE_REFERRER_POLICY = 'same-origin'
+if _env_bool('USE_X_FORWARDED_PROTO', False):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 ROOT_URLCONF = 'FPMS.urls'
 

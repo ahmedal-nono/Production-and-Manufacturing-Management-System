@@ -1,6 +1,8 @@
 from datetime import timedelta
 from decimal import Decimal
+from io import StringIO
 
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -13,6 +15,8 @@ from workflow.models import (
     ProductionOrder,
     ProductionOrderStage,
     Product,
+    Stage,
+    Workflow,
 )
 
 from .models import (
@@ -660,3 +664,43 @@ class StocktakeTests(TestCase):
             StockBalance.objects.get(
                 material=other, warehouse=self.warehouse).quantity,
             Decimal('3'))
+
+
+class SeedBaseCommandTests(TestCase):
+    def run_seed(self, *args):
+        return call_command('seed_base', *args, stdout=StringIO())
+
+    def test_seed_without_demo_only_creates_main_warehouse(self):
+        self.run_seed()
+        self.run_seed()
+        self.assertEqual(
+            list(Warehouse.objects.values_list('code', flat=True)), ['MAIN'])
+        self.assertFalse(Material.objects.exists())
+        self.assertFalse(BOM.objects.exists())
+        self.assertFalse(ProductionOrder.objects.exists())
+
+    def test_demo_seed_is_idempotent(self):
+        self.run_seed('--demo')
+        self.run_seed('--demo')
+
+        self.assertEqual(Warehouse.objects.count(), 1)
+        self.assertEqual(Material.objects.count(), 2)
+        self.assertEqual(BOM.objects.count(), 1)
+        self.assertEqual(Component.objects.count(), 2)
+        self.assertEqual(Product.objects.count(), 1)
+        self.assertEqual(Workflow.objects.count(), 1)
+        self.assertEqual(Stage.objects.count(), 1)
+        self.assertEqual(ProductionLine.objects.count(), 1)
+        self.assertEqual(ProductionOrder.objects.count(), 1)
+        self.assertEqual(
+            ProductionOrderStage.objects.filter(
+                production_order__order_number='PO-DEMO-0001').count(), 1)
+
+        # Opening stock is posted once, so the balances stay stable.
+        self.assertEqual(StockMovement.objects.count(), 2)
+        self.assertEqual(
+            StockBalance.objects.get(material__code='MAT-STEEL').quantity,
+            Decimal('200'))
+        self.assertEqual(
+            StockBalance.objects.get(material__code='MAT-BOLT').quantity,
+            Decimal('50'))

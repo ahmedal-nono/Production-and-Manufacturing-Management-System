@@ -1,5 +1,7 @@
 # Production-and-Manufacturing-Management-System
 
+[![CI](https://github.com/ahmedal-nono/Production-and-Manufacturing-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedal-nono/Production-and-Manufacturing-Management-System/actions/workflows/ci.yml)
+
 A production and manufacturing management system built with Django and Vue.js. Tracks products through production stages, provides real-time updates, and optimizes workflows with data visualization and modern, responsive design.
 
 backeges you need to install:
@@ -39,6 +41,25 @@ npm run dev
 
 Create the first administrator with `python manage.py createsuperuser` (the
 login field is the email address).
+
+Then create the baseline data (idempotent):
+
+```powershell
+python manage.py seed_base          # MAIN warehouse only
+python manage.py seed_base --demo   # + materials, BOM, line and demo order
+```
+
+### Production checklist
+
+`DEBUG` defaults to `True` for local work. A deployment must set
+`DEBUG=False`, a unique `SECRET_KEY`, `ALLOWED_HOSTS`, the MySQL credentials and
+(on HTTPS) `HTTPS=1`; the server refuses to start if `DEBUG=False` and either
+the secret key or the host list is missing. See
+[`docs/operations.md`](docs/operations.md) for the full environment matrix,
+MySQL/backup steps and the HTTPS checklist.
+
+`GET /health/` is a public readiness probe for load balancers; it returns
+`{"status": "ok", "database": "ok"}` or `503` when MySQL is unreachable.
 
 ### SQLite (tests / throwaway runs only)
 
@@ -86,11 +107,13 @@ order can be traced back to the planning production order:
 
 ## MES execution
 
-Phases 0–3 (roles/governance, the shop-floor execution cycle, capacity/OEE
-reporting, and inventory/material control) are documented in
-[`docs/mes-execution.md`](docs/mes-execution.md): execution models, permissions,
-API endpoints, shift logging, quality sign-off rules, shift capacity, the
-`/execution` UI and the `/inventory` stock module.
+Phases 0–4 (roles/governance, the shop-floor execution cycle, capacity/OEE
+reporting, inventory/material control, and production readiness) are documented
+in [`docs/mes-execution.md`](docs/mes-execution.md): execution models,
+permissions, API endpoints, shift logging, quality sign-off rules, shift
+capacity, the `/execution` UI and the `/inventory` stock module. Deployment,
+backup, MySQL and CI steps live in
+[`docs/operations.md`](docs/operations.md).
 
 ## Cache, background jobs, CDN and RUM
 

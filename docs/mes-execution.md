@@ -1,4 +1,4 @@
-# MES execution — phases 0–3
+# MES execution — phases 0–4
 
 This document describes the manufacturing execution layer added on top of the
 existing planning modules. Everything runs inside FPMS; there is no external ERP
@@ -92,7 +92,8 @@ listed roles (the `admin` role and superusers always pass).
 | Job cards | `admin`, `production_manager`, `supervisor`, `operator` (operators are limited to their own or unassigned cards) |
 | Inspections, checklists, rework | `admin`, `quality_control_manager`, `quality_control_inspector` |
 | Inventory masters (warehouses, materials), requirements | `admin`, `production_manager`, `production_planner`, `supervisor` |
-| Stock movements (receipt / issue / return / adjustment, delete) | `admin`, `production_manager`, `production_planner`, `supervisor`, `operator` |
+| Stock movements (receipt / issue / return / adjustment) | `admin`, `production_manager`, `production_planner`, `supervisor`, `operator` |
+| Deleting a stock movement | `admin`, `production_manager`, `supervisor` (operators can only record) |
 
 ## API additions
 
@@ -243,11 +244,37 @@ matches the API `count`. The API opts into pagination only when `page` or
 `page_size` is sent, so older callers still receive a plain list. The **Order
 materials** tab stays scoped to the selected order and is not paginated.
 
+## Production readiness (phase 4)
+
+Phase 4 turns the development setup into something that can be deployed and
+monitored. The full runbook — environment matrix, MySQL, backups, HTTPS and CI
+— lives in [`operations.md`](operations.md); the essentials:
+
+* `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` and
+  `CORS_ALLOWED_ORIGINS` come from the environment (`.env` is git-ignored). With
+  `DEBUG=False`, startup fails unless a non-default `SECRET_KEY` and a host list
+  are provided. Cross-origin access is never wildcard: development allows the
+  Vite origin, production must list explicit origins (empty means same-origin).
+* `HTTPS=1` enables SSL redirect, secure session/CSRF cookies and one-year HSTS;
+  `USE_X_FORWARDED_PROTO=1` trusts `X-Forwarded-Proto` only behind a proxy that
+  overwrites it.
+* `python manage.py seed_base` creates the `MAIN` warehouse idempotently, and
+  `--demo` adds two materials with opening stock, a BOM, a routing, a production
+  line and the `PO-DEMO-0001` order. Running it twice never duplicates rows or
+  stock.
+* `GET /health/` (also `/health`) is a public readiness probe that answers
+  `{"status": "ok", "database": "ok"}` or `503` when the database is
+  unreachable.
+* `.github/workflows/ci.yml` runs the Django checks, migration check and test
+  suite on SQLite, plus `npm ci`, `npm run type-check` and `npm run build` for
+  the client, on every push and pull request to `main`.
+
 ## Verification
 
 ```powershell
 .venv\Scripts\python.exe manage.py check
-.venv\Scripts\python.exe manage.py test          # 138 tests
+.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.venv\Scripts\python.exe manage.py test          # 135 tests
 cd FPMS\client
 npm run build                                    # type-check + production build
 ```
