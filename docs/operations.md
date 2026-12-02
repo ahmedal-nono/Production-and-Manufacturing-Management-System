@@ -109,6 +109,8 @@ The recommended path for this project is a **fresh database plus seed**:
 `seed_base` is idempotent. Without `--demo` it only creates the `MAIN`
 warehouse; `--demo` adds two materials, opening stock, a BOM, a routing, a
 production line and the `PO-DEMO-0001` order. Running it twice changes nothing.
+It also repairs empty or `?????` Arabic labels on the rows it owns, so
+re-running it heals databases that were seeded before the UTF-8 fix.
 
 For the feed-mill scenario run `python manage.py seed_feed_demo --days 30`
 (optionally `--end-date YYYY-MM-DD` or `--reset`). It is transactional and

@@ -1113,8 +1113,10 @@ class Command(BaseCommand):
             lot_number=f"LOT-{order.order_number}",
             final_decision='rework' if rework else 'approve',
             defect_type='moisture' if rework else '',
+            defect_type_ar='رطوبة' if rework else '',
             severity='major' if rework else '',
             affected_component='Pellet' if rework else '',
+            affected_component_ar='حبيبات' if rework else '',
             description=(
                 'Moisture above the finished-feed specification.'
                 if rework else

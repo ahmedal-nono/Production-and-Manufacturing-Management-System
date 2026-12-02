@@ -709,6 +709,47 @@ class SeedBaseCommandTests(TestCase):
             StockBalance.objects.get(material__code='MAT-BOLT').quantity,
             Decimal('50'))
 
+    def test_seed_repairs_corrupted_arabic_labels(self):
+        self.run_seed('--demo')
+        Warehouse.objects.filter(code='MAIN').update(
+            name_ar='?????? ???????', location_ar='')
+        Material.objects.filter(code='MAT-STEEL').update(name_ar='????? ?????')
+        Product.objects.filter(name='Steel frame').update(name_ar='???? ??????')
+        ProductionLine.objects.filter(
+            line_name='Assembly line 1').update(
+            line_name_ar='?? ??????? 1', maintenance_schedule_ar='')
+        BOM.objects.filter(name='Steel frame BOM').update(name_ar='')
+        Component.objects.filter(part_number='MAT-BOLT').update(name_ar='')
+        StockMovement.objects.filter(reference='SEED-OPENING').update(
+            notes_ar='')
+
+        self.run_seed('--demo')
+
+        self.assertEqual(
+            Warehouse.objects.get(code='MAIN').name_ar, 'المخزن الرئيسي')
+        self.assertEqual(
+            Warehouse.objects.get(code='MAIN').location_ar, 'المصنع الرئيسي')
+        self.assertEqual(
+            Material.objects.get(code='MAT-STEEL').name_ar, 'لوح فولاذي')
+        self.assertEqual(
+            Product.objects.get(name='Steel frame').name_ar, 'هيكل فولاذي')
+        self.assertEqual(
+            ProductionLine.objects.get(
+                line_name='Assembly line 1').line_name_ar, 'خط التجميع 1')
+        self.assertEqual(
+            ProductionLine.objects.get(
+                line_name='Assembly line 1').maintenance_schedule_ar, 'شهري')
+        self.assertEqual(
+            BOM.objects.get(name='Steel frame BOM').name_ar,
+            'تركيبة هيكل فولاذي')
+        self.assertEqual(
+            Component.objects.get(part_number='MAT-BOLT').name_ar,
+            'برغي سداسي M8')
+        for movement in StockMovement.objects.filter(reference='SEED-OPENING'):
+            self.assertEqual(
+                movement.notes_ar,
+                'رصيد افتتاحي أُنشئ بواسطة seed_base --demo.')
+
 
 class SeedFeedDemoCommandTests(TestCase):
     end_date = '2026-11-30'
@@ -747,6 +788,19 @@ class SeedFeedDemoCommandTests(TestCase):
         # Every finished product carries a full recipe.
         for bom in BOM.objects.filter(product_code__startswith='FG-FF-'):
             self.assertGreaterEqual(bom.components.count(), 10)
+
+        # No Arabic label is left empty or replaced by question marks.
+        for model in (Warehouse, Material, Product, BOM, Component,
+                      ProductionLine, ProductionOrder, Inspection,
+                      WorkOrder, JobCard):
+            for obj in model.objects.all():
+                for field in obj._meta.get_fields():
+                    if not field.name.endswith('_ar'):
+                        continue
+                    value = getattr(obj, field.name, '') or ''
+                    self.assertNotIn(
+                        '?', value,
+                        f'{model.__name__} {obj.pk} {field.name}')
 
         # Stock balances always equal the signed movement history.
         for material in Material.objects.filter(code__startswith='FF-'):
