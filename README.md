@@ -49,6 +49,16 @@ python manage.py seed_base          # MAIN warehouse only
 python manage.py seed_base --demo   # + materials, BOM, line and demo order
 ```
 
+For a full feed-mill demo (three lines, ten finished feeds, a month of
+production, quality and stock movements), run:
+
+```powershell
+python manage.py seed_feed_demo --days 30   # add --reset to rebuild
+```
+
+See [`docs/mes-execution.md`](docs/mes-execution.md#feed-mill-demo-data) for
+what it creates and how to reset it.
+
 ### Production checklist
 
 `DEBUG` defaults to `True` for local work. A deployment must set

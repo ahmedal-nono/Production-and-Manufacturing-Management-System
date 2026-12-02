@@ -8,10 +8,14 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from administration.models import Role, User
+from quality_control.models import Inspection
+from work_instructions.models import JobCard, WorkOrder
 from workflow.models import (
     BOM,
     Component,
+    DowntimeEvent,
     ProductionLine,
+    ProductionLog,
     ProductionOrder,
     ProductionOrderStage,
     Product,
@@ -704,3 +708,87 @@ class SeedBaseCommandTests(TestCase):
         self.assertEqual(
             StockBalance.objects.get(material__code='MAT-BOLT').quantity,
             Decimal('50'))
+
+
+class SeedFeedDemoCommandTests(TestCase):
+    end_date = '2026-11-30'
+
+    def run_seed(self, *args):
+        return call_command(
+            'seed_feed_demo', '--days', '2', '--end-date', self.end_date,
+            *args, stdout=StringIO())
+
+    def test_seed_builds_feed_master_data_and_month(self):
+        self.run_seed()
+
+        self.assertEqual(
+            Warehouse.objects.filter(code__startswith='FF-').count(), 3)
+        self.assertEqual(
+            Material.objects.filter(code__startswith='FF-').count(), 19)
+        self.assertEqual(
+            Product.objects.filter(sku__startswith='FG-FF-').count(), 10)
+        self.assertEqual(
+            BOM.objects.filter(product_code__startswith='FG-FF-').count(), 10)
+        self.assertEqual(
+            ProductionLine.objects.filter(
+                line_name__startswith='FF ').count(), 3)
+        self.assertEqual(
+            ProductionOrder.objects.filter(
+                order_number__startswith='FF-').count(), 6)
+        self.assertEqual(
+            ProductionOrder.objects.filter(
+                status='Completed').count(), 5)
+        self.assertTrue(ProductionLog.objects.exists())
+        self.assertTrue(WorkOrder.objects.exists())
+        self.assertTrue(JobCard.objects.exists())
+        self.assertTrue(Inspection.objects.exists())
+        self.assertTrue(DowntimeEvent.objects.exists())
+
+        # Every finished product carries a full recipe.
+        for bom in BOM.objects.filter(product_code__startswith='FG-FF-'):
+            self.assertGreaterEqual(bom.components.count(), 10)
+
+        # Stock balances always equal the signed movement history.
+        for material in Material.objects.filter(code__startswith='FF-'):
+            balance = sum(
+                StockBalance.objects.filter(material=material)
+                .values_list('quantity', flat=True), Decimal('0'))
+            history = sum(
+                (movement.signed_quantity for movement in
+                 StockMovement.objects.filter(material=material)),
+                Decimal('0'))
+            self.assertEqual(balance, history, material.code)
+            self.assertGreaterEqual(balance, 0, material.code)
+
+    def test_seed_is_idempotent_and_resettable(self):
+        self.run_seed()
+        counts = (
+            ProductionOrder.objects.count(),
+            ProductionLog.objects.count(),
+            StockMovement.objects.count(),
+            Inspection.objects.count(),
+        )
+        self.run_seed()
+        self.assertEqual(
+            counts,
+            (
+                ProductionOrder.objects.count(),
+                ProductionLog.objects.count(),
+                StockMovement.objects.count(),
+                Inspection.objects.count(),
+            ),
+        )
+
+        self.run_seed('--reset')
+        self.assertEqual(
+            counts,
+            (
+                ProductionOrder.objects.count(),
+                ProductionLog.objects.count(),
+                StockMovement.objects.count(),
+                Inspection.objects.count(),
+            ),
+        )
+        self.assertEqual(
+            ProductionOrder.objects.filter(
+                order_number__startswith='FF-').count(), 6)

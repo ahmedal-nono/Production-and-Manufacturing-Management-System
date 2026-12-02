@@ -269,12 +269,35 @@ monitored. The full runbook — environment matrix, MySQL, backups, HTTPS and CI
   suite on SQLite, plus `npm ci`, `npm run type-check` and `npm run build` for
   the client, on every push and pull request to `main`.
 
+## Feed mill demo data
+
+`seed_feed_demo` loads a complete feed-mill scenario without touching the
+baseline seed. It creates three warehouses (raw materials, additives,
+packaging), seven work centres, three production lines, nineteen materials,
+ten finished feeds with approved BOMs and routings, and a month of production:
+three orders per day, two shift logs per order, work orders, job cards,
+quality inspections (with two rework lots), downtime events and the matching
+receipts, issues, returns and month-end count adjustments.
+
+```powershell
+.venv\Scripts\python.exe manage.py seed_feed_demo --days 30
+.venv\Scripts\python.exe manage.py seed_feed_demo --days 30 --end-date 2026-12-01
+.venv\Scripts\python.exe manage.py seed_feed_demo --days 30 --reset
+```
+
+The command is all-or-nothing and refuses to run twice unless `--reset` is
+passed. Every row it owns carries an `FF-` prefix, so `--reset` removes only
+the feed demo and leaves other data intact. The seven role users are reused
+when present and created at `*@fpms.local` (password `fpms1234`) otherwise.
+A 30-day run produces roughly 33,000 planned tonnes, 175 shift logs and 1,300
+stock movements on SQLite/MySQL in a few minutes.
+
 ## Verification
 
 ```powershell
 .venv\Scripts\python.exe manage.py check
 .venv\Scripts\python.exe manage.py makemigrations --check --dry-run
-.venv\Scripts\python.exe manage.py test          # 135 tests
+.venv\Scripts\python.exe manage.py test          # 137 tests
 cd FPMS\client
 npm run build                                    # type-check + production build
 ```

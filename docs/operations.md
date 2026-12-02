@@ -110,6 +110,11 @@ The recommended path for this project is a **fresh database plus seed**:
 warehouse; `--demo` adds two materials, opening stock, a BOM, a routing, a
 production line and the `PO-DEMO-0001` order. Running it twice changes nothing.
 
+For the feed-mill scenario run `python manage.py seed_feed_demo --days 30`
+(optionally `--end-date YYYY-MM-DD` or `--reset`). It is transactional and
+idempotent: a second run is refused until `--reset` removes the `FF-` rows.
+See [`mes-execution.md`](mes-execution.md#feed-mill-demo-data) for details.
+
 To carry development data over instead, export and import a `mysqldump` (below)
 and never mix the two approaches on the same database.
 
