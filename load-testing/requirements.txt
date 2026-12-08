@@ -1,0 +1,5 @@
+# Installed inside load-testing/.venv only (never the global Python).
+locust>=2.20,<3
+psutil>=5.9
+PyYAML>=6.0
+PyMySQL>=1.1

@@ -1,0 +1,10 @@
+# Local artefacts of the load-testing harness (never commit secrets or results)
+.venv/
+tokens.local.json
+accounts.local.json
+.env
+results/
+__pycache__/
+*.pyc
+.db_tune.json
+server.pid

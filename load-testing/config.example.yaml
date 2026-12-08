@@ -1,0 +1,221 @@
+# =====================================================================
+#  FPMS - إعدادات اختبارات الحمل والتحمل (نظام الإنتاج والتصنيع)
+#  كل القيم هنا قابلة للتعديل دون لمس ملفات Python.
+#  لا تضع كلمات مرور أو Tokens في هذا الملف:
+#  استخدم .env و tokens.local.json (كلاهما مستثنى من Git).
+# =====================================================================
+
+version: 1
+
+target:
+  # عنوان خادم الاختبار. إذا كان محليًا يشغّله المنسّق تلقائيًا.
+  # ملاحظة: 8001 حتى لا يتعارض مع خادم التطوير المعتاد على 8000.
+  base_url: "http://127.0.0.1:8001"
+  health_path: "/health"
+  api_prefix: "/api"
+
+# ---------------------------------------------------------------------
+# الحماية: لا يبدأ أي اختبار قبل التأكيد، والافتراضي محلي فقط
+# ---------------------------------------------------------------------
+safety:
+  confirm_before_start: true
+  allowed_hosts: ["127.0.0.1", "localhost", "::1"]
+  allow_other_hosts: false
+  max_users_hard_cap: 200
+  high_load_users: 100
+  confirm_high_load: true
+  http_timeout_s: 60
+  # رفع max_connections في MySQL أثناء التشغيل ثم إعادته كما كان.
+  tune_mysql_max_connections: true
+  mysql_max_connections_floor: 500
+  stop:
+    error_rate_pct: 20
+    p95_ms: 10000
+    consecutive_health_failures: 3
+  record_config_snapshot: true
+
+# ---------------------------------------------------------------------
+# معايير النجاح الافتراضية (أهداف أولية، ليست نتائج مضمونة)
+# ---------------------------------------------------------------------
+thresholds:
+  avg_ms: 1000
+  p95_ms: 2000
+  p99_ms: 5000
+  error_rate_pct: 1.0
+
+http:
+  verify_tls: false
+  # وتيرة كل مستخدم افتراضي (ثانية بين طلبين) - تحاكي عملًا بشريًا لا ضغطًا آليًا.
+  pacing_min_s: 1.0
+  pacing_max_s: 3.0
+
+# ---------------------------------------------------------------------
+# خادم الاختبار المحلي (Django) - يُدار تلقائيًا عند الحاجة
+# ---------------------------------------------------------------------
+server:
+  auto_start: true
+  port: 8001
+  database: "fpms_load"
+  wait_seconds: 120
+
+# ---------------------------------------------------------------------
+# مراقبة الخادم (عملية منفصلة تمامًا عن مولد الحمل)
+# ---------------------------------------------------------------------
+monitor:
+  enabled: true
+  interval_s: 2
+  mysql:
+    enabled: true
+  disk_path: "."
+  processes:
+    django: ["python", "python.exe", "python3"]
+    mysql: ["mysqld", "mysqld.exe"]
+
+# ---------------------------------------------------------------------
+# التجهيز: قاعدة معزولة + حسابات اختبار + رموز JWT
+# ---------------------------------------------------------------------
+provision:
+  database: "fpms_load"
+  token_count: 260
+  # أوزان الأدوار عند توليد الرموز (تُطبَّع تلقائيًا على token_count)
+  role_mix:
+    operator: 40
+    supervisor: 22
+    quality_control_inspector: 15
+    production_planner: 10
+    quality_control_manager: 5
+    production_manager: 5
+    admin: 3
+  min_admin_tokens: 2
+
+tokens:
+  file: "tokens.local.json"
+  reuse_when_exhausted: true
+
+# ---------------------------------------------------------------------
+# الكتابة (POST/PATCH) - مسموحة فقط على قاعدة تنتهي بـ _load
+# ---------------------------------------------------------------------
+writes:
+  # كل اختبار يمكنه تفعيل الكتابة عبر writes: true (مثل write_mix)
+  reset_after_run: true
+
+# ---------------------------------------------------------------------
+# الملفات الزمنية
+# ---------------------------------------------------------------------
+profiles:
+  quick: [smoke, baseline]
+  standard: [smoke, baseline, ramp, spike, quality_rush, recovery]
+  full: [smoke, baseline, ramp, stress, spike, endurance, shift_start, quality_rush, month_end, write_mix, recovery]
+
+# ---------------------------------------------------------------------
+# الاختبارات
+# groups: مجموعات المسارات المسموح تحميلها في هذا الاختبار
+# role_mix القادم من provision يحدد خليط الأدوار الفعلي.
+# ---------------------------------------------------------------------
+tests:
+  smoke:
+    label: "دخان سريع"
+    users: 3
+    duration_s: 30
+    spawn_rate: 1
+    groups: &all [public, auth, notifications, dashboard, orders, execution, inventory, quality, workcentre, instructions, reports, admin]
+
+  baseline:
+    label: "خط الأساس"
+    users: [1, 5, 10]
+    duration_s: 90
+    spawn_rate: 1
+    pause_s: 15
+    groups: *all
+
+  ramp:
+    label: "الحمل المتدرج"
+    steps: [10, 30, 50, 100, 200]
+    duration_s: 120
+    spawn_rate: 10
+    pause_s: 20
+    groups: &core [public, auth, notifications, dashboard, orders, execution, inventory, quality, workcentre, instructions, reports]
+
+  stress:
+    label: "الضغط التدريجي"
+    start_users: 10
+    step_users: 10
+    step_duration_s: 90
+    max_users: 200
+    spawn_rate: 10
+    pause_s: 10
+    groups: *core
+
+  spike:
+    label: "الارتفاع المفاجئ"
+    phases:
+      - {name: "low",   label: "حمل منخفض",              users: 10,  duration_s: 60, spawn_rate: 2}
+      - {name: "spike", label: "اندفاع مفاجئ",            users: 150, duration_s: 90, spawn_rate: 100}
+      - {name: "hold",  label: "استمرار الحمل المرتفع",   users: 150, duration_s: 90, spawn_rate: 20}
+      - {name: "drop",  label: "هبوط ومراقبة التعافي",    users: 10,  duration_s: 90, spawn_rate: 20}
+    groups: *core
+
+  endurance:
+    label: "التحمل الممتد"
+    users: 30
+    duration_s: 2700
+    spawn_rate: 5
+    pause_s: 10
+    groups: *core
+
+  shift_start:
+    label: "بداية الوردية"
+    users: 120
+    duration_s: 900
+    spawn_rate: 20
+    pause_s: 15
+    groups: *core
+
+  quality_rush:
+    label: "اندفاع الجودة"
+    users: 60
+    duration_s: 600
+    spawn_rate: 10
+    pause_s: 15
+    groups: [public, auth, notifications, quality, orders, execution, dashboard, reports]
+
+  month_end:
+    label: "تقارير آخر الشهر"
+    users: 30
+    duration_s: 600
+    spawn_rate: 5
+    pause_s: 15
+    groups: [public, auth, notifications, reports, dashboard, orders, inventory]
+
+  write_mix:
+    label: "قراءة وكتابة"
+    users: 30
+    duration_s: 300
+    spawn_rate: 5
+    pause_s: 15
+    writes: true
+    groups: [public, auth, notifications, orders, execution, inventory, quality]
+
+  recovery:
+    label: "التعافي"
+    pre_users: 100
+    pre_duration_s: 120
+    probe_users: 5
+    probe_s: 60
+    probe_interval_s: 2
+    spawn_rate: 20
+    groups: *core
+
+# ترتيب تشغيل المجموعة الكاملة
+run_all_order:
+  - smoke
+  - baseline
+  - ramp
+  - stress
+  - spike
+  - endurance
+  - shift_start
+  - quality_rush
+  - month_end
+  - write_mix
+  - recovery
