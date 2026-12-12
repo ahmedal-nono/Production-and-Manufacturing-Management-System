@@ -134,12 +134,14 @@ class InspectionSerializer(serializers.ModelSerializer):
             'severity', 'affected_component', 'affected_component_ar',
             'description', 'description_ar', 'inspected_quantity',
             'sample_size', 'defect_quantity', 'lot_number', 'ncr_number',
-            'final_decision', 'inspector', 'inspector_name', 'approved_by',
+            'final_decision', 'source', 'machine', 'countersign_required',
+            'inspector', 'inspector_name', 'approved_by',
             'approved_by_name', 'approved_at', 'created_at', 'updated_at',
             'production_line_name_ar', 'checklist_items',
         ]
         read_only_fields = [
-            'ncr_number', 'inspector', 'approved_by', 'approved_at',
+            'ncr_number', 'source', 'machine', 'countersign_required',
+            'inspector', 'approved_by', 'approved_at',
             'created_at', 'updated_at',
         ]
 
@@ -202,6 +204,21 @@ class InspectionSerializer(serializers.ModelSerializer):
                     'inspected_quantity': 'Record the inspected quantity '
                                           'before approving.',
                 })
+
+        # A machine may create a quality record, never approve it: a quality
+        # manager (or an admin) must countersign machine-sourced approvals.
+        if (instance is not None and instance.source == 'machine'
+                and instance.countersign_required):
+            final = attrs.get('final_decision', instance.final_decision)
+            if final == 'approve':
+                user = self.context.get('request').user
+                role = getattr(getattr(user, 'role', None), 'name', None)
+                if not (getattr(user, 'is_superuser', False)
+                        or role in ('admin', 'quality_control_manager')):
+                    raise serializers.ValidationError({
+                        'final_decision': 'A machine-sourced inspection needs '
+                                          'a quality manager countersign.',
+                    })
         return attrs
 
     def _apply_decision_metadata(self, inspection):

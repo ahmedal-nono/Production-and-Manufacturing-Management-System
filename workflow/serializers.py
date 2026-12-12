@@ -286,15 +286,26 @@ class ProductionOrderStageSerializer(serializers.ModelSerializer):
             'assigned_work_center',
             'assigned_work_center_name',
             'assigned_work_center_name_ar',
+            'machine',
+            'approval_required',
+            'approved_by',
+            'approved_at',
+            'approved_quantity',
             'notes',
             'notes_ar',
             'progress_percent',
         ]
-        read_only_fields = ['production_order', 'stage', 'sequence']
+        read_only_fields = [
+            'production_order', 'stage', 'sequence', 'machine',
+            'approval_required', 'approved_by', 'approved_at',
+            'approved_quantity',
+        ]
 
     def get_progress_percent(self, obj):
         if obj.status == 'Completed':
             return 100
+        if obj.status == 'Awaiting Approval':
+            return 95
         if obj.status == 'In Progress':
             return 50
         return 0

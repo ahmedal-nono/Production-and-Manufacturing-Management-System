@@ -19,6 +19,9 @@
     "emptyStages": "لا توجد مراحل. اختر أمرًا أو زامن مساره أولًا.",
     "stageSaved": "تم تحديث المرحلة",
     "stageSaveFailed": "تعذّر تحديث المرحلة",
+    "stageApproved": "تم اعتماد المرحلة",
+    "stageApproveFailed": "تعذّر اعتماد المرحلة",
+    "approveStage": "اعتماد",
     "materials": {
       "title": "استهلاك المواد",
       "hint": "الكميات المصروفة تتبع حركات الصرف المسجّلة على هذا الأمر.",
@@ -79,6 +82,7 @@
       "pending": "قيد الانتظار",
       "in_progress": "قيد التنفيذ",
       "on_hold": "معلّقة",
+      "awaiting_approval": "بانتظار الاعتماد",
       "completed": "مكتملة",
       "cancelled": "ملغاة"
     },

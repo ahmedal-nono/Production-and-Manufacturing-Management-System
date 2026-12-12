@@ -88,6 +88,20 @@ class IsProductionManager(permissions.BasePermission):
                 request.user.role.name == 'production_manager')
 
 
+class StageApprovalPermission(permissions.BasePermission):
+    """Approving a machine-driven stage: supervisor, manager or admin."""
+
+    roles = ('supervisor', 'production_manager')
+
+    def has_permission(self, request, view):
+        user = getattr(request, 'user', None)
+        if not (user and user.is_authenticated):
+            return False
+        if _is_admin(user):
+            return True
+        return bool(user.role and user.role.name in self.roles)
+
+
 class IsSameUserOrManager(permissions.BasePermission):
     """Allows users to edit their own profile or managers to edit any."""
 

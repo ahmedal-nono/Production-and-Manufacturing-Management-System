@@ -99,9 +99,18 @@
                     />
                   </td>
                   <td class="px-3 py-2.5 text-end">
-                    <Button size="sm" variant="secondary" :loading="savingStage === stage.id" @click="saveStage(stage)">
-                      {{ t('actions.save') }}
-                    </Button>
+                    <div class="flex items-center justify-end gap-1">
+                      <Button
+                        v-if="stage.status === 'Awaiting Approval' && canApprove"
+                        size="sm"
+                        @click="approveStage(stage)"
+                      >
+                        {{ t('executionPage.approveStage') }}
+                      </Button>
+                      <Button size="sm" variant="secondary" :loading="savingStage === stage.id" @click="saveStage(stage)">
+                        {{ t('actions.save') }}
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               </template>
@@ -412,6 +421,7 @@ import Badge from '@/ui/Badge.vue'
 import LocalizedText from '@/ui/LocalizedText.vue'
 import { controlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
+import { useUserStore } from '@/stores/user'
 import { useTabQuery } from '@/composables/useTabQuery'
 import { useFormatters } from '@/composables/useFormatters'
 import { baseApiUrl } from '@/api'
@@ -512,7 +522,11 @@ const openOrders = computed(() =>
   orders.value.filter((order) => !['Completed', 'Cancelled'].includes(order.status)),
 )
 
-const stageStatuses = ['Pending', 'In Progress', 'On Hold', 'Completed', 'Cancelled']
+const stageStatuses = ['Pending', 'In Progress', 'On Hold', 'Awaiting Approval', 'Completed', 'Cancelled']
+const userStore = useUserStore()
+const canApprove = computed(() =>
+  ['Admin', 'Production Manager', 'Supervisor'].includes(userStore.user?.role ?? ''),
+)
 const downtimeReasons = [
   'breakdown',
   'setup',
@@ -704,6 +718,17 @@ const saveStage = async (stage: Stage) => {
     toast.error(t('executionPage.stageSaveFailed'))
   } finally {
     savingStage.value = null
+  }
+}
+
+const approveStage = async (stage: Stage) => {
+  try {
+    await axios.post(`${API}/production-order-stages/${stage.id}/approve/`)
+    toast.success(t('executionPage.stageApproved'))
+    await loadStages()
+  } catch (error) {
+    console.error('Failed to approve stage:', error)
+    toast.error(t('executionPage.stageApproveFailed'))
   }
 }
 

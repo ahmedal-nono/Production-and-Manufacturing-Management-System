@@ -313,7 +313,17 @@ def _handle_count(event):
     quantity = _parse_quantity(event)
     _check_capacity(stage, quantity)
     log = _create_log(event, stage, good=quantity)
-    return {"production_log": log.pk, "quantity_good": quantity}
+    outcome = {"production_log": log.pk, "quantity_good": quantity}
+    level = resolve_effective_level(event.machine, stage)
+    if LEVEL_RANK.get(level, 0) >= 3:
+        stage.refresh_from_db()
+        if (stage.quantity_in
+                and stage.quantity_out + stage.quantity_scrapped
+                >= stage.quantity_in):
+            outcome["awaiting_approval"] = stage.mark_awaiting_approval(
+                require_approval=event.machine.supervisor_approval_required,
+                at=event.occurred_at)
+    return outcome
 
 
 def _handle_scrap(event):
@@ -365,6 +375,52 @@ def _handle_heartbeat(event):
     return {"closed_silent_downtimes": closed}
 
 
+def _resolve_start_stage(event):
+    from workflow.models import ProductionOrderStage
+
+    if event.stage_execution_id:
+        return _load_stage(event.stage_execution)
+    candidate = ProductionOrderStage.objects.select_related(
+        "production_order__production_line", "stage", "stage__machine",
+    ).filter(status="Pending", stage__machine=event.machine).order_by(
+        "production_order_id", "sequence").first()
+    if candidate is None:
+        raise MachineEventRejected("no_pending_stage")
+    return candidate
+
+
+def _handle_start(event):
+    from workflow.models import ProductionOrderStage
+
+    stage = _resolve_start_stage(event)
+    if stage.status == "In Progress" and stage.machine_id == event.machine_id:
+        return {"stage": stage.pk, "status": "already running"}
+    previous_open = ProductionOrderStage.objects.filter(
+        production_order=stage.production_order,
+        sequence__lt=stage.sequence,
+    ).exclude(status="Completed")
+    if previous_open.exists():
+        raise MachineEventRejected("previous_stage_open")
+    try:
+        started = stage.start_from_machine(event.machine, event.occurred_at)
+    except ValueError as error:
+        raise MachineEventRejected("invalid_stage_state", str(error))
+    return {"stage": stage.pk, "started": started}
+
+
+def _handle_quality(event):
+    from quality_control.services import create_machine_inspection
+
+    stage = _resolve_stage(event)
+    try:
+        inspection = create_machine_inspection(
+            stage, event.machine, event.payload or {})
+    except ValueError as error:
+        raise MachineEventRejected(str(error))
+    return {"inspection": inspection.pk,
+            "decision": inspection.final_decision}
+
+
 def process_event(event):
     """Apply one event. Raises ``MachineEventRejected`` for expected refusals."""
     machine = event.machine
@@ -381,9 +437,11 @@ def process_event(event):
     if event.event_type == "alarm":
         return _handle_stop(event, alarm=True)
     if event.event_type == "start":
-        raise MachineEventRejected("requires_l3")
+        _require_level(machine, event.stage_execution, "L3")
+        return _handle_start(event)
     if event.event_type == "quality":
-        raise MachineEventRejected("requires_l4")
+        _require_level(machine, event.stage_execution, "L4")
+        return _handle_quality(event)
     raise MachineEventRejected("unknown_event_type", event.event_type)
 
 

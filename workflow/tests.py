@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from administration.models import Role, User
+from quality_control.models import Inspection
 from work_instructions.models import WorkInstruction, WorkOrder
 from workcentre.models import WorkCenter
 
@@ -291,3 +292,66 @@ class ExecutionFlowTests(TestCase):
         }, format='json')
         self.assertEqual(response.status_code, 400, response.content)
         self.assertEqual(ProductionLog.objects.count(), 0)
+
+
+class StageApprovalTests(TestCase):
+    """L3 completion: a supervisor approves the machine-driven stage."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.line = ProductionLine.objects.create(
+            line_name='Line A', capacity_limit=100, oee_target=90,
+            status='Active', maintenance_schedule='None',
+            preferred_shift='Day', units_per_hour=10)
+        self.product = Product.objects.create(
+            name='Widget', sku='W-1', category='Other', specifications='Spec')
+        start = timezone.now()
+        self.order = ProductionOrder.objects.create(
+            order_name='Order A', product=self.product, quantity=10,
+            start_date=start, end_date=start + timedelta(hours=8),
+            production_line=self.line, priority='Medium')
+        self.stage = ProductionOrderStage.objects.create(
+            production_order=self.order, stage_name='Cutting', sequence=1,
+            status='Awaiting Approval', quantity_in=10, quantity_out=10)
+
+    def approve(self, role):
+        self.client.force_authenticate(user=make_user(role))
+        return self.client.post(
+            f'/api/production-order-stages/{self.stage.pk}/approve/')
+
+    def test_supervisor_can_approve(self):
+        response = self.approve('supervisor')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.stage.refresh_from_db()
+        self.assertEqual(self.stage.status, 'Completed')
+        self.assertEqual(self.stage.approved_by.role.name, 'supervisor')
+        self.assertIsNotNone(self.stage.approved_at)
+
+    def test_planner_cannot_approve(self):
+        response = self.approve('production_planner')
+        self.assertEqual(response.status_code, 403)
+        self.stage.refresh_from_db()
+        self.assertEqual(self.stage.status, 'Awaiting Approval')
+
+    def test_cannot_approve_a_running_stage(self):
+        self.stage.status = 'In Progress'
+        self.stage.save(update_fields=['status'])
+        response = self.approve('supervisor')
+        self.assertEqual(response.status_code, 400)
+    def test_pending_machine_inspection_blocks_approval(self):
+        instruction = WorkInstruction.objects.create(
+            title='WI', task_steps='step', tools_required='t',
+            materials_required='m', step_description='d',
+            status='Not Started')
+        work_order = WorkOrder.objects.create(
+            name='WO-1', quantity_required=10, due_date=timezone.now(),
+            priority='High', work_instruction=instruction,
+            production_line=self.line, production_order=self.order)
+        Inspection.objects.create(
+            work_order=work_order, stage_execution=self.stage,
+            source='machine', final_decision='pending',
+            countersign_required=True)
+        response = self.approve('supervisor')
+        self.assertEqual(response.status_code, 400)
+        self.stage.refresh_from_db()
+        self.assertEqual(self.stage.status, 'Awaiting Approval')

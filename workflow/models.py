@@ -375,6 +375,7 @@ class ProductionOrderStage(models.Model):
         ('Pending', 'Pending'),
         ('In Progress', 'In Progress'),
         ('On Hold', 'On Hold'),
+        ('Awaiting Approval', 'Awaiting Approval'),
         ('Completed', 'Completed'),
         ('Cancelled', 'Cancelled'),
     ]
@@ -400,6 +401,15 @@ class ProductionOrderStage(models.Model):
     quantity_reworked = models.PositiveIntegerField(default=0)
     assigned_work_center = models.ForeignKey(
         WorkCenter, on_delete=models.SET_NULL, null=True, blank=True)
+    machine = models.ForeignKey(
+        'workcentre.Machine', on_delete=models.SET_NULL, null=True,
+        blank=True, related_name='stage_executions')
+    approval_required = models.BooleanField(default=False)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+        blank=True, related_name='approved_stages')
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_quantity = models.PositiveIntegerField(default=0)
     notes = models.TextField(blank=True, default='')
     notes_ar = models.TextField(blank=True, default='')
 
@@ -436,6 +446,56 @@ class ProductionOrderStage(models.Model):
                 'quantity_out', 'quantity_scrapped', 'quantity_reworked',
                 'status', 'actual_start',
             ])
+
+    def start_from_machine(self, machine, at=None):
+        """Start a pending stage from a machine event (L3)."""
+        at = at or timezone.now()
+        if self.status == 'In Progress':
+            if self.machine_id == machine.id:
+                return False
+            raise ValueError('the stage is already running')
+        if self.status != 'Pending':
+            raise ValueError(f'a {self.status} stage cannot be started')
+        self.status = 'In Progress'
+        self.actual_start = self.actual_start or at
+        self.machine = machine
+        self.approval_required = bool(machine.supervisor_approval_required)
+        self.save(update_fields=[
+            'status', 'actual_start', 'machine', 'approval_required'])
+        self.production_order.recalculate_execution()
+        return True
+
+    def mark_awaiting_approval(self, require_approval=True, at=None):
+        """Close a machine-driven stage, with or without a supervisor step."""
+        at = at or timezone.now()
+        if self.status != 'In Progress':
+            return False
+        if require_approval:
+            self.status = 'Awaiting Approval'
+            self.approval_required = True
+            self.save(update_fields=['status', 'approval_required'])
+        else:
+            self.status = 'Completed'
+            self.actual_end = self.actual_end or at
+            self.save(update_fields=['status', 'actual_end'])
+            self.production_order.recalculate_execution()
+        return True
+
+    def approve(self, user, at=None):
+        """Supervisor approval of a stage waiting for it."""
+        at = at or timezone.now()
+        if self.status != 'Awaiting Approval':
+            return False
+        self.status = 'Completed'
+        self.actual_end = self.actual_end or at
+        self.approved_by = user
+        self.approved_at = at
+        self.approved_quantity = self.quantity_out
+        self.save(update_fields=[
+            'status', 'actual_end', 'approved_by', 'approved_at',
+            'approved_quantity'])
+        self.production_order.recalculate_execution()
+        return True
 
 
 class Rescheduling(models.Model):

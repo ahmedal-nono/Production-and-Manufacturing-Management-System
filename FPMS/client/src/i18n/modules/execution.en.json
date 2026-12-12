@@ -19,6 +19,9 @@
     "emptyStages": "No stages to show. Choose an order or sync its routing first.",
     "stageSaved": "Stage updated",
     "stageSaveFailed": "Could not update the stage",
+    "stageApproved": "Stage approved",
+    "stageApproveFailed": "Could not approve the stage",
+    "approveStage": "Approve",
     "materials": {
       "title": "Material consumption",
       "hint": "Issued quantities follow the stock issues recorded against this order.",
@@ -79,6 +82,7 @@
       "pending": "Pending",
       "in_progress": "In Progress",
       "on_hold": "On Hold",
+      "awaiting_approval": "Awaiting Approval",
       "completed": "Completed",
       "cancelled": "Cancelled"
     },

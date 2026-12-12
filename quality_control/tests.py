@@ -158,6 +158,31 @@ class QualityControlApiTests(TestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertFalse(Inspection.objects.exists())
 
+    def test_machine_inspection_approval_needs_quality_manager(self):
+        inspection = Inspection.objects.create(
+            work_order=self.order, source='machine',
+            countersign_required=True, final_decision='pending')
+
+        self.client.force_authenticate(
+            user=make_user('quality_control_inspector'))
+        response = self.client.patch(
+            f'/api/inspections/{inspection.pk}/',
+            {'final_decision': 'approve', 'inspected_quantity': 5},
+            format='json')
+        self.assertEqual(response.status_code, 400, response.content)
+        inspection.refresh_from_db()
+        self.assertEqual(inspection.final_decision, 'pending')
+
+        self.client.force_authenticate(user=self.user)  # QC manager
+        response = self.client.patch(
+            f'/api/inspections/{inspection.pk}/',
+            {'final_decision': 'approve', 'inspected_quantity': 5},
+            format='json')
+        self.assertEqual(response.status_code, 200, response.content)
+        inspection.refresh_from_db()
+        self.assertEqual(inspection.final_decision, 'approve')
+        self.assertEqual(inspection.approved_by, self.user)
+
     def test_rework_decision_creates_rework_request_once(self):
         inspection = Inspection.objects.create(
             work_order=self.order,

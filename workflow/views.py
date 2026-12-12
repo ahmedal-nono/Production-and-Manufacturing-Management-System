@@ -9,7 +9,7 @@ from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 
-from administration.permissions import RoleWritePermission
+from administration.permissions import RoleWritePermission, StageApprovalPermission
 from .models import (
     BOM,
     DowntimeEvent,
@@ -390,6 +390,27 @@ class ProductionOrderStageViewSet(viewsets.ModelViewSet):
         if order_id:
             queryset = queryset.filter(production_order_id=order_id)
         return queryset
+
+    @action(detail=True, methods=['post'],
+            permission_classes=[StageApprovalPermission])
+    def approve(self, request, pk=None):
+        """Supervisor approval of a stage waiting for it (L3 completion)."""
+        stage = self.get_object()
+        if stage.status != 'Awaiting Approval':
+            return Response(
+                {'detail': 'Only a stage awaiting approval can be approved.'},
+                status=status.HTTP_400_BAD_REQUEST)
+        if stage.inspections.filter(
+                source='machine', final_decision='pending').exists():
+            return Response(
+                {'detail': 'A machine quality inspection is waiting for a '
+                           'countersign.'},
+                status=status.HTTP_400_BAD_REQUEST)
+        if not stage.approve(request.user):
+            return Response(
+                {'detail': 'Nothing changed.'},
+                status=status.HTTP_400_BAD_REQUEST)
+        return Response(self.get_serializer(stage).data)
 
 
 class ReschedulingViewSet(viewsets.ModelViewSet):

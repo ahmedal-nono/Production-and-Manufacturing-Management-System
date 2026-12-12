@@ -45,6 +45,14 @@ class Inspection(models.Model):
         max_length=32, unique=True, blank=True, null=True)
     final_decision = models.CharField(
         max_length=20, choices=DECISION_CHOICES, default='pending')
+    source = models.CharField(
+        max_length=10,
+        choices=[('manual', 'Manual'), ('machine', 'Machine')],
+        default='manual')
+    machine = models.ForeignKey(
+        'workcentre.Machine', on_delete=models.SET_NULL, null=True,
+        blank=True, related_name='inspections')
+    countersign_required = models.BooleanField(default=False)
     inspector = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
         blank=True, related_name='inspections')

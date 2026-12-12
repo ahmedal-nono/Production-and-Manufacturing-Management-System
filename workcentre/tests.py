@@ -6,6 +6,8 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from administration.models import ActivityLog, User, Role
+from quality_control.models import Inspection
+from work_instructions.models import WorkInstruction, WorkOrder
 from workflow.models import (
     DowntimeEvent, Product, ProductionLine, ProductionLog, ProductionOrder,
     ProductionOrderStage, Stage, Workflow)
@@ -455,3 +457,58 @@ class MachineEventIngestTests(TestCase):
         response = self.post_event(stage_execution=None)
         self.assertEqual(response.status_code, 202)
         self.assertIn('no_active_stage', response.json()['reject_reason'])
+
+    def test_l3_start_event_starts_pending_stage(self):
+        self.machine.automation_level = 'L3'
+        self.machine.save(update_fields=['automation_level'])
+        self.stage.status = 'Pending'
+        self.stage.save(update_fields=['status'])
+        response = self.post_event(event_type='start', quantity=None)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.stage.refresh_from_db()
+        self.assertEqual(self.stage.status, 'In Progress')
+        self.assertEqual(self.stage.machine, self.machine)
+        self.assertTrue(self.stage.approval_required)
+
+    def test_l3_completion_waits_for_supervisor_approval(self):
+        self.machine.automation_level = 'L3'
+        self.machine.save(update_fields=['automation_level'])
+        self.stage.quantity_in = 5
+        self.stage.status = 'Pending'
+        self.stage.save(update_fields=['quantity_in', 'status'])
+        self.post_event(event_id='start-1', event_type='start', quantity=None)
+        response = self.post_event(event_id='count-1', quantity='5')
+        self.assertEqual(response.status_code, 201, response.content)
+        self.stage.refresh_from_db()
+        self.assertEqual(self.stage.status, 'Awaiting Approval')
+        self.order.refresh_from_db()
+        self.assertNotEqual(self.order.status, 'Completed')
+
+    def test_l2_completion_does_not_close_stage(self):
+        self.stage.quantity_in = 5
+        self.stage.save(update_fields=['quantity_in'])
+        self.post_event(quantity='5')
+        self.stage.refresh_from_db()
+        self.assertEqual(self.stage.status, 'In Progress')
+
+    def test_l4_quality_event_creates_pending_inspection(self):
+        self.machine.automation_level = 'L4'
+        self.machine.save(update_fields=['automation_level'])
+        instruction = WorkInstruction.objects.create(
+            title='WI', task_steps='step', tools_required='t',
+            materials_required='m', step_description='d',
+            status='Not Started')
+        WorkOrder.objects.create(
+            name='WO-1', quantity_required=10, due_date=timezone.now(),
+            priority='High', work_instruction=instruction,
+            production_line=self.line, production_order=self.order)
+        response = self.post_event(
+            event_type='quality',
+            payload={'inspected_quantity': 5, 'sample_size': 5,
+                     'defect_quantity': 0})
+        self.assertEqual(response.status_code, 201, response.content)
+        inspection = Inspection.objects.get()
+        self.assertEqual(inspection.source, 'machine')
+        self.assertEqual(inspection.final_decision, 'pending')
+        self.assertTrue(inspection.countersign_required)
+        self.assertEqual(inspection.machine, self.machine)
