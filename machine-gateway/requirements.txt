@@ -1,0 +1,6 @@
+# Core gateway only. Protocol adapters need their optional dependency:
+#   mqtt   -> paho-mqtt>=2
+#   modbus -> pymodbus>=3
+#   opcua  -> asyncua>=1
+requests>=2.31
+PyYAML>=6.0

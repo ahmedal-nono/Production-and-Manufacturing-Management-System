@@ -94,6 +94,11 @@ def tokens_path(config=None):
     return DEFAULT_TOKENS
 
 
+def machine_tokens_path():
+    return Path(os.environ.get("FPMS_MACHINE_TOKENS")
+                or HERE / "machine_tokens.local.json")
+
+
 def save_json(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

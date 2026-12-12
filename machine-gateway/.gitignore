@@ -1,0 +1,5 @@
+.venv/
+config.yaml
+.env
+__pycache__/
+*.pyc

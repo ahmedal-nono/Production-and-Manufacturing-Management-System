@@ -87,6 +87,8 @@ provision:
     production_manager: 5
     admin: 3
   min_admin_tokens: 2
+  # عدد رموز الآلات التي تُنشأ لسيناريوهات استقبال الأحداث.
+  machine_token_count: 12
 
 tokens:
   file: "tokens.local.json"
@@ -105,7 +107,7 @@ writes:
 profiles:
   quick: [smoke, baseline]
   standard: [smoke, baseline, ramp, spike, quality_rush, recovery]
-  full: [smoke, baseline, ramp, stress, spike, endurance, shift_start, quality_rush, month_end, write_mix, recovery]
+  full: [smoke, baseline, ramp, stress, spike, endurance, shift_start, quality_rush, month_end, machine_ingest, write_mix, recovery]
 
 # ---------------------------------------------------------------------
 # الاختبارات
@@ -196,6 +198,17 @@ tests:
     writes: true
     groups: [public, auth, notifications, orders, execution, inventory, quality]
 
+  machine_ingest:
+    label: "كثافة أحداث الآلات"
+    users: 10
+    duration_s: 120
+    spawn_rate: 5
+    pause_s: 15
+    locust_file: "machine_ingest.py"
+    machine_tokens: true
+    writes: true
+    groups: []
+
   recovery:
     label: "التعافي"
     pre_users: 100
@@ -217,5 +230,6 @@ run_all_order:
   - shift_start
   - quality_rush
   - month_end
+  - machine_ingest
   - write_mix
   - recovery

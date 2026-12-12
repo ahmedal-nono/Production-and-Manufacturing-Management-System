@@ -118,6 +118,8 @@ def main(argv=None):
     parser.add_argument("--rebuild", action="store_true",
                         help="drop and recreate the load database")
     parser.add_argument("--tokens-only", action="store_true")
+    parser.add_argument("--machine-tokens", action="store_true",
+                        help="Also write machine API tokens for the load tests")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -164,6 +166,17 @@ def main(argv=None):
          "--out", tokens_file, "--roles", roles_argument(counts)],
         env=django_env(database), quiet=True)
     verify_tokens(tokens_file, sum(counts.values()))
+
+    if args.machine_tokens:
+        machine_count = int(
+            (config.get("provision") or {}).get("machine_token_count", 12))
+        machine_out = HERE / "machine_tokens.local.json"
+        log("creating machine API tokens for the load scenarios...")
+        run([python, HERE / "django_support" / "machine_tokens.py",
+             "--out", machine_out, "--count", str(machine_count)],
+            env=django_env(database), quiet=True)
+        rows = json.loads(machine_out.read_text(encoding="utf-8"))
+        log(f"machine tokens OK: {len(rows)} ({machine_out.name})")
     return 0
 
 

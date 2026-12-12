@@ -83,6 +83,8 @@ def expand_stages(key, test):
     for stage in stages:
         stage["groups"] = list(test.get("groups") or [])
         stage["writes"] = bool(test.get("writes", False))
+        stage["locust_file"] = test.get("locust_file", "locustfile.py")
+        stage["machine_tokens"] = bool(test.get("machine_tokens", False))
     return stages
 
 
@@ -300,6 +302,8 @@ def locust_env(cfg, stage, tokens, timeout):
         "PYTHONIOENCODING": "utf-8",
         "PYTHONUNBUFFERED": "1",
     })
+    if stage.get("machine_tokens"):
+        env["FPMS_MACHINE_TOKENS"] = str(common.machine_tokens_path())
     return env
 
 
@@ -329,7 +333,7 @@ def run_stage(cfg, stage, scenario_dir, tokens, timeout):
 
     cmd = [
         sys.executable, "-m", "locust",
-        "-f", str(HERE / "locustfile.py"),
+        "-f", str(HERE / stage.get("locust_file", "locustfile.py")),
         "--headless",
         "-u", str(stage["users"]),
         "-r", str(stage["spawn_rate"]),
@@ -687,6 +691,16 @@ def main(argv=None):
         if not tokens.exists():
             raise SystemExit(f"Tokens file is missing: {tokens}")
 
+    needs_machine_tokens = any(
+        cfg["tests"][key].get("machine_tokens") for key in keys)
+    if needs_machine_tokens and not common.machine_tokens_path().exists():
+        log("Preparing machine API tokens ...")
+        result = subprocess.run(
+            [sys.executable, str(HERE / "provision.py"),
+             "--config", cfg["_path"], "--machine-tokens"], cwd=str(HERE))
+        if result.returncode != 0:
+            raise SystemExit("Machine-token provisioning failed.")
+
     server = None
     mysql_original = tune_mysql(cfg) if not args.no_server else None
     wrote_database = False
@@ -721,6 +735,8 @@ def main(argv=None):
                 [sys.executable, str(HERE / "provision.py"),
                  "--config", cfg["_path"], "--rebuild", "--quiet"],
                 cwd=str(HERE))
+            # Machine tokens belong to the users that were just recreated.
+            common.machine_tokens_path().unlink(missing_ok=True)
             log("Load-test database cleaned and tokens regenerated for the "
                 "next run.")
     return 0

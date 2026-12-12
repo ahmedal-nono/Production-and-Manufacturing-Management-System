@@ -1,0 +1,38 @@
+# Copy to config.yaml. Tokens are never written here: only the name of the
+# environment variable that holds each machine's API token.
+
+target:
+  base_url: "http://127.0.0.1:8001"
+  ingest_path: "/api/workcentre/machine-events/ingest/"
+  timeout_s: 15
+  retries: 3
+
+machines:
+  - code: FM-HAMMER-01
+    token_env: FPMS_MACHINE_TOKEN_HAMMER
+    adapter: simulator
+    poll_interval_s: 1
+    options:
+      interval_s: 5
+      stage_execution: null
+
+  # Example of a real protocol adapter (needs paho-mqtt and a broker):
+  # - code: WT-FILL-01
+  #   token_env: FPMS_MACHINE_TOKEN_FILL
+  #   adapter: mqtt
+  #   options:
+  #     host: 127.0.0.1
+  #     port: 1883
+  #     topic: "plant/filling/events"
+
+  # Example of a Modbus counter (needs pymodbus and a PLC):
+  # - code: FM-BAG-01
+  #   token_env: FPMS_MACHINE_TOKEN_BAG
+  #   adapter: modbus
+  #   options:
+  #     host: 192.168.1.50
+  #     port: 502
+  #     unit: 1
+  #     register: 100
+  #     scale: 1
+  #     stage_execution: 452

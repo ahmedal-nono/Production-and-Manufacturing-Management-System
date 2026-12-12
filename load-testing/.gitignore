@@ -1,6 +1,7 @@
 # Local artefacts of the load-testing harness (never commit secrets or results)
 .venv/
 tokens.local.json
+machine_tokens.local.json
 accounts.local.json
 .env
 results/
