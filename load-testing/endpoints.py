@@ -79,6 +79,8 @@ GROUPS = {
         ("/api/workcentre/workstations/", 2),
         ("/api/workcentre/maintenances/", 2),
         ("/api/workcentre/machines/", 2),
+        ("/api/workcentre/machines/summary/", 1),
+        ("/api/workcentre/machine-events/", 1),
     ],
     "instructions": [
         ("/api/work_orders/", 3),

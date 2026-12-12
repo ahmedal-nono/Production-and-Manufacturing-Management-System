@@ -125,6 +125,13 @@ capacity, the `/execution` UI and the `/inventory` stock module. Deployment,
 backup, MySQL and CI steps live in
 [`docs/operations.md`](docs/operations.md).
 
+## Machine automation (L0–L4)
+
+The machine registry, the event-ingest contract for gateways, the supervisor
+approval of machine-driven stages and the quality countersign rules are
+documented in [`docs/machine-automation.md`](docs/machine-automation.md).
+Load and endurance testing lives in [`load-testing/README.md`](load-testing/README.md).
+
 ## Cache, background jobs, CDN and RUM
 
 ### Cache
