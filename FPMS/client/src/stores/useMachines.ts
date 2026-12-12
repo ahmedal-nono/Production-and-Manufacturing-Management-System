@@ -16,6 +16,9 @@ export interface MachineRow {
   category: string
   automation_level: string
   protocol: string
+  heartbeat_timeout_s?: number
+  last_heartbeat_at?: string | null
+  open_downtime_count?: number
   is_active: boolean
   updated_at?: string
 }

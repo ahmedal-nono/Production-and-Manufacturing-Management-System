@@ -1,5 +1,7 @@
 from rest_framework import serializers
-from .models import Machine, MachineLevelChange, WorkCenter, Workstation, Maintenance
+from .models import (
+    Machine, MachineEvent, MachineLevelChange, WorkCenter, Workstation,
+    Maintenance)
 
 class WorkCenterSerializer(serializers.ModelSerializer):
     class Meta:
@@ -30,12 +32,15 @@ class MachineListSerializer(serializers.ModelSerializer):
 
     work_center_name = serializers.CharField(
         source='work_center.name', read_only=True)
+    last_heartbeat_at = serializers.DateTimeField(read_only=True)
+    open_downtime_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Machine
         fields = [
             'id', 'code', 'name', 'name_ar', 'work_center',
             'work_center_name', 'category', 'automation_level', 'protocol',
+            'heartbeat_timeout_s', 'last_heartbeat_at', 'open_downtime_count',
             'is_active', 'updated_at',
         ]
 
@@ -74,4 +79,28 @@ class MachineLevelChangeSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'machine', 'from_level', 'to_level', 'changed_by',
             'changed_by_name', 'reason', 'changed_at',
+        ]
+
+
+class MachineEventIngestSerializer(serializers.Serializer):
+    """Payload accepted from a machine or its gateway."""
+
+    event_id = serializers.CharField(max_length=64)
+    event_type = serializers.ChoiceField(choices=MachineEvent.TYPE_CHOICES)
+    stage_execution = serializers.IntegerField(required=False, allow_null=True)
+    quantity = serializers.DecimalField(
+        max_digits=14, decimal_places=3, required=False, allow_null=True)
+    occurred_at = serializers.DateTimeField(required=False)
+    payload = serializers.JSONField(required=False)
+
+
+class MachineEventListSerializer(serializers.ModelSerializer):
+    machine_code = serializers.CharField(source='machine.code', read_only=True)
+
+    class Meta:
+        model = MachineEvent
+        fields = [
+            'id', 'machine', 'machine_code', 'event_id', 'event_type',
+            'stage_execution', 'quantity', 'occurred_at', 'status',
+            'reject_reason', 'received_at', 'processed_at',
         ]

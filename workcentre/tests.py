@@ -1,9 +1,16 @@
+from datetime import timedelta
+
 from django.test import TestCase
+from django.utils import timezone
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from administration.models import ActivityLog, User, Role
-from workflow.models import Product, Stage, Workflow
-from .models import Machine, MachineLevelChange, WorkCenter, Workstation, Maintenance
+from workflow.models import (
+    DowntimeEvent, Product, ProductionLine, ProductionLog, ProductionOrder,
+    ProductionOrderStage, Stage, Workflow)
+from .models import Machine, MachineEvent, MachineLevelChange, WorkCenter, Workstation, Maintenance
+from .services import SILENT_NOTE, check_silent_machines
 
 
 def make_user(role_name='production_manager'):
@@ -294,3 +301,157 @@ class MachineLevelTests(TestCase):
         self.assertEqual(response.status_code, 200)
         stage.refresh_from_db()
         self.assertIsNone(stage.machine)
+
+
+class MachineEventIngestTests(TestCase):
+    def setUp(self):
+        self.center = WorkCenter.objects.create(
+            name='Center A', code='CA-1', location='B1')
+        self.line = ProductionLine.objects.create(
+            line_name='Line A', capacity_limit=100, oee_target=90,
+            status='Active', maintenance_schedule='None',
+            preferred_shift='Day', units_per_hour=10)
+        self.product = Product.objects.create(
+            name='Widget', sku='W-1', category='Other', specifications='Spec')
+        self.machine = Machine.objects.create(
+            code='M-L2', name='Machine', work_center=self.center,
+            automation_level='L2', heartbeat_timeout_s=300)
+        role, _ = Role.objects.get_or_create(name='machine')
+        self.machine_user = User.objects.create_user(
+            email='machine@example.com', full_name='Machine User',
+            password=None, role=role)
+        self.machine.service_user = self.machine_user
+        self.machine.save(update_fields=['service_user'])
+        self.token = Token.objects.create(user=self.machine_user)
+        self.client = APIClient()
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.key}')
+
+        self.workflow = Workflow.objects.create(
+            name='WF', description='desc', product=self.product)
+        self.stage_def = Stage.objects.create(
+            name='Mixing', description='desc', duration=10,
+            workflow=self.workflow, machine=self.machine)
+        start = timezone.now()
+        self.order = ProductionOrder.objects.create(
+            order_name='Order A', product=self.product, quantity=100,
+            start_date=start, end_date=start + timedelta(hours=8),
+            production_line=self.line, priority='Medium')
+        self.stage = ProductionOrderStage.objects.create(
+            production_order=self.order, stage=self.stage_def,
+            stage_name='Mixing', sequence=1, status='In Progress',
+            quantity_in=100)
+
+    def post_event(self, **overrides):
+        payload = {
+            'event_id': 'e-1',
+            'event_type': 'count',
+            'stage_execution': self.stage.pk,
+            'quantity': '5',
+        }
+        payload.update(overrides)
+        return self.client.post(
+            '/api/workcentre/machine-events/ingest/', payload, format='json')
+
+    def test_count_creates_machine_production_log(self):
+        response = self.post_event()
+        self.assertEqual(response.status_code, 201, response.content)
+        log = ProductionLog.objects.get()
+        self.assertEqual(log.source, 'machine')
+        self.assertEqual(log.machine, self.machine)
+        self.assertEqual(log.quantity_good, 5)
+        self.stage.refresh_from_db()
+        self.assertEqual(self.stage.quantity_out, 5)
+
+    def test_duplicate_event_is_ignored(self):
+        self.post_event()
+        response = self.post_event()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['duplicate'])
+        self.assertEqual(ProductionLog.objects.count(), 1)
+        self.assertEqual(MachineEvent.objects.count(), 1)
+
+    def test_low_automation_level_is_rejected(self):
+        self.machine.automation_level = 'L0'
+        self.machine.save(update_fields=['automation_level'])
+        response = self.post_event()
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(response.json()['status'], 'rejected')
+        self.assertIn('level_too_low', response.json()['reject_reason'])
+        self.assertFalse(ProductionLog.objects.exists())
+
+    def test_unknown_event_type_is_400(self):
+        response = self.post_event(event_type='teleport')
+        self.assertEqual(response.status_code, 400)
+
+    def test_stage_bound_to_another_machine_is_rejected(self):
+        other = Machine.objects.create(
+            code='M-2', name='Other', work_center=self.center)
+        self.stage_def.machine = other
+        self.stage_def.save(update_fields=['machine'])
+        response = self.post_event()
+        self.assertEqual(response.status_code, 202)
+        self.assertIn('stage_bound_to_another_machine',
+                      response.json()['reject_reason'])
+
+    def test_stage_must_be_running(self):
+        self.stage.status = 'Pending'
+        self.stage.save(update_fields=['status'])
+        response = self.post_event()
+        self.assertEqual(response.status_code, 202)
+        self.assertIn('stage_not_running', response.json()['reject_reason'])
+
+    def test_heartbeat_updates_state(self):
+        response = self.post_event(event_type='heartbeat', quantity=None)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.client.force_authenticate(user=make_user())
+        state = self.client.get(
+            f'/api/workcentre/machines/{self.machine.pk}/state/')
+        self.assertEqual(state.status_code, 200)
+        self.assertIsNotNone(state.json()['heartbeat_age_s'])
+
+    def test_stop_opens_one_downtime(self):
+        response = self.post_event(event_type='stop', quantity=None)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(DowntimeEvent.objects.filter(
+            machine=self.machine, ended_at__isnull=True).count(), 1)
+        self.post_event(event_id='e-2', event_type='stop', quantity=None)
+        self.assertEqual(DowntimeEvent.objects.filter(
+            machine=self.machine, ended_at__isnull=True).count(), 1)
+
+    def test_silent_machine_opens_and_closes_downtime(self):
+        old = timezone.now() - timedelta(minutes=10)
+        self.post_event(event_type='heartbeat', quantity=None,
+                        occurred_at=old.isoformat())
+        check_silent_machines()
+        self.assertEqual(DowntimeEvent.objects.filter(
+            machine=self.machine, ended_at__isnull=True,
+            notes=SILENT_NOTE).count(), 1)
+        check_silent_machines()  # idempotent
+        self.assertEqual(DowntimeEvent.objects.filter(
+            machine=self.machine, notes=SILENT_NOTE).count(), 1)
+        self.post_event(event_id='e-hb-now', event_type='heartbeat',
+                        quantity=None)
+        self.assertEqual(DowntimeEvent.objects.filter(
+            machine=self.machine, ended_at__isnull=True).count(), 0)
+
+    def test_machine_cannot_reach_admin_api(self):
+        # The machine token is only accepted on the machine endpoints; even
+        # when the machine user is authenticated, the admin API refuses it.
+        self.client.force_authenticate(user=self.machine_user)
+        response = self.client.get('/api/admin/users/')
+        self.assertEqual(response.status_code, 403)
+
+    def test_rate_limit(self):
+        self.machine.max_events_per_minute = 1
+        self.machine.save(update_fields=['max_events_per_minute'])
+        self.post_event(event_id='a')
+        response = self.post_event(event_id='b')
+        self.assertEqual(response.status_code, 202)
+        self.assertIn('rate_limited', response.json()['reject_reason'])
+
+    def test_no_active_stage(self):
+        self.stage.status = 'Pending'
+        self.stage.save(update_fields=['status'])
+        response = self.post_event(stage_execution=None)
+        self.assertEqual(response.status_code, 202)
+        self.assertIn('no_active_stage', response.json()['reject_reason'])

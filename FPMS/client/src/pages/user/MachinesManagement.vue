@@ -17,6 +17,8 @@
       </div>
     </header>
 
+    <LiveLineBoard />
+
     <div class="grid gap-3 rounded-card border border-line bg-surface p-3 sm:grid-cols-3">
       <Input v-model="filters.search" type="search" :placeholder="t('machines.searchPlaceholder')">
         <template #prefix><Search class="size-4" aria-hidden="true" /></template>
@@ -59,6 +61,7 @@
               <th class="hidden px-3 py-2.5 font-semibold lg:table-cell">{{ t('machines.columns.category') }}</th>
               <th class="px-3 py-2.5 font-semibold">{{ t('machines.columns.level') }}</th>
               <th class="hidden px-3 py-2.5 font-semibold xl:table-cell">{{ t('machines.columns.protocol') }}</th>
+              <th class="hidden px-3 py-2.5 font-semibold sm:table-cell">{{ t('machines.live.title') }}</th>
               <th class="px-3 py-2.5 font-semibold">{{ t('machines.columns.status') }}</th>
               <th class="px-3 py-2.5 text-end font-semibold">{{ t('machines.columns.actions') }}</th>
             </tr>
@@ -76,6 +79,11 @@
               <td class="px-3 py-2.5"><MachineLevelBadge :level="machine.automation_level" /></td>
               <td class="hidden px-3 py-2.5 xl:table-cell">
                 {{ t(`machines.protocols.${machine.protocol}`) }}
+              </td>
+              <td class="hidden px-3 py-2.5 sm:table-cell">
+                <Badge :tone="LIVE_TONES[liveStatus(machine)]" dot>
+                  {{ t(`machines.live.status.${liveStatus(machine)}`) }}
+                </Badge>
               </td>
               <td class="px-3 py-2.5">
                 <Badge :tone="machine.is_active ? 'success' : 'neutral'">
@@ -160,6 +168,7 @@ import MachineLevelBadge from '@/components/MachineLevelBadge.vue'
 import MachineFormPopup from '@/components/MachineFormPopup.vue'
 import MachineLevelDialog from '@/components/MachineLevelDialog.vue'
 import MachineStatePanel from '@/components/MachineStatePanel.vue'
+import LiveLineBoard from '@/components/LiveLineBoard.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -169,6 +178,22 @@ const LEVELS = ['L0', 'L1', 'L2', 'L3', 'L4']
 const canManage = computed(() =>
   ['Admin', 'Production Manager'].includes(userStore.user?.role ?? ''),
 )
+
+type LiveStatus = 'running' | 'silent' | 'stopped' | 'manual'
+const LIVE_TONES: Record<LiveStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
+  running: 'success',
+  silent: 'warning',
+  stopped: 'danger',
+  manual: 'neutral',
+}
+
+function liveStatus(machine: MachineRow): LiveStatus {
+  if (!['L2', 'L3', 'L4'].includes(machine.automation_level)) return 'manual'
+  if ((machine.open_downtime_count ?? 0) > 0) return 'stopped'
+  if (!machine.last_heartbeat_at) return 'manual'
+  const age = (Date.now() - new Date(machine.last_heartbeat_at).getTime()) / 1000
+  return age > (machine.heartbeat_timeout_s ?? 300) ? 'silent' : 'running'
+}
 
 const filters = ref({ search: '', level: '', active: '' })
 const hasFilters = computed(() =>

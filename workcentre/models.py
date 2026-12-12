@@ -180,3 +180,58 @@ class MachineLevelChange(models.Model):
 
     def __str__(self):
         return f"{self.machine.code}: {self.from_level} -> {self.to_level}"
+
+
+class MachineEvent(models.Model):
+    """Raw event received from a machine (or its gateway).
+
+    The row is the immutable source of truth for idempotency: ``event_id`` is
+    unique per machine, so a retried HTTP call can never count twice. The
+    processing outcome is stored in ``status``/``reject_reason``.
+    """
+
+    TYPE_CHOICES = [
+        ("start", "Start"),
+        ("count", "Count"),
+        ("scrap", "Scrap"),
+        ("stop", "Stop"),
+        ("alarm", "Alarm"),
+        ("heartbeat", "Heartbeat"),
+        ("quality", "Quality result"),
+    ]
+    STATUS_CHOICES = [
+        ("received", "Received"),
+        ("processed", "Processed"),
+        ("rejected", "Rejected"),
+    ]
+
+    machine = models.ForeignKey(
+        Machine, on_delete=models.PROTECT, related_name="events")
+    event_id = models.CharField(max_length=64)
+    event_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
+    stage_execution = models.ForeignKey(
+        "workflow.ProductionOrderStage", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="machine_events")
+    quantity = models.DecimalField(
+        max_digits=14, decimal_places=3, null=True, blank=True)
+    occurred_at = models.DateTimeField()
+    payload = models.JSONField(default=dict, blank=True)
+    status = models.CharField(
+        max_length=16, choices=STATUS_CHOICES, default="received")
+    reject_reason = models.CharField(max_length=255, blank=True, default="")
+    received_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-occurred_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["machine", "event_id"], name="uniq_machine_event"),
+        ]
+        indexes = [
+            models.Index(fields=["machine", "-occurred_at"]),
+            models.Index(fields=["status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.machine.code} {self.event_type} #{self.event_id}"

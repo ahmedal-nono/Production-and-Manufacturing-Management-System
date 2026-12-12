@@ -1,18 +1,25 @@
-from django.db.models import Count
+from django.db.models import Count, Max, Q
 from rest_framework import viewsets
 from rest_framework.viewsets import ModelViewSet
+from rest_framework.authentication import TokenAuthentication
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
+from rest_framework.views import APIView
+from rest_framework_simplejwt.authentication import JWTAuthentication
 # from administration import permissions
 from .models import (
-    Machine, MachineLevelChange, Maintenance, WorkCenter, Workstation)
+    Machine, MachineEvent, MachineLevelChange, Maintenance, WorkCenter,
+    Workstation)
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from .serializers import (
+    MachineEventIngestSerializer, MachineEventListSerializer,
     MachineLevelChangeSerializer, MachineListSerializer, MachineSerializer,
     MaintenanceSerializer, WorkCenterSerializer, WorkstationSerializer)
-from .services import bind_stages, machine_state, set_machine_level
+from .services import (
+    MachineEventRejected, bind_stages, ingest_event, machine_fleet_summary,
+    machine_state, set_machine_level)
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -24,7 +31,7 @@ from rest_framework.permissions import AllowAny
 from django_filters.rest_framework import DjangoFilterBackend
 from .models import Workstation
 from .serializers import WorkstationSerializer
-from administration.permissions import RoleWritePermission
+from administration.permissions import IsMachineOrAdmin, RoleWritePermission
 
 WORKCENTRE_ROLES = ('admin', 'production_manager')
 
@@ -249,7 +256,14 @@ class MachineViewSet(viewsets.ModelViewSet):
 
     queryset = Machine.objects.select_related(
         'work_center', 'service_user').annotate(
-        level_changes_count=Count('level_changes', distinct=True)).all()
+        level_changes_count=Count('level_changes', distinct=True),
+        last_heartbeat_at=Max(
+            'events__occurred_at', filter=Q(events__event_type='heartbeat')),
+        open_downtime_count=Count(
+            'downtime_events',
+            filter=Q(downtime_events__ended_at__isnull=True),
+            distinct=True),
+    ).all()
     permission_classes = [RoleWritePermission]
     required_roles = MACHINE_WRITE_ROLES
     filter_backends = (DjangoFilterBackend, SearchFilter)
@@ -289,6 +303,11 @@ class MachineViewSet(viewsets.ModelViewSet):
     def state(self, request, pk=None):
         return Response(machine_state(self.get_object()))
 
+    @action(detail=False, methods=['get'])
+    def summary(self, request):
+        """Fleet counters for the live board."""
+        return Response(machine_fleet_summary())
+
     @action(detail=True, methods=['post'])
     def bind_stages(self, request, pk=None):
         machine = self.get_object()
@@ -306,4 +325,84 @@ class MachineViewSet(viewsets.ModelViewSet):
                  'workflow': stage.workflow.name}
                 for stage in stages
             ],
+        })
+
+
+class MachineEventViewSet(viewsets.ReadOnlyModelViewSet):
+    """Read-only machine event log (no writes through the API)."""
+
+    queryset = MachineEvent.objects.select_related(
+        'machine', 'stage_execution').all()
+    serializer_class = MachineEventListSerializer
+    permission_classes = [RoleWritePermission]
+    required_roles = ('production_manager',)
+    filter_backends = (DjangoFilterBackend,)
+    filterset_fields = ['machine', 'event_type', 'status']
+
+
+class MachineEventIngestAPI(APIView):
+    """POST /api/workcentre/machine-events/ingest/ - one event per call.
+
+    Authenticated with a per-machine API token (DRF authtoken) or a JWT for
+    administrators. Returns 201 processed, 202 recorded but rejected, 200 for
+    a duplicate ``event_id`` and 400 for an invalid payload.
+    """
+
+    authentication_classes = [TokenAuthentication, JWTAuthentication]
+    permission_classes = [IsMachineOrAdmin]
+
+    def post(self, request):
+        machine = getattr(request.user, 'machine', None)
+        if machine is None:
+            role = getattr(request.user, 'role', None)
+            is_admin = request.user.is_superuser or (
+                role is not None and role.name == 'admin')
+            if is_admin:
+                code = request.data.get('machine')
+                machine = (Machine.objects.filter(code=code).first()
+                           if code else None)
+        if machine is None:
+            return Response(
+                {'detail': 'No machine is linked to this account.'},
+                status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = MachineEventIngestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            event, created = ingest_event(machine, serializer.validated_data)
+        except MachineEventRejected as rejection:
+            return Response(
+                {'status': 'rejected', 'reason': rejection.reason,
+                 'detail': rejection.detail},
+                status=status.HTTP_400_BAD_REQUEST)
+
+        body = {
+            'id': event.id,
+            'event_id': event.event_id,
+            'status': event.status,
+            'reject_reason': event.reject_reason,
+            'duplicate': not created,
+        }
+        if not created:
+            return Response(body, status=status.HTTP_200_OK)
+        if event.status == 'rejected':
+            return Response(body, status=status.HTTP_202_ACCEPTED)
+        return Response(body, status=status.HTTP_201_CREATED)
+
+
+class MachineMeAPI(APIView):
+    """GET /api/workcentre/machine/me/ - machine linked to this token."""
+
+    authentication_classes = [TokenAuthentication, JWTAuthentication]
+    permission_classes = [IsMachineOrAdmin]
+
+    def get(self, request):
+        machine = getattr(request.user, 'machine', None)
+        if machine is None:
+            return Response(
+                {'detail': 'No machine is linked to this account.'},
+                status=status.HTTP_400_BAD_REQUEST)
+        return Response({
+            'machine': MachineListSerializer(machine).data,
+            'state': machine_state(machine),
         })

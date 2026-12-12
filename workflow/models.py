@@ -477,6 +477,13 @@ class ProductionLog(models.Model):
     operator = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
         blank=True, related_name='production_logs')
+    source = models.CharField(
+        max_length=10,
+        choices=[('manual', 'Manual'), ('machine', 'Machine')],
+        default='manual')
+    machine = models.ForeignKey(
+        'workcentre.Machine', on_delete=models.SET_NULL, null=True,
+        blank=True, related_name='production_logs')
     quantity_good = models.PositiveIntegerField(default=0)
     quantity_scrapped = models.PositiveIntegerField(default=0)
     quantity_reworked = models.PositiveIntegerField(default=0)
@@ -555,6 +562,13 @@ class DowntimeEvent(models.Model):
     ended_at = models.DateTimeField(null=True, blank=True)
     duration_minutes = models.PositiveIntegerField(default=0)
     reason = models.CharField(max_length=32, choices=REASON_CHOICES)
+    source = models.CharField(
+        max_length=10,
+        choices=[('manual', 'Manual'), ('machine', 'Machine')],
+        default='manual')
+    machine = models.ForeignKey(
+        'workcentre.Machine', on_delete=models.SET_NULL, null=True,
+        blank=True, related_name='downtime_events')
     notes = models.TextField(blank=True, default='')
     notes_ar = models.TextField(blank=True, default='')
     created_by = models.ForeignKey(

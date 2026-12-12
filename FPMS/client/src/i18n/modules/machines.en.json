@@ -92,6 +92,21 @@
       "confirm": "Change level",
       "warning": "The change is recorded in the audit log and applies immediately."
     },
+    "live": {
+      "title": "Live state",
+      "total": "Machines",
+      "silent": "Silent",
+      "downtime": "Open downtime",
+      "integrated": "Integrated",
+      "byLevel": "By level",
+      "autoRefresh": "Auto-refreshes every 15 s",
+      "status": {
+        "running": "Running",
+        "silent": "Silent",
+        "stopped": "Stopped",
+        "manual": "Manual"
+      }
+    },
     "state": {
       "title": "Machine state",
       "currentLevel": "Current level",
