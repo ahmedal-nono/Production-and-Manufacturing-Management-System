@@ -1,12 +1,18 @@
+from django.db.models import Count
 from rest_framework import viewsets
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 # from administration import permissions
-from .models import WorkCenter, Workstation, Maintenance
+from .models import (
+    Machine, MachineLevelChange, Maintenance, WorkCenter, Workstation)
 from django_filters.rest_framework import DjangoFilterBackend
-from .serializers import WorkCenterSerializer, WorkstationSerializer, MaintenanceSerializer
+from rest_framework.filters import SearchFilter
+from .serializers import (
+    MachineLevelChangeSerializer, MachineListSerializer, MachineSerializer,
+    MaintenanceSerializer, WorkCenterSerializer, WorkstationSerializer)
+from .services import bind_stages, machine_state, set_machine_level
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -228,3 +234,76 @@ class MaintenanceViewSet(viewsets.ModelViewSet):
     serializer_class = MaintenanceSerializer
     permission_classes = [RoleWritePermission]
     required_roles = WORKCENTRE_ROLES
+
+
+MACHINE_WRITE_ROLES = ('production_manager',)
+
+
+class MachineViewSet(viewsets.ModelViewSet):
+    """Machine registry: CRUD plus level changes, history and state.
+
+    Reads are open to every authenticated user; writes and level changes are
+    limited to production managers and admins (RoleWritePermission lets the
+    admin role through automatically).
+    """
+
+    queryset = Machine.objects.select_related(
+        'work_center', 'service_user').annotate(
+        level_changes_count=Count('level_changes', distinct=True)).all()
+    permission_classes = [RoleWritePermission]
+    required_roles = MACHINE_WRITE_ROLES
+    filter_backends = (DjangoFilterBackend, SearchFilter)
+    filterset_fields = ['work_center', 'category', 'automation_level',
+                        'protocol', 'is_active']
+    search_fields = ['code', 'name', 'name_ar', 'work_center__name']
+
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return MachineListSerializer
+        return MachineSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+    @action(detail=True, methods=['post'])
+    def set_level(self, request, pk=None):
+        machine = self.get_object()
+        level = request.data.get('level')
+        reason = (request.data.get('reason') or '').strip()
+        if level not in dict(Machine.LEVEL_CHOICES):
+            return Response(
+                {'level': ['Use one of L0, L1, L2, L3, L4.']},
+                status=status.HTTP_400_BAD_REQUEST)
+        change = set_machine_level(machine, level, request.user, reason)
+        if change is None:
+            return Response({'detail': 'The level did not change.'})
+        return Response(MachineLevelChangeSerializer(change).data)
+
+    @action(detail=True, methods=['get'])
+    def history(self, request, pk=None):
+        machine = self.get_object()
+        rows = machine.level_changes.select_related('changed_by').all()
+        return Response(MachineLevelChangeSerializer(rows, many=True).data)
+
+    @action(detail=True, methods=['get'])
+    def state(self, request, pk=None):
+        return Response(machine_state(self.get_object()))
+
+    @action(detail=True, methods=['post'])
+    def bind_stages(self, request, pk=None):
+        machine = self.get_object()
+        raw = request.data.get('stage_ids') or []
+        try:
+            stage_ids = [int(value) for value in raw]
+        except (TypeError, ValueError):
+            return Response(
+                {'stage_ids': ['Use a list of stage ids.']},
+                status=status.HTTP_400_BAD_REQUEST)
+        stages = bind_stages(machine, stage_ids, request.user)
+        return Response({
+            'stages': [
+                {'id': stage.id, 'name': stage.name,
+                 'workflow': stage.workflow.name}
+                for stage in stages
+            ],
+        })

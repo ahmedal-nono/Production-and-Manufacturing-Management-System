@@ -131,6 +131,7 @@
     "items": {
       "dashboard": "Dashboard",
       "workcenters": "Workcenters",
+      "machines": "Machines",
       "production": "Production",
       "workorders": "Work orders",
       "execution": "Shop-floor execution",

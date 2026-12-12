@@ -48,6 +48,17 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/machines',
+    name: 'machines',
+    component: () => import('@/pages/user/MachinesManagement.vue'),
+    meta: {
+      title: 'nav.items.machines',
+      layout: 'app',
+      roles: ['Admin', 'Production Manager', 'Supervisor'],
+      nav: { group: 'nav.groups.operations', order: 26, icon: 'Cog' },
+    },
+  },
+  {
     path: '/production',
     name: 'production',
     component: () => import('@/pages/user/Production.vue'),

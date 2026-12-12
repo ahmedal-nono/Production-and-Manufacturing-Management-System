@@ -1,0 +1,114 @@
+{
+  "machines": {
+    "title": "Machines",
+    "subtitle": "Machine registry and automation levels",
+    "add": "Add machine",
+    "edit": "Edit machine",
+    "refresh": "Refresh",
+    "searchPlaceholder": "Search by code or name",
+    "emptyTitle": "No machines yet",
+    "emptyHint": "Add the first machine to start the registry.",
+    "emptyMatch": "No machine matches the filters.",
+    "loadFailed": "Could not load machines.",
+    "saved": "Machine saved.",
+    "saveFailed": "Could not save the machine.",
+    "deleted": "Machine deleted.",
+    "deleteFailed": "Could not delete the machine.",
+    "deleteTitle": "Delete this machine?",
+    "deleteMessage": "The machine and its level history will be removed. This cannot be undone.",
+    "levelChanged": "Automation level updated.",
+    "levelFailed": "Could not change the level.",
+    "levelUnchanged": "The level did not change.",
+    "bound": "Stage binding updated.",
+    "bindFailed": "Could not update the stage binding.",
+    "filters": {
+      "level": "Level",
+      "allLevels": "All levels",
+      "status": "Status",
+      "all": "All"
+    },
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "workCenter": "Work center",
+      "category": "Category",
+      "level": "Level",
+      "protocol": "Protocol",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "levels": {
+      "L0": "L0 - Manual",
+      "L1": "L1 - Guided entry",
+      "L2": "L2 - Monitoring",
+      "L3": "L3 - Stage control",
+      "L4": "L4 - Closed-loop quality"
+    },
+    "levelDescriptions": {
+      "L0": "Operators enter everything by hand.",
+      "L1": "The system guides the operator with a terminal or barcode.",
+      "L2": "Machine counters and stops are recorded automatically.",
+      "L3": "The machine can start and finish stages; a supervisor approves completion.",
+      "L4": "The machine may also submit quality results; quality staff countersign."
+    },
+    "form": {
+      "code": "Code",
+      "name": "Name",
+      "nameAr": "Name (Arabic)",
+      "workCenter": "Work center",
+      "category": "Category",
+      "protocol": "Protocol",
+      "heartbeat": "Heartbeat timeout (seconds)",
+      "qualityGate": "Require a quality gate",
+      "countersign": "Quality results need a countersign",
+      "supervisorApproval": "Supervisor approval on completion",
+      "active": "Active",
+      "notes": "Notes"
+    },
+    "categories": {
+      "mill": "Mill", "mixer": "Mixer", "pellet": "Pellet mill",
+      "cooler": "Cooler", "bagging": "Bagging", "sewing": "Sewing",
+      "boiler": "Boiler", "pump": "Pump", "filter": "Filter",
+      "ro": "Reverse osmosis", "uv": "UV", "ozone": "Ozone",
+      "blower": "Blow molding", "filler": "Filler", "capper": "Capper",
+      "labeler": "Labeler", "palletizer": "Palletizer",
+      "compressor": "Compressor", "other": "Other"
+    },
+    "protocols": {
+      "manual": "Manual", "terminal": "Terminal / barcode",
+      "opcua": "OPC-UA", "modbus": "Modbus", "mqtt": "MQTT",
+      "plc": "PLC (vendor-specific)", "other": "Other"
+    },
+    "levelDialog": {
+      "title": "Change automation level",
+      "machine": "Machine",
+      "level": "New level",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. PLC connected, gateway installed",
+      "confirm": "Change level",
+      "warning": "The change is recorded in the audit log and applies immediately."
+    },
+    "state": {
+      "title": "Machine state",
+      "currentLevel": "Current level",
+      "lastChange": "Last level change",
+      "noChange": "No level change yet",
+      "stages": "Bound routing stages",
+      "noStages": "No stages bound to this machine.",
+      "saveBinding": "Save binding",
+      "history": "Level history",
+      "by": "by",
+      "from": "from"
+    },
+    "actions": {
+      "edit": "Edit",
+      "changeLevel": "Change level",
+      "state": "State and binding",
+      "delete": "Delete"
+    }
+  }
+}

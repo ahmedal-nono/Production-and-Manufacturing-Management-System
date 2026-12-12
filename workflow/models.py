@@ -30,6 +30,9 @@ class Stage(models.Model):
     description_ar = models.TextField(blank=True, default='')
     assigned_work_center = models.ForeignKey(
         WorkCenter, on_delete=models.SET_NULL, null=True, blank=True)
+    machine = models.ForeignKey(
+        'workcentre.Machine', on_delete=models.SET_NULL, null=True,
+        blank=True, related_name='stages')
     work_order = models.CharField(max_length=255, blank=True)
     duration = models.IntegerField(help_text="Duration in minutes")
     workflow = models.ForeignKey(

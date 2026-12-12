@@ -18,6 +18,18 @@ class IsAdminRole(permissions.BasePermission):
         return _is_admin(getattr(request, 'user', None))
 
 
+class IsMachineOrAdmin(permissions.BasePermission):
+    """Allows the machine service accounts (event ingest) and administrators."""
+
+    def has_permission(self, request, view):
+        user = getattr(request, 'user', None)
+        if not (user and user.is_authenticated):
+            return False
+        if _is_admin(user):
+            return True
+        return bool(user.role and user.role.name == 'machine')
+
+
 class RoleWritePermission(permissions.BasePermission):
     """
     Any authenticated user may read (safe methods). Writes require the

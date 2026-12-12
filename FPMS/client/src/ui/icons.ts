@@ -4,6 +4,7 @@ import {
   ChartColumn,
   Circle,
   ClipboardList,
+  Cog,
   Factory,
   LayoutDashboard,
   Settings2,
@@ -16,6 +17,7 @@ import {
 const registry: Record<string, Component> = {
   LayoutDashboard,
   Factory,
+  Cog,
   Workflow,
   ClipboardList,
   ShieldCheck,

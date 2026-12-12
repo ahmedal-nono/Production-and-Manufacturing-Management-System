@@ -131,6 +131,7 @@
     "items": {
       "dashboard": "لوحة المعلومات",
       "workcenters": "مراكز العمل",
+      "machines": "الآلات",
       "production": "الإنتاج",
       "workorders": "أوامر العمل",
       "execution": "تنفيذ الورشة",

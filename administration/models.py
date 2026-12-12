@@ -23,6 +23,7 @@ class Role(models.Model):
         ('production_planner', 'Production Planner'),
         ('production_manager', 'Production Manager'),
         ('admin', 'Admin'),
+        ('machine', 'Machine'),
     ]
     
     name = models.CharField(max_length=50, choices=ROLE_CHOICES, unique=True)
