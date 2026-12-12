@@ -141,7 +141,9 @@ class JobCardViewSet(viewsets.ModelViewSet):
     serializer_class = JobCardSerializer
     filter_backends = (DjangoFilterBackend, SearchFilter)
     filterset_fields = ['status', 'assigned_to', 'operator', 'work_order']
-    search_fields = ['task_name', 'task_name_ar']
+    search_fields = ['task_name', 'task_name_ar', 'work_order__name',
+                     'work_order__name_ar', 'assigned_to__name',
+                     'assigned_to__name_ar', 'operator__full_name']
     permission_classes = [RoleWritePermission]
     required_roles = JOB_CARD_ROLES
 
@@ -153,13 +155,27 @@ class JobCardViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        work_order_id = self.request.query_params.get('work_order_id')
+        params = self.request.query_params
+        work_order_id = params.get('work_order_id')
         if work_order_id:
             queryset = queryset.filter(work_order_id=work_order_id)
-        if self.request.query_params.get('mine') in ('1', 'true', 'yes'):
+        if params.get('mine') in ('1', 'true', 'yes'):
             user = self.request.user
             queryset = queryset.filter(
                 models_q_operator_or_unassigned(user))
+        # Filters applied by the job-card table in the UI.
+        priority = params.get('priority')
+        if priority:
+            queryset = queryset.filter(work_order__priority=priority)
+        line = params.get('production_line')
+        if line:
+            queryset = queryset.filter(work_order__production_line_id=line)
+        due_from = params.get('due_from')
+        if due_from:
+            queryset = queryset.filter(work_order__due_date__date__gte=due_from)
+        due_to = params.get('due_to')
+        if due_to:
+            queryset = queryset.filter(work_order__due_date__date__lte=due_to)
         return queryset
 
     def _check_operator_scope(self, card):

@@ -76,8 +76,8 @@
             {{
               t(
                 'jobCards.showing',
-                { shown: filteredJobCards.length, total: jobCards.length },
-                jobCards.length,
+                { shown: filteredJobCards.length, total: jobCardsTotal },
+                jobCardsTotal,
               )
             }}
           </template>
@@ -106,13 +106,13 @@
       </div>
 
       <div
-        v-if="listError"
+        v-if="jobCardsFailed"
         class="mt-3 flex flex-col gap-2 rounded-card border border-danger/30 bg-danger-soft p-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
         role="alert"
       >
         <p class="flex items-center gap-2">
           <AlertCircle class="size-4 shrink-0" aria-hidden="true" />
-          {{ listError }}
+          {{ t('jobCards.loadFailed') }}
         </p>
         <Button variant="secondary" size="sm" @click="fetchJobCards">
           {{ t('jobCards.retry') }}
@@ -232,6 +232,14 @@
         </table>
       </div>
 
+      <Pagination
+        :page="jobCardsPage"
+        :page-size="jobCardsPageSize"
+        :total="jobCardsTotal"
+        @update:page="setJobCardsPage"
+        @update:page-size="setJobCardsPageSize"
+      />
+
       <!-- Mobile cards -->
       <div class="mt-3 md:hidden">
         <div v-if="jobCardsLoading" class="grid gap-3" aria-hidden="true">
@@ -343,7 +351,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { AlertCircle, Eye, ListChecks, RefreshCw, Search, X } from '@lucide/vue'
@@ -357,8 +365,10 @@ import Badge from '@/ui/Badge.vue'
 import IconButton from '@/ui/IconButton.vue'
 import EmptyState from '@/ui/EmptyState.vue'
 import LocalizedText from '@/ui/LocalizedText.vue'
+import Pagination from '@/ui/Pagination.vue'
 import { controlClasses, searchControlClasses } from '@/ui/field'
 import { toast } from '@/composables/useToast'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 import { baseApiUrl } from '@/api'
 import { enumLabel, pickLocalized } from '@/i18n/helpers'
 import { useFormatters } from '@/composables/useFormatters'
@@ -420,9 +430,6 @@ defineProps<{
 
 const emitEvent = defineEmits(['update:showJobCardsPopup'])
 
-const jobCards = ref<JobCardRow[]>([])
-const jobCardsLoading = ref(false)
-const listError = ref('')
 const productionLines = ref<ProductionLineRow[]>([])
 const workCenters = ref<WorkCenterRow[]>([])
 const lastSynced = ref<Date | null>(null)
@@ -458,22 +465,40 @@ const hasActiveFilters = computed(
     filters.value.toDate !== '',
 )
 
+// Server-side filtering + pagination: the API only paginates when asked to.
+const jobCardsList = usePaginatedList<JobCardRow>(
+  JOB_CARDS_ENDPOINT,
+  () => ({
+    mine: userStore.user?.role === 'Operator' ? 'true' : undefined,
+    search: filters.value.search.trim() || undefined,
+    status: filters.value.status || undefined,
+    priority: filters.value.priority || undefined,
+    production_line: filters.value.line || undefined,
+    due_from: filters.value.fromDate || undefined,
+    due_to: filters.value.toDate || undefined,
+  }),
+  { pageSize: 25 },
+)
+
+const filteredJobCards = jobCardsList.items
+const jobCardsTotal = jobCardsList.total
+const jobCardsPage = jobCardsList.page
+const jobCardsPageSize = jobCardsList.pageSize
+const jobCardsLoading = jobCardsList.loading
+const jobCardsFailed = jobCardsList.failed
+
+const setJobCardsPage = (value: number) => jobCardsList.setPage(value)
+const setJobCardsPageSize = (value: number) => jobCardsList.setPageSize(value)
+
 const fetchJobCards = async () => {
-  listError.value = ''
-  jobCardsLoading.value = true
-  try {
-    const params =
-      userStore.user?.role === 'Operator' ? { mine: 'true' } : undefined
-    const { data } = await axios.get(JOB_CARDS_ENDPOINT, { params })
-    jobCards.value = Array.isArray(data) ? data : []
-    lastSynced.value = new Date()
-  } catch (error) {
-    console.error('Error fetching job cards:', error)
-    listError.value = t('jobCards.loadFailed')
-  } finally {
-    jobCardsLoading.value = false
-  }
+  await jobCardsList.load()
 }
+
+// Any successful fetch (manual refresh, filter change, page change) updates
+// the "last synced" label.
+watch(jobCardsLoading, (loading) => {
+  if (!loading && !jobCardsFailed.value) lastSynced.value = new Date()
+})
 
 const fetchProductionLines = async () => {
   try {
@@ -492,40 +517,6 @@ const fetchWorkCenters = async () => {
     console.error('Error fetching work centers:', error)
   }
 }
-
-const dayStamp = (value?: string | null) => {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate(),
-  ).padStart(2, '0')}`
-}
-
-const filteredJobCards = computed(() =>
-  jobCards.value.filter((card) => {
-    const q = filters.value.search.trim().toLowerCase()
-    const matchSearch =
-      q === '' ||
-      card.task_name.toLowerCase().includes(q) ||
-      (card.work_order?.name ?? '').toLowerCase().includes(q) ||
-      String(card.id).includes(q) ||
-      getAssignedCenterName(card.assigned_to).toLowerCase().includes(q)
-
-    const matchStatus = filters.value.status === '' || card.status === filters.value.status
-    const matchPriority =
-      filters.value.priority === '' || card.work_order?.priority === filters.value.priority
-    const matchLine =
-      filters.value.line === '' ||
-      String(card.work_order?.production_line ?? '') === filters.value.line
-
-    const due = dayStamp(card.work_order?.due_date)
-    const matchFrom = !filters.value.fromDate || (due !== null && due >= filters.value.fromDate)
-    const matchTo = !filters.value.toDate || (due !== null && due <= filters.value.toDate)
-
-    return matchSearch && matchStatus && matchPriority && matchLine && matchFrom && matchTo
-  }),
-)
 
 const clearFilters = () => {
   filters.value = { search: '', status: '', priority: '', line: '', fromDate: '', toDate: '' }
@@ -593,9 +584,9 @@ const openStatusDialog = (card: JobCardRow) => {
 }
 
 const handleStatusUpdate = (updatedCard: JobCardRow) => {
-  const index = jobCards.value.findIndex((c) => c.id === updatedCard.id)
-  if (index !== -1 && jobCards.value[index]) {
-    jobCards.value[index] = { ...jobCards.value[index], ...updatedCard }
+  const index = filteredJobCards.value.findIndex((c) => c.id === updatedCard.id)
+  if (index !== -1 && filteredJobCards.value[index]) {
+    filteredJobCards.value[index] = { ...filteredJobCards.value[index], ...updatedCard }
   }
   const selected = selectedJobCard.value
   if (selected && selected.id === updatedCard.id) {

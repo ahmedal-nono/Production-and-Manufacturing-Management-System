@@ -71,7 +71,7 @@ GROUPS = {
         ("/api/rework-requests/", 3),
         ("/api/assignees/", 1),
         ("/api/work_orders/", 3),
-        ("/api/job_cards/", 3),
+        ("/api/job_cards/?page=1&page_size=25", 3),
         ("/api/work_instructions/", 2),
     ],
     "workcentre": [
@@ -81,7 +81,7 @@ GROUPS = {
     ],
     "instructions": [
         ("/api/work_orders/", 3),
-        ("/api/job_cards/", 4),
+        ("/api/job_cards/?page=1&page_size=25", 4),
         ("/api/work_instructions/", 3),
     ],
     "reports": [
