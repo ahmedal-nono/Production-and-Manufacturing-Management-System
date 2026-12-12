@@ -50,6 +50,16 @@ class GenerateJobCardsTests(TestCase):
             production_line=self.line,
         )
 
+    def test_work_order_list_avoids_count_queries(self):
+        for name, status in (('Step A', 'Completed'),
+                             ('Step B', 'Not Started')):
+            JobCard.objects.create(
+                work_order=self.order, task_name=name,
+                required_tools='t', required_materials='m', status=status)
+        with self.assertNumQueries(2):
+            response = self.client.get('/api/work_orders/')
+        self.assertEqual(response.status_code, 200)
+
     def test_generate_job_cards_creates_cards(self):
         response = self.client.post(
             f'/api/work_orders/{self.order.pk}/generate_job_cards/')

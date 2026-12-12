@@ -455,6 +455,18 @@ class ProductionOrderSerializer(serializers.ModelSerializer):
         return order
 
 
+class ProductionOrderListSerializer(ProductionOrderSerializer):
+    """Light payload for GET /api/production-orders/.
+
+    Drops the nested stage executions and work-order id array (the table only
+    shows the counters and the progress bar); the detail view keeps them.
+    """
+
+    class Meta(ProductionOrderSerializer.Meta):
+        fields = [field for field in ProductionOrderSerializer.Meta.fields
+                  if field not in ('work_orders', 'stage_executions')]
+
+
 class ReschedulingSerializer(serializers.ModelSerializer):
     production_order = serializers.PrimaryKeyRelatedField(
         queryset=ProductionOrder.objects.all())

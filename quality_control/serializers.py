@@ -257,6 +257,35 @@ class InspectionSerializer(serializers.ModelSerializer):
         return inspection
 
 
+class InspectionListSerializer(serializers.ModelSerializer):
+    """Light payload for GET /api/inspections/ (no nested checklist items)."""
+
+    work_order_number = serializers.CharField(
+        source='work_order.number', read_only=True)
+    stage_name = serializers.CharField(
+        source='stage_execution.stage_name', read_only=True)
+    checkpoint_name = serializers.CharField(
+        source='checkpoint.checkpoint_name', read_only=True)
+    inspector_name = serializers.CharField(
+        source='inspector.full_name', read_only=True)
+    production_line_name_ar = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Inspection
+        fields = [
+            'id', 'work_order', 'work_order_number', 'stage_execution',
+            'stage_name', 'checkpoint', 'checkpoint_name', 'defect_type',
+            'defect_type_ar', 'severity', 'inspected_quantity', 'sample_size',
+            'defect_quantity', 'lot_number', 'ncr_number', 'final_decision',
+            'inspector', 'inspector_name', 'approved_at',
+            'production_line_name_ar', 'created_at', 'updated_at',
+        ]
+
+    def get_production_line_name_ar(self, obj):
+        line = getattr(obj.work_order, 'production_line', None)
+        return line.line_name_ar if line else None
+
+
 class ReworkRequestSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(
         source='inspection.work_order.name', read_only=True)

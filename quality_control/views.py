@@ -11,6 +11,7 @@ from work_instructions.models import WorkOrder
 from .models import Inspection, InspectionChecklist, ReworkRequest
 from .serializers import (
     InspectionChecklistSerializer,
+    InspectionListSerializer,
     InspectionSerializer,
     ReworkRequestSerializer,
     WorkOrderDetailSerializer,
@@ -59,16 +60,21 @@ class WorkOrderDetailView(generics.RetrieveAPIView):
 
 
 class InspectionListCreateView(generics.ListCreateAPIView):
+    # The list serializer does not embed checklist items, so no prefetch is
+    # needed here; the detail view below keeps it for update responses.
     queryset = Inspection.objects.select_related(
-        'work_order', 'stage_execution', 'checkpoint', 'inspector',
-        'approved_by',
-    ).prefetch_related(
-        'checklist_items',
-        'checklist_items__job_card',
+        'work_order', 'work_order__production_line', 'stage_execution',
+        'checkpoint', 'inspector', 'approved_by',
     ).all()
     serializer_class = InspectionSerializer
     permission_classes = [RoleWritePermission]
     required_roles = QUALITY_ROLES
+
+    def get_serializer_class(self):
+        # The list is read-only and does not need the nested checklist.
+        if self.request.method == 'GET':
+            return InspectionListSerializer
+        return InspectionSerializer
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -83,11 +89,14 @@ class InspectionListCreateView(generics.ListCreateAPIView):
 
 class InspectionDetailView(generics.RetrieveUpdateAPIView):
     queryset = Inspection.objects.select_related(
-        'work_order', 'stage_execution', 'checkpoint', 'inspector',
-        'approved_by',
+        'work_order', 'work_order__production_line', 'stage_execution',
+        'checkpoint', 'inspector', 'approved_by',
     ).prefetch_related(
-        'checklist_items',
-        'checklist_items__job_card',
+        Prefetch(
+            'checklist_items',
+            queryset=InspectionChecklist.objects.select_related(
+                'job_card', 'job_card__assigned_to', 'job_card__operator'),
+        ),
     )
     serializer_class = InspectionSerializer
     permission_classes = [RoleWritePermission]

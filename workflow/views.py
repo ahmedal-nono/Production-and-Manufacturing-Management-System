@@ -1,6 +1,6 @@
 import datetime as dt
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -31,6 +31,7 @@ from .serializers import (
     ProductSerializer,
     ProductionLineSerializer,
     ProductionLogSerializer,
+    ProductionOrderListSerializer,
     ProductionOrderSerializer,
     ProductionOrderStageSerializer,
     ReschedulingSerializer,
@@ -312,8 +313,14 @@ class ProductionOrderViewSet(viewsets.ModelViewSet):
     ).prefetch_related(
         'work_orders',
         'stage_executions',
+        'stage_executions__assigned_work_center',
     ).annotate(
         work_orders_total=Count('work_orders', distinct=True),
+        work_orders_completed=Count(
+            'work_orders',
+            filter=Q(work_orders__status='Completed'),
+            distinct=True,
+        ),
     ).all()
     serializer_class = ProductionOrderSerializer
     filter_backends = (DjangoFilterBackend, SearchFilter)
@@ -321,6 +328,12 @@ class ProductionOrderViewSet(viewsets.ModelViewSet):
     search_fields = ['order_number', 'order_name', 'order_name_ar']
     permission_classes = [RoleWritePermission]
     required_roles = EXECUTION_ROLES
+
+    def get_serializer_class(self):
+        # The list drops the nested rows; the detail keeps the full payload.
+        if self.action == 'list':
+            return ProductionOrderListSerializer
+        return ProductionOrderSerializer
 
     @action(detail=True, methods=['post'])
     def sync_stages(self, request, pk=None):

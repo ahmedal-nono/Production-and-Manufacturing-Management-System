@@ -9,6 +9,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from administration.permissions import RoleWritePermission
 from .models import JobCard, WorkInstruction, WorkOrder
 from .serializers import (
+    JobCardListSerializer,
     JobCardSerializer,
     WorkInstructionSerializer,
     WorkOrderSerializer,
@@ -143,6 +144,12 @@ class JobCardViewSet(viewsets.ModelViewSet):
     search_fields = ['task_name', 'task_name_ar']
     permission_classes = [RoleWritePermission]
     required_roles = JOB_CARD_ROLES
+
+    def get_serializer_class(self):
+        # The list only needs the fields the table shows; details stay full.
+        if self.action == 'list':
+            return JobCardListSerializer
+        return JobCardSerializer
 
     def get_queryset(self):
         queryset = super().get_queryset()

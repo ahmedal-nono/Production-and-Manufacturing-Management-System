@@ -67,6 +67,16 @@ class QualityControlApiTests(TestCase):
         )
         self.order = make_work_order(self.line)
 
+    def test_inspection_list_avoids_n_plus_one(self):
+        inspection = Inspection.objects.create(work_order=self.order)
+        card = self.order.job_cards.first()
+        for state in ('pass', 'fail', 'pass'):
+            InspectionChecklist.objects.create(
+                inspection=inspection, job_card=card, state=state)
+        with self.assertNumQueries(1):
+            response = self.client.get('/api/inspections/')
+        self.assertEqual(response.status_code, 200)
+
     def test_workorders_list_returns_work_order_fields(self):
         response = self.client.get('/api/workorders/')
         self.assertEqual(response.status_code, 200)

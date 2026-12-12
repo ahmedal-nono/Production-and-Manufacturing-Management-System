@@ -96,6 +96,17 @@ class ExecutionFlowTests(TestCase):
         names = set(Shift.objects.values_list('name', flat=True))
         self.assertTrue({'Day', 'Evening', 'Night'}.issubset(names))
 
+    def test_production_order_list_prefetches_stages(self):
+        ProductionOrderStage.objects.create(
+            production_order=self.order,
+            stage_name='Cutting',
+            sequence=1,
+            assigned_work_center=self.line.work_centers.first(),
+        )
+        with self.assertNumQueries(4):
+            response = self.client.get('/api/production-orders/')
+        self.assertEqual(response.status_code, 200)
+
     def test_capacity_loads_open_stage_windows_into_shifts(self):
         from datetime import datetime, time as dt_time
 

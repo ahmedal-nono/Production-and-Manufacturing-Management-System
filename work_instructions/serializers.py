@@ -81,10 +81,12 @@ class WorkOrderSerializer(serializers.ModelSerializer):
             role__name__in=['supervisor', 'production_manager'])
 
     def get_job_cards_count(self, obj):
-        return obj.job_cards.count()
+        # len() uses the prefetched list instead of a second COUNT query.
+        return len(obj.job_cards.all())
 
     def get_completed_job_cards(self, obj):
-        return obj.job_cards.filter(status='Completed').count()
+        return sum(1 for card in obj.job_cards.all()
+                   if card.status == 'Completed')
 
     def validate(self, attrs):
         instance = self.instance
@@ -263,3 +265,27 @@ class JobCardSerializer(serializers.ModelSerializer):
             validated_data['actual_start'] = None
             validated_data['actual_end'] = None
         return super().update(instance, validated_data)
+
+
+class JobCardWorkOrderSerializer(serializers.ModelSerializer):
+    """Compact work order embedded in the job-card list (what the table shows)."""
+
+    class Meta:
+        model = WorkOrder
+        fields = ['id', 'number', 'name', 'name_ar', 'priority', 'due_date',
+                  'production_line']
+
+
+class JobCardListSerializer(serializers.ModelSerializer):
+    """Light payload for GET /api/job_cards/; the detail keeps every field."""
+
+    work_order = JobCardWorkOrderSerializer(read_only=True)
+
+    class Meta:
+        model = JobCard
+        fields = [
+            'id', 'work_order', 'sequence', 'task_name', 'task_name_ar',
+            'status', 'assigned_to', 'operator', 'planned_start',
+            'planned_end', 'actual_start', 'actual_end',
+            'quantity_completed', 'quantity_scrapped', 'updated_at',
+        ]
